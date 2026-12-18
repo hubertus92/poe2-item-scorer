@@ -170,13 +170,18 @@ export function createScorer(data, slim) {
       if (list[0].g !== target.gen || list[0].gr.some((x) => taken.has(x))) continue;
       const idx = list.findIndex((m) => m.lv <= item.ilvl);
       if (idx < 0) continue;
-      const m = list[idx], w = wOf(m, r.g);
+      const w = wOf(list[idx], r.g);
       if (w < CFG.offBuildW) continue;
-      const v = w * tierQ(idx + 1, list.length);
-      const newM = Math.min(1, (r.sumV - target.v + v) / r.ideal);
-      const newScore = Math.min(10, r.score + 10 * r.modW * (newM - r.M));
-      if (newScore < r.score + 0.05) continue;
-      cands.push({ text: m.tx.replace(/\[([^\]|]*\|)?([^\]]*)\]/g, "$2").replace(/\n/g, " / "), tier: idx + 1, w, points: pts(v), newScore });
+      // Every reachable tier (best allowed by ilvl first, up to 4 tiers) with its gain and the new total.
+      const tiers = [];
+      for (let i = idx; i < list.length && tiers.length < 4; i++) {
+        const v = w * tierQ(i + 1, list.length);
+        const newM = Math.min(1, (r.sumV - target.v + v) / r.ideal);
+        const newScore = Math.min(10, r.score + 10 * r.modW * (newM - r.M));
+        tiers.push({ tier: i + 1, text: clean(list[i].tx), gain: newScore - r.score, newScore });
+      }
+      if (tiers[0].gain < 0.05) continue;
+      cands.push({ text: clean(list[idx].tx), tier: tiers[0].tier, w, newScore: tiers[0].newScore, tiers });
     }
     cands.sort((a, b) => b.newScore - a.newScore);
     return {
@@ -230,4 +235,5 @@ function push(map, k, v) {
   if (!map.has(k)) map.set(k, []);
   map.get(k).push(v);
 }
+const clean = (tx) => tx.replace(/\[([^\]|]*\|)?([^\]]*)\]/g, "$2").replace(/\n/g, " / ");
 const round1 = (x) => Math.round(x * 10) / 10;

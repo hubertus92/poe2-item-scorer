@@ -20,8 +20,8 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".txt"))) {
     det += `</table><p>Base pont: <b>${r.baseScore}</b> / 10 (milyen gyakori ez a base a buildben) · Összes build átlagában: <b>${r.globalScore}</b></p>`;
     det += `<p>Top buildek: ${r.topBuilds.map((b) => `${esc(b.build)} <b>${b.score}</b> <small>(${b.n} item)</small>`).join(" · ") || "–"}</p>`;
     if (r.suggestion) {
-      det += `<p>Leggyengébb: <b>${esc(r.suggestion.weakest)}</b> (${r.suggestion.weakestPoints.toFixed(2)} pont). Javasolt csere:</p><ol>`;
-      det += r.suggestion.replacements.map((c) => `<li>${esc(c.text)} (T${c.tier}) → új pont: <b>${c.newScore.toFixed(1)}</b></li>`).join("") || "<li>nincs jobb</li>";
+      det += `<p>Leggyengébb: <b>${esc(r.suggestion.weakest)}</b> (${r.suggestion.weakestPoints.toFixed(2)} pont, jelenleg ${r.score.toFixed(1)}). Ha lecseréled, tierenként ennyit hozna (+pont → új összpont):</p><ol>`;
+      det += r.suggestion.replacements.map((c) => `<li>${esc(c.text.replace(/\(([\d.]+)-([\d.]+)\)/g, "#"))}<table class="m">${c.tiers.map((t) => `<tr><td>T${t.tier}</td><td>${esc(t.text)}</td><td style="color:#4caf50">+${t.gain.toFixed(1)}</td><td>${r.score.toFixed(1)} → <b>${t.newScore.toFixed(1)}</b></td></tr>`).join("")}</table></li>`).join("") || "<li>nincs jobb</li>";
       det += "</ol>";
     }
   }

@@ -10,6 +10,6 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort()) {
   if (r.error) { rows.push(`| ${f} | – | ${r.item.itemClass} | ${r.item.base} | | | | ${r.error} |`); continue; }
   const sg = r.suggestion, c = sg?.replacements[0];
   const note = [r.item.rarity === "Magic" ? "magic" : "", r.item.corrupted ? "corrupted" : "", r.item.fractured ? "fractured" : "", r.lowData || ""].filter(Boolean).join(", ");
-  rows.push(`| ${f} | **${r.score.toFixed(1)}** | ${r.item.baseClass} | ${r.item.base} | ${r.bestBuild === "ALL" ? "(all builds)" : r.bestBuild} | ${sg ? `${sg.weakest} (${sg.weakestPoints.toFixed(2)})` : "–"} | ${c ? `${c.text} T${c.tier} → ${c.newScore.toFixed(1)}` : "–"} | ${note} |`);
+  rows.push(`| ${f} | **${r.score.toFixed(1)}** | ${r.item.baseClass} | ${r.item.base} | ${r.bestBuild === "ALL" ? "(all builds)" : r.bestBuild} | ${sg ? `${sg.weakest} (${sg.weakestPoints.toFixed(2)})` : "–"} | ${c ? `${c.text}: ${c.tiers.map((t) => `T${t.tier} ${t.newScore.toFixed(1)}`).join(", ")}` : "–"} | ${note} |`);
 }
 console.log(rows.join("\n"));
