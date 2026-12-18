@@ -57,3 +57,9 @@ Per **build archetype** `b` (currently 10 builds, ~320 chars) plus `global`, per
 - Small builds shrink towards the all-builds score: `t = n/(n+8)`.
 - Low-data warning below 50 rares in the class (Wand, Spear, Focus, Talisman, shields, 1H Sword, maces).
 - Not yet scored: jewels (no jewel data collected), uniques.
+
+## 8. Mixed scoring (v0.7, 2026-12-18)
+- Rare score in every group: `9*M + baseBonus`, baseBonus = −0.5 + 1.5·(baseShare/maxShare), −0.5 if the base is unseen. Magic unchanged.
+- Rare armour (base has a `*_armour` tag other than `body_armour`, TYPE group n ≥ 30): mods are measured in the `TYPE:<attr>|<class>` group (all builds with that armour type); final = power blend(9·M_type + baseBonus_type) + build bonus `min(0.5, 2·max(0, bestBuildM − M_type))`. No small-build shrink.
+- Everything else: best build group as before, with small-build shrink (shown as a "Small-build correction" row).
+- Suggestions are scored through the same pipeline (all affected groups), both open slots are evaluated, fire/cold/lightning res are one row.

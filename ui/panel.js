@@ -39,7 +39,7 @@ export function render(r) {
   left.append(el("div", it.rarity === "Magic" ? "magic" : it.rarity === "Rare" ? "rare" : "normal", it.name || it.base || ""));
   left.lastChild.style.fontWeight = "600";
   const sub = el("div", "dim", [it.name ? it.base : "", it.baseClass, it.ilvl ? `ilvl ${it.ilvl}` : ""].filter(Boolean).join(" · ") + "  ");
-  sub.append(el("span", "tag", `Base ${r.baseScore.toFixed(1)}`));
+  sub.append(el("span", "tag", `Base ${r.baseBonus > 0 ? "+" : ""}${r.baseBonus.toFixed(1)}`));
   left.append(sub);
   hd.append(left, el("div", `score ${scoreCls(r.score)}`, r.score.toFixed(1)));
   head.append(hd);
@@ -73,7 +73,9 @@ export function render(r) {
     for (let i = 0; i < n; i++) extra(`(open ${g === "p" ? "prefix" : "suffix"})`, sign(r.openPts));
   const unrev = (it.unrevealed?.p || 0) + (it.unrevealed?.s || 0);
   for (let i = 0; i < unrev; i++) extra("(unrevealed desecrated)", sign(r.unrevealedPts));
-  if (Math.abs(r.shrinkAdj) >= 0.05) extra("Small-build correction", sign(r.shrinkAdj));
+  extra(`Base (${it.base})`, sign(r.baseBonus), "");
+  if (r.buildBonus !== null) extra("Build bonus (fits a top build)", sign(r.buildBonus), "");
+  else if (Math.abs(r.shrinkAdj) >= 0.05) extra("Small-build correction", sign(r.shrinkAdj));
   $body.append(mods);
 
   const sg = r.suggestion;
@@ -110,10 +112,9 @@ export function render(r) {
     $body.append(w);
   }
 
-  const parts = [];
+  const parts = [r.ref.build.startsWith("TYPE:") ? `vs. ${r.ref.build.slice(5).replace("_armour", "").replace("_", "/")} armour (${r.ref.n})` : `vs. ${r.ref.build === "ALL" ? "all builds" : r.ref.build}`];
   if (r.power) parts.push(r.power.kind === "dps" ? `DPS ${r.power.value}${r.power.percentile != null ? ` (p${r.power.percentile})` : ""}` : `Defence${r.power.percentile != null ? ` p${r.power.percentile}` : ""}`);
   $footL.textContent = parts.join(" · ");
-  if (!parts.length) $footL.textContent = r.lowData ? "" : "Scored vs. top builds";
 }
 
 function fitAndShow() {

@@ -22,7 +22,7 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".txt"))) {
       const pv = r.power.kind === "dps" ? `DPS: <b>${r.power.value}</b> (phys ${r.power.pdps}, ele ${r.power.edps})` : `Védekezés: <b>${Object.entries(r.power.value).map(([k, v]) => `${v} ${k.replace("energy_shield", "ES")}`).join(", ")}</b>`;
       det += `<p>${pv} – ${r.power.quality}% qualityvel, runák nélkül. A top itemek között: <b>${r.power.percentile ?? "?"}%</b> (100% = a legjobb). Rúna socket: ${r.power.sockets}.</p>`;
     }
-    det += `<p>Base pont: <b>${r.baseScore}</b> / 10 (milyen gyakori ez a base a buildben) · Összes build átlagában: <b>${r.globalScore}</b></p>`;
+    det += `<p>Base pont: <b>${r.baseBonus}</b> (milyen gyakori ez a base) · Összes build átlagában: <b>${r.globalScore}</b></p>`;
     det += `<p>Top buildek: ${r.topBuilds.map((b) => `${esc(b.build)} <b>${b.score}</b> <small>(${b.n} item)</small>`).join(" · ") || "–"}</p>`;
     if (r.suggestion) {
       det += `<p>Leggyengébb: <b>${esc(r.suggestion.weakest)}</b> (${r.suggestion.weakestPoints.toFixed(2)} pont, jelenleg ${r.score.toFixed(1)}). Ha lecseréled, tierenként ennyit hozna (+pont → új összpont):</p><ol>`;

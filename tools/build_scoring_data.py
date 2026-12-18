@@ -84,7 +84,9 @@ def main(chars_p, mods_p, bases_p, out_dir):
                     for st in md.get("stats", []):
                         sid = ALIAS.get(st["id"], st["id"])
                         stats[sid] = max(stats.get(sid, 0), wgt)
-            for key in (ch["build"] + "|" + cls, "ALL|" + cls):
+            attr = next((t for t in b.get("tags", []) if t.endswith("_armour") and t != "body_armour"), None)
+            keys = [ch["build"] + "|" + cls, "ALL|" + cls] + (["TYPE:" + attr + "|" + cls] if attr else [])
+            for key in keys:
                 g = groups[key]
                 g["n"] += 1
                 g["base"][it["base"]] += 1
@@ -139,7 +141,7 @@ def main(chars_p, mods_p, bases_p, out_dir):
     out = {"alias": ALIAS, "league": league, "chars": len(chars), "minBuildN": MIN_BUILD_N, "groups": {}}
     for key, g in groups.items():
         n = g["n"]
-        if n < MIN_BUILD_N and not key.startswith("ALL|"):
+        if n < MIN_BUILD_N and not key.startswith(("ALL|", "TYPE:")):
             continue
         sh = lambda c: {k: round(v / n, 4) for k, v in c.most_common()}
         out["groups"][key] = {
