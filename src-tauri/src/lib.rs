@@ -38,7 +38,7 @@ pub struct Settings {
     pub anchor: String,      // "inventory" | "right" | "left"
     pub x_offset: i32,       // logical px
     pub opacity: u8,         // 40..=100
-    pub language: String,    // "auto" | "en" | "hu"
+    pub language: String,    // "en" | "hu"
 }
 
 impl Default for Settings {
@@ -52,7 +52,7 @@ impl Default for Settings {
             anchor: "inventory".into(),
             x_offset: 0,
             opacity: 100,
-            language: "auto".into(),
+            language: "en".into(),
         }
     }
 }
@@ -142,8 +142,10 @@ fn hide_panel(app: AppHandle) {
     if let Some(w) = app.get_webview_window("panel") {
         let _ = w.hide();
     }
+    // Don't pull focus back to the game while our own settings window is open (it would hide behind the game).
+    let settings_open = app.get_webview_window("settings").map(|w| w.is_visible().unwrap_or(false)).unwrap_or(false);
     let g = app.state::<AppState>().game_hwnd.load(Ordering::Relaxed);
-    if g != 0 {
+    if g != 0 && !settings_open {
         sys::set_foreground(g);
     }
 }

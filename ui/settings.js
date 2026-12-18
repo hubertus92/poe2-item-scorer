@@ -29,7 +29,7 @@ function applyLang(l) {
 
 function fill(s) {
   cur = s;
-  $("lang").value = s.language || "auto";
+  $("lang").value = s.language === "hu" ? "hu" : "en";
   applyLang(s.language);
   $("hotkey").value = s.hotkey;
   $("copy").value = s.advanced_copy ? "adv" : "plain";

@@ -35,7 +35,7 @@ const T = {
 };
 let lang = "en";
 export function setLang(l) {
-  lang = l === "hu" || l === "en" ? l : (navigator.language || "en").toLowerCase().startsWith("hu") ? "hu" : "en";
+  lang = l === "hu" ? "hu" : "en";
   return lang;
 }
 export function t(k, v) {
