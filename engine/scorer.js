@@ -4,7 +4,7 @@ import { parseItem, normLine } from "./parser.js";
 import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
-  vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
+  offBuildV: -0.15, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
   unseenBase: 0.1, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
@@ -123,7 +123,7 @@ export function createScorer(data, slim, powerRef = {}) {
 
   function modValue(pm, w, pool) {
     if (pm.fractured && w < CFG.offBuildW) return CFG.badFracV;
-    if (w < CFG.offBuildW) return 0;
+    if (w < CFG.offBuildW) return CFG.offBuildV;
     const q = tierQ(pm.tier, pm.match && pool.types.get(pm.match.t)?.length) + (pm.tier ? (pm.roll - 0.5) * 0.1 : 0);
     let v = w * q;
     if (pm.fractured && w >= CFG.goodFracW) v *= CFG.goodFracMul;
