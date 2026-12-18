@@ -10,6 +10,21 @@ use tauri::{
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
+/// Tiny diagnostic log (%TEMP%/poe2scorer.log), only a few lines per hotkey press.
+fn log(msg: &str) {
+    use std::io::Write;
+    let path = std::env::temp_dir().join("poe2scorer.log");
+    if let Ok(meta) = std::fs::metadata(&path) {
+        if meta.len() > 200_000 {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        let _ = writeln!(f, "{t} {msg}");
+    }
+}
+
 /// Settings (made editable in the Settings window in a later step).
 #[derive(Clone)]
 pub struct Settings {
@@ -38,6 +53,7 @@ struct AppState {
     last: Mutex<Instant>,
     game_hwnd: AtomicIsize,
     max_h: AtomicI32,
+    last_h: AtomicI32,
 }
 
 /// Called by the panel after rendering: resize to the content height (css px) and show.
@@ -47,6 +63,7 @@ fn show_fitted(app: AppHandle, height: f64) {
     let scale = w.scale_factor().unwrap_or(1.0);
     let max_h = app.state::<AppState>().max_h.load(Ordering::Relaxed).max(200);
     let h = ((height * scale).ceil() as i32 + 2).clamp(80, max_h);
+    app.state::<AppState>().last_h.store(h, Ordering::Relaxed);
     if let Ok(cur) = w.outer_size() {
         let _ = w.set_size(PhysicalSize::new(cur.width, h as u32));
     }
@@ -79,6 +96,7 @@ fn on_hotkey(app: &AppHandle) {
         *last = Instant::now();
     }
     let s = st.settings.lock().unwrap().clone();
+    log("hotkey");
     run_flow(app, &s);
     st.busy.store(false, Ordering::SeqCst);
 }
@@ -98,6 +116,7 @@ fn run_flow(app: &AppHandle, s: &Settings) {
         sys::set_foreground(g);
         std::thread::sleep(Duration::from_millis(60));
     } else if s.require_game && !title.contains("Path of Exile 2") {
+        log(&format!("ignored: foreground window is '{title}'"));
         return;
     } else if fg != 0 {
         st.game_hwnd.store(fg, Ordering::Relaxed);
@@ -128,8 +147,10 @@ fn run_flow(app: &AppHandle, s: &Settings) {
         let _ = cb.set_text(o);
     }
     if text.is_empty() {
+        log("clipboard stayed empty (no item under cursor or copy not accepted)");
         return;
     }
+    log(&format!("copied {} chars", text.len()));
 
     // Dock the panel at the left of the PoE2 inventory (full game height).
     let g = st.game_hwnd.load(Ordering::Relaxed);
@@ -139,11 +160,15 @@ fn run_flow(app: &AppHandle, s: &Settings) {
         let inv = (gh as f64 * 0.613).round() as i32;
         let x = gx + gw - inv - pw;
         st.max_h.store(gh, Ordering::Relaxed);
-        let _ = panel.set_size(PhysicalSize::new(pw as u32, gh as u32));
+        let lh = st.last_h.load(Ordering::Relaxed).clamp(80, gh);
+        let _ = panel.set_size(PhysicalSize::new(pw as u32, lh as u32));
         let _ = panel.set_position(PhysicalPosition::new(x.max(gx), gy));
     }
-    // The panel renders, then calls show_fitted (resize to content + show).
+    // Show right away (hidden webviews may not run scripts); the panel then resizes itself to its content.
+    let _ = panel.show();
+    let _ = panel.set_focus();
     let _ = app.emit_to("panel", "item-text", text);
+    log("panel shown");
 }
 
 pub fn run() {
@@ -164,6 +189,7 @@ pub fn run() {
             last: Mutex::new(Instant::now() - Duration::from_secs(5)),
             game_hwnd: AtomicIsize::new(0),
             max_h: AtomicI32::new(900),
+            last_h: AtomicI32::new(400),
         })
         .invoke_handler(tauri::generate_handler![hide_panel, show_fitted])
         .setup(|app| {
