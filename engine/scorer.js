@@ -75,20 +75,24 @@ export function createScorer(data, slim) {
     return cands.reduce((a, b) => (score(b) > score(a) ? b : a));
   }
 
-  const wOf = (m, g) => Math.max(0, ...m.s.map((s) => (g.stat[s[0]] || 0) / g.maxStat));
+  const alias = data.alias || {};
+  const wOf = (m, g) => Math.max(0, ...m.s.map((s) => (g.stat[alias[s[0]] || s[0]] || 0) / g.maxStat));
 
   // Ideal sum: top-N prefix + top-N suffix weights, one per mod group.
   function idealFor(g, pool, nP, nS) {
     const best = { p: [], s: [] };
     for (const list of pool.types.values()) {
       const m = list[0];
-      best[m.g].push({ w: wOf(m, g), gr: m.gr.join(",") });
+      const al = m.s.map((s) => alias[s[0]]).find(Boolean);
+      best[m.g].push({ w: wOf(m, g), gr: m.gr.join(","), al });
     }
+    // An aliased stat (e.g. elemental res) fills at most 2 slots of the ideal item.
     const top = (arr, n) => {
-      const seen = new Set(), out = [];
+      const seen = new Set(), alCount = {}, out = [];
       for (const x of arr.sort((a, b) => b.w - a.w)) {
-        if (seen.has(x.gr)) continue;
+        if (seen.has(x.gr) || (x.al && (alCount[x.al] || 0) >= 2)) continue;
         seen.add(x.gr); out.push(x.w);
+        if (x.al) alCount[x.al] = (alCount[x.al] || 0) + 1;
         if (out.length === n) break;
       }
       return out.reduce((a, b) => a + b, 0);

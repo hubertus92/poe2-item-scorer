@@ -12,6 +12,16 @@ SKIP_CLASSES = {"AssassinCoin", "Claw", "Flail", "One Hand Axe", "Two Hand Axe"}
 MIN_BUILD_N = 10          # smaller build groups are ignored by the scorer
 PAIR_MIN, TRIPLE_MIN = 0.20, 0.12
 AFFIX_DOMAINS = {"item", "desecrated", "crafted", "misc"}
+# Interchangeable stats are counted as one (Hubi: which elemental res is on the item rarely matters, only its tier).
+ALIAS = {
+    "base_fire_damage_resistance_%": "pseudo_elemental_resistance",
+    "base_cold_damage_resistance_%": "pseudo_elemental_resistance",
+    "base_lightning_damage_resistance_%": "pseudo_elemental_resistance",
+    "base_resist_all_elements_%": "pseudo_elemental_resistance",
+    "base_maximum_fire_damage_resistance_%": "pseudo_max_elemental_resistance",
+    "base_maximum_cold_damage_resistance_%": "pseudo_max_elemental_resistance",
+    "base_maximum_lightning_damage_resistance_%": "pseudo_max_elemental_resistance",
+}
 DELIBERATE = {"crafted": 1.5, "desecrated": 1.5}   # mods somebody chose on purpose count more
 
 
@@ -70,7 +80,8 @@ def main(chars_p, mods_p, bases_p, out_dir):
                     fams.add(md["type"])
                     wgt = (0.5 + 0.5 * rel_tier(b, md)) * DELIBERATE.get(kind, 1.0)
                     for st in md.get("stats", []):
-                        stats[st["id"]] = max(stats.get(st["id"], 0), wgt)
+                        sid = ALIAS.get(st["id"], st["id"])
+                        stats[sid] = max(stats.get(sid, 0), wgt)
             for key in (ch["build"] + "|" + cls, "ALL|" + cls):
                 g = groups[key]
                 g["n"] += 1
@@ -82,7 +93,7 @@ def main(chars_p, mods_p, bases_p, out_dir):
                 g["pairs"].update(itertools.combinations(fl, 2))
                 g["triples"].update(itertools.combinations(fl, 3))
 
-    out = {"league": league, "chars": len(chars), "minBuildN": MIN_BUILD_N, "groups": {}}
+    out = {"alias": ALIAS, "league": league, "chars": len(chars), "minBuildN": MIN_BUILD_N, "groups": {}}
     for key, g in groups.items():
         n = g["n"]
         if n < MIN_BUILD_N and not key.startswith("ALL|"):
