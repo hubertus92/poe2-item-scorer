@@ -4,7 +4,7 @@ import { parseItem, normLine } from "./parser.js";
 import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
-  offBuildV: -0.15, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
+  statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.15, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
   unseenBase: 0.1, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
@@ -86,7 +86,7 @@ export function createScorer(data, slim, powerRef = {}) {
     const l = curLift?.[t];
     return l === undefined ? 1 : Math.min(CFG.liftMax, Math.max(CFG.liftMin, Math.sqrt(l)));
   };
-  const wOf = (m, g) => Math.min(1, liftF(m.t) * Math.max(0, ...m.s.map((s) => (g.stat[alias[s[0]] || s[0]] || 0) / g.maxStat)));
+  const wOf = (m, g) => Math.min(1, liftF(m.t) * Math.max(0, ...m.s.map((s) => Math.min(CFG.statCap[s[0]] ?? 1, (g.stat[alias[s[0]] || s[0]] || 0) / g.maxStat))));
 
   // Ideal sum: top-N prefix + top-N suffix weights, one per mod group.
   function idealFor(g, pool, nP, nS) {
