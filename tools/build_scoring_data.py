@@ -23,6 +23,10 @@ ALIAS = {
     "base_maximum_fire_damage_resistance_%": "pseudo_max_elemental_resistance",
     "base_maximum_cold_damage_resistance_%": "pseudo_max_elemental_resistance",
     "base_maximum_lightning_damage_resistance_%": "pseudo_max_elemental_resistance",
+    # hybrid res count for both stats (the scorer takes the larger share)
+    "fire_and_chaos_damage_resistance_%": ["pseudo_elemental_resistance", "base_chaos_damage_resistance_%"],
+    "cold_and_chaos_damage_resistance_%": ["pseudo_elemental_resistance", "base_chaos_damage_resistance_%"],
+    "lightning_and_chaos_damage_resistance_%": ["pseudo_elemental_resistance", "base_chaos_damage_resistance_%"],
 }
 DELIBERATE = {"crafted": 1.5, "desecrated": 1.5}   # mods somebody chose on purpose count more
 
@@ -82,8 +86,9 @@ def main(chars_p, mods_p, bases_p, out_dir):
                     fams.add(md["type"])
                     wgt = (0.5 + 0.5 * rel_tier(b, md)) * DELIBERATE.get(kind, 1.0)
                     for st in md.get("stats", []):
-                        sid = ALIAS.get(st["id"], st["id"])
-                        stats[sid] = max(stats.get(sid, 0), wgt)
+                        tg = ALIAS.get(st["id"], st["id"])
+                        for sid in (tg if isinstance(tg, list) else [tg]):
+                            stats[sid] = max(stats.get(sid, 0), wgt)
             attr = next((t for t in b.get("tags", []) if t.endswith("_armour") and t != "body_armour"), None)
             keys = [ch["build"] + "|" + cls, "ALL|" + cls] + (["TYPE:" + attr + "|" + cls] if attr else [])
             for key in keys:

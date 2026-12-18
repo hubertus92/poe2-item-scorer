@@ -77,6 +77,9 @@ export function createScorer(data, slim, powerRef = {}) {
   }
 
   const alias = data.alias || {};
+  // an alias may be one stat or a list (hybrid mods count for several stats); stat share = the largest of them
+  const aliasList = (id) => { const a = alias[id]; return a === undefined ? [id] : Array.isArray(a) ? a : [a]; };
+  const aliasKey = (id) => { const a = alias[id]; return Array.isArray(a) ? a[0] : a; };
   // Lift (top-item share / share expected from real roll weights) of the class: sought-after mods are worth
   // a bit more, mods that are common only because they roll often a bit less.
   const liftOf = new Map();
@@ -86,14 +89,14 @@ export function createScorer(data, slim, powerRef = {}) {
     const l = curLift?.[t];
     return l === undefined ? 1 : Math.min(CFG.liftMax, Math.max(CFG.liftMin, Math.sqrt(l)));
   };
-  const wOf = (m, g) => Math.min(1, liftF(m.t) * Math.max(0, ...m.s.map((s) => Math.min(CFG.statCap[s[0]] ?? 1, (g.stat[alias[s[0]] || s[0]] || 0) / g.maxStat))));
+  const wOf = (m, g) => Math.min(1, liftF(m.t) * Math.max(0, ...m.s.map((s) => Math.min(CFG.statCap[s[0]] ?? 1, Math.max(...aliasList(s[0]).map((t) => g.stat[t] || 0)) / g.maxStat))));
 
   // Ideal sum: top-N prefix + top-N suffix weights, one per mod group.
   function idealFor(g, pool, nP, nS) {
     const best = { p: [], s: [] };
     for (const list of pool.types.values()) {
       const m = list[0];
-      const al = m.s.map((s) => alias[s[0]]).find(Boolean);
+      const al = m.s.map((s) => aliasKey(s[0])).find(Boolean);
       best[m.g].push({ w: wOf(m, g), gr: m.gr.join(","), al });
     }
     // An aliased stat (e.g. elemental res) fills at most 2 slots of the ideal item.
