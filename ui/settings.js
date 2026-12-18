@@ -1,3 +1,4 @@
+import { t, setLang } from "./i18n.js";
 const tauri = window.__TAURI__;
 const $ = (id) => document.getElementById(id);
 let cur = null;
@@ -21,8 +22,15 @@ function comboFrom(e) {
   return [...mods, key].join("+");
 }
 
+function applyLang(l) {
+  setLang(l);
+  for (const e of document.querySelectorAll("[data-i]")) e.textContent = t(e.dataset.i);
+}
+
 function fill(s) {
   cur = s;
+  $("lang").value = s.language || "auto";
+  applyLang(s.language);
   $("hotkey").value = s.hotkey;
   $("copy").value = s.advanced_copy ? "adv" : "plain";
   $("req").checked = s.require_game;
@@ -35,13 +43,13 @@ function fill(s) {
 }
 
 const hk = $("hotkey");
-hk.addEventListener("focus", () => { hk.classList.add("rec"); hk.value = "press keys…"; });
+hk.addEventListener("focus", () => { hk.classList.add("rec"); hk.value = t("pressKeys"); });
 hk.addEventListener("blur", () => { hk.classList.remove("rec"); hk.value = cur.hotkey; });
 hk.addEventListener("keydown", (e) => {
   e.preventDefault();
   if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
   const c = comboFrom(e);
-  if (c === "needmod") { $("msg").className = ""; $("msg").textContent = "Use at least one modifier (Ctrl / Alt / Shift)."; return; }
+  if (c === "needmod") { $("msg").className = ""; $("msg").textContent = t("needMod"); return; }
   if (!c) return;
   cur.hotkey = c; hk.value = c; hk.blur(); $("msg").textContent = "";
 });
@@ -57,8 +65,9 @@ $("save").addEventListener("click", async () => {
     anchor: $("anchor").value,
     x_offset: parseInt($("xoff").value || "0", 10) || 0,
     opacity: +$("opacity").value,
+    language: $("lang").value,
   };
-  try { await tauri.core.invoke("save_settings", { settings: s }); cur = s; $("msg").className = "ok"; $("msg").textContent = "Saved."; }
+  try { await tauri.core.invoke("save_settings", { settings: s }); cur = s; applyLang(s.language); $("msg").className = "ok"; $("msg").textContent = t("saved"); }
   catch (err) { $("msg").className = ""; $("msg").textContent = String(err); }
 });
 tauri.core.invoke("get_settings").then(fill);

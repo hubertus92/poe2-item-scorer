@@ -11,7 +11,7 @@ console.log(`load ${Date.now() - t0} ms`);
 const verbose = process.env.VERBOSE;
 for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort()) {
   const t = Date.now();
-  const r = scorer.score(fs.readFileSync(path.join(dir, f), "utf8"));
+  const r = scorer.score(fs.readFileSync(path.join(dir, f), "utf8"), { allowAll: true });
   const ms = Date.now() - t;
   if (r.error) { console.log(`${f}\t-\t${r.error}`); continue; }
   const unm = r.mods.filter((m) => !m.matched).length;

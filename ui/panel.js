@@ -1,4 +1,5 @@
 import { createScorer } from "./engine/scorer.js";
+import { t, setLang } from "./i18n.js";
 
 const tauri = window.__TAURI__;
 const $body = document.getElementById("body");
@@ -18,7 +19,7 @@ async function load() {
   const j = async (f) => (await fetch(`data/${f}`)).json();
   const [data, slim, power] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json")]);
   scorer = createScorer(data, slim, power);
-  $body.replaceChildren(el("div", "msg", "Ready. Hover an item and press the hotkey."));
+  $body.replaceChildren(el("div", "msg", t("ready")));
 }
 
 function section(title, right) {
@@ -30,7 +31,11 @@ function section(title, right) {
 export function render(r) {
   $body.replaceChildren();
   $footL.textContent = "";
-  if (r.error) { $body.append(el("div", "msg", r.error)); return; }
+  if (r.error) {
+    const k = ["notItem", "unique", "magic", "notRare", "noData"].includes(r.code) ? r.code : null;
+    $body.append(el("div", "msg", k ? t(k) + (k === "noData" ? r.cls : "") : r.error));
+    return;
+  }
   const it = r.item;
 
   const head = section();
@@ -39,23 +44,24 @@ export function render(r) {
   left.append(el("div", it.rarity === "Magic" ? "magic" : it.rarity === "Rare" ? "rare" : "normal", it.name || it.base || ""));
   left.lastChild.style.fontWeight = "600";
   const sub = el("div", "dim", [it.name ? it.base : "", it.baseClass, it.ilvl ? `ilvl ${it.ilvl}` : ""].filter(Boolean).join(" · ") + "  ");
-  sub.append(el("span", "tag", `Base ${r.baseBonus > 0 ? "+" : ""}${r.baseBonus.toFixed(1)}`));
+  sub.append(el("span", "tag", `${t("base")} ${r.baseBonus > 0 ? "+" : ""}${r.baseBonus.toFixed(1)}`));
   left.append(sub);
   hd.append(left, el("div", `score ${scoreCls(r.score)}`, r.score.toFixed(1)));
   head.append(hd);
-  if (r.lowData) head.append(el("div", "y", r.lowData));
+  if (r.lowIlvl) head.append(el("div", "warn w-bad", "⚠ " + t("lowIlvl", { n: r.lowIlvl })));
+  if (r.lowDataInfo) head.append(el("div", "y", t("lowData", { cls: r.lowDataInfo.cls, n: r.lowDataInfo.n })));
   $body.append(head);
 
   const weakest = r.suggestion?.replace?.weakest ?? (r.suggestion?.weakest.startsWith("(open") ? null : r.suggestion?.weakest);
-  const mods = section("Mods", "pts");
+  const mods = section(t("mods"), t("pts"));
   for (const m of r.mods) {
     const isWeak = m.text === weakest;
     const row = el("div", "mod" + (isWeak ? " weak" : m.desecrated ? " des" : m.crafted ? " cra" : m.fractured ? " fra" : ""));
     row.append(el("span", "t", m.tier ? `T${m.tier}` : "—"));
     const mid = el("div");
-    const label = el("span", "", cleanText(m.text) + (m.fractured ? " (fractured)" : m.desecrated ? " (desecrated)" : m.crafted ? " (crafted)" : ""));
+    const label = el("span", "", cleanText(m.text) + (m.fractured ? ` (${t("fractured")})` : m.desecrated ? ` (${t("desecrated")})` : m.crafted ? ` (${t("crafted")})` : ""));
     mid.append(label);
-    if (isWeak) mid.append(el("span", "r", "  ◄ weakest"));
+    if (isWeak) mid.append(el("span", "r", "  " + t("weakestTag")));
     const bar = el("div", "bar"), fill = el("i");
     fill.style.width = Math.max(2, Math.min(100, (m.points / 2.0) * 100)) + "%";
     if (m.points <= 0.2) fill.style.background = "#c55";
@@ -70,12 +76,12 @@ export function render(r) {
     mods.append(row);
   };
   for (const [g, n] of Object.entries(r.open || {}))
-    for (let i = 0; i < n; i++) extra(`(open ${g === "p" ? "prefix" : "suffix"})`, sign(r.openPts));
+    for (let i = 0; i < n; i++) extra(t(g === "p" ? "openPrefix" : "openSuffix"), sign(r.openPts));
   const unrev = (it.unrevealed?.p || 0) + (it.unrevealed?.s || 0);
-  for (let i = 0; i < unrev; i++) extra("(unrevealed desecrated)", sign(r.unrevealedPts));
-  extra(`Base (${it.base})`, sign(r.baseBonus), "");
-  if (r.buildBonus !== null) extra("Build bonus (fits a top build)", sign(r.buildBonus), "");
-  else if (Math.abs(r.shrinkAdj) >= 0.05) extra("Small-build correction", sign(r.shrinkAdj));
+  for (let i = 0; i < unrev; i++) extra(t("unrevealed"), sign(r.unrevealedPts));
+  extra(t("baseRow", { b: it.base }), sign(r.baseBonus), "");
+  if (r.buildBonus !== null) extra(t("buildBonus"), sign(r.buildBonus), "");
+  else if (Math.abs(r.shrinkAdj) >= 0.05) extra(t("shrink"), sign(r.shrinkAdj));
   $body.append(mods);
 
   const sg = r.suggestion;
@@ -84,8 +90,8 @@ export function render(r) {
     const tbl = el("table");
     for (const c of reps) {
       const tr = el("tr"); const lab = el("td", "", cleanText(c.text));
-      if (showSlot) lab.append(el("span", "dim", c.gen === "p" ? "  prefix" : "  suffix"));
-      if (c.builds && r.topBuilds.length > 1) { const bl = el("div", "dim bl", c.builds.length === r.topBuilds.length ? "all top builds" : c.builds.map((b) => b.build).join(", ")); lab.append(bl); }
+      if (showSlot) lab.append(el("span", "dim", "  " + t(c.gen === "p" ? "prefix" : "suffix")));
+      if (c.builds && r.topBuilds.length > 1) { const bl = el("div", "dim bl", c.builds.length === r.topBuilds.length ? t("allTop") : c.builds.map((b) => b.build).join(", ")); lab.append(bl); }
       tr.append(lab);
       for (const t of c.tiers.slice(0, 3)) {
         const td = el("td", "n dim"); td.append(`T${t.tier} `, el("b", t === c.tiers[0] ? "g" : "", t.newScore.toFixed(1)));
@@ -98,38 +104,38 @@ export function render(r) {
   };
   if (sg) {
     const isFill = sg.weakest.startsWith("(open");
-    if (sg.replacements.length) $body.append(candTable(isFill ? "Fill open slot – best results:" : "Replace the weakest mod – best results:", sg.replacements, isFill));
+    if (sg.replacements.length) $body.append(candTable(t(isFill ? "fillTitle" : "replaceTitle"), sg.replacements, isFill));
     if (sg.both) {
       const bs = section();
-      const line = el("div"); line.append(el("span", "dim", "Fill both: "), sg.both.picks.map((p) => cleanText(p.text)).join(" + "), " → ", el("b", "g", sg.both.score.toFixed(1)));
+      const line = el("div"); line.append(el("span", "dim", t("fillBoth")), sg.both.picks.map((p) => cleanText(p.text)).join(" + "), " → ", el("b", "g", sg.both.score.toFixed(1)));
       bs.append(line); $body.append(bs);
     }
     if (sg.replace) {
-      const rs = candTable("Replace the weakest mod – best results:", sg.replace.replacements, false);
-      rs.insertBefore(el("div", "dim", `weakest: ${cleanText(sg.replace.weakest)}`), rs.children[1]);
+      const rs = candTable(t("replaceTitle"), sg.replace.replacements, false);
+      rs.insertBefore(el("div", "dim", t("weakestLabel") + cleanText(sg.replace.weakest)), rs.children[1]);
       $body.append(rs);
     }
   }
 
-  const b = section("Best builds");
+  const b = section(t("bestBuilds"));
   for (const x of r.topBuilds) b.append(el("span", "tag", `${x.build} ${x.score.toFixed(1)}`));
   $body.append(b);
 
   const warns = [];
   const nF = r.mods.filter((m) => m.fractured).length, nD = r.mods.filter((m) => m.desecrated).length, nC = r.mods.filter((m) => m.crafted).length;
-  if (it.corrupted) warns.push(["w-bad", "Corrupted – cannot be modified"]);
-  if (nF) warns.push(["w-fra", `Has ${nF} fractured mod${nF > 1 ? "s" : ""} – cannot be changed`]);
-  if (nD) warns.push(["w-good", `Already desecrated (${nD} mod${nD > 1 ? "s" : ""})`]);
-  if (unrev) warns.push(["w-good", `${unrev} unrevealed desecrated mod${unrev > 1 ? "s" : ""}`]);
-  if (nC) warns.push(["w-good", `Forgemastered / crafted mod${nC > 1 ? "s" : ""}`]);
+  if (it.corrupted) warns.push(["w-bad", t("corrupted")]);
+  if (nF) warns.push(["w-fra", t("fractN", { n: nF })]);
+  if (nD) warns.push(["w-good", t("desN", { n: nD })]);
+  if (unrev) warns.push(["w-good", t("unrevN", { n: unrev })]);
+  if (nC) warns.push(["w-good", t("craftN")]);
   if (warns.length) {
-    const w = section("Notes");
+    const w = section(t("notes"));
     for (const [c, t] of warns) w.append(el("span", "warn " + c, t));
     $body.append(w);
   }
 
-  const parts = [r.ref.build.startsWith("TYPE:") ? `vs. ${r.ref.build.slice(5).replace("_armour", "").replace("_", "/")} armour (${r.ref.n})` : `vs. ${r.ref.build === "ALL" ? "all builds" : r.ref.build}`];
-  if (r.power) parts.push(r.power.kind === "dps" ? `DPS ${r.power.value}${r.power.percentile != null ? ` (p${r.power.percentile})` : ""}` : `Defence${r.power.percentile != null ? ` p${r.power.percentile}` : ""}`);
+  const parts = [r.ref.build.startsWith("TYPE:") ? t("vs", { x: `${r.ref.build.slice(5).replace("_armour", "").replace("_", "/")} ${t("armour")} (${r.ref.n})` }) : t("vs", { x: r.ref.build === "ALL" ? t("allBuilds") : r.ref.build })];
+  if (r.power) parts.push(r.power.kind === "dps" ? `DPS ${r.power.value}${r.power.percentile != null ? ` (p${r.power.percentile})` : ""}` : `${t("defence")}${r.power.percentile != null ? ` p${r.power.percentile}` : ""}`);
   $footL.textContent = parts.join(" · ");
 }
 
@@ -143,11 +149,16 @@ function fitAndShow() {
 
 function onItemText(text) {
   if (!scorer) return;
-  try { render(scorer.score(text)); } catch (e) { render({ error: "Could not read this item." }); console.error(e); }
+  try { render(scorer.score(text)); } catch (e) { render({ error: t("readFail") }); console.error(e); }
   fitAndShow();
 }
 
-function applyOpacity(st) { document.body.style.opacity = String((st?.opacity ?? 100) / 100); }
+function applyOpacity(st) {
+  document.body.style.opacity = String((st?.opacity ?? 100) / 100);
+  setLang(st?.language);
+  const g = document.getElementById("gear"); if (g) g.textContent = t("settings");
+  document.getElementById("esc").textContent = t("esc");
+}
 tauri?.core.invoke("get_settings").then(applyOpacity).catch(() => {});
 tauri?.event.listen("settings-changed", (e) => applyOpacity(e.payload));
 document.getElementById("gear")?.addEventListener("click", () => tauri?.core.invoke("open_settings"));
@@ -157,4 +168,4 @@ window.addEventListener("blur", hide);
 tauri?.event.listen("item-text", (e) => onItemText(e.payload));
 window.__scoreText = onItemText; // used by tests
 fetch("version.json").then((r) => r.json()).then((v) => { document.getElementById("ver").textContent = "build " + v.build; }).catch(() => {});
-load().catch((e) => $body.replaceChildren(el("div", "msg", "Failed to load data: " + e)));
+load().catch((e) => $body.replaceChildren(el("div", "msg", t("loadFail") + e)));

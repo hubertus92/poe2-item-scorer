@@ -4,7 +4,7 @@ import { parseItem, normLine } from "./parser.js";
 import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
-  typeMinN: 30, buildBonusMax: 0.5, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.15, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
+  lowIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.15, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
   unseenBase: 0.1, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
@@ -284,13 +284,16 @@ export function createScorer(data, slim, powerRef = {}) {
     return { weakest: "(open slot)", weakestPoints: pts(r.vOpen), replacements: fill, replace, both };
   }
 
-  function score(text) {
+  // opts.allowAll: also score non-rare items (used by tests); the app scores rares only for now.
+  function score(text, opts = {}) {
     const item = parseItem(text, bases);
-    if (item.rarity === "Unique") return { item, error: "Uniques are not scored (v1)." };
+    if (!item.rarity || !item.itemClass) return { item, error: "Not an item.", code: "notItem" };
+    if (item.rarity === "Unique") return { item, error: "Uniques are not scored yet.", code: "unique" };
+    if (item.rarity !== "Rare" && !opts.allowAll) return { item, error: "Only rare items are scored for now.", code: item.rarity === "Magic" ? "magic" : "notRare" };
     const cls = item.baseClass;
     const groupsAll = groupsByClass.get(cls);
     const groups = groupsAll && groupsAll.filter((g) => !g.build.startsWith("TYPE:"));
-    if (!cls || !groups) return { item, error: `No data for item class "${cls || item.itemClass}".` };
+    if (!cls || !groups) return { item, error: `No data for item class "${cls || item.itemClass}".`, code: "noData", cls: cls || item.itemClass };
     const pool = poolFor(item.base);
     curLift = liftOf.get(cls) || null;
     const slots = cls === "Jewel" ? JEWEL_SLOTS : SLOTS[item.rarity] || SLOTS.Rare;
@@ -411,6 +414,8 @@ export function createScorer(data, slim, powerRef = {}) {
       baseBonus: +disp.bb.toFixed(2),
       buildBonus: buildBonus === null ? null : +buildBonus.toFixed(2),
       ref: { build: disp.g.build, n: disp.g.n },
+      lowIlvl: item.ilvl > 0 && item.ilvl < CFG.lowIlvl ? item.ilvl : null,
+      lowDataInfo: all.n < CFG.lowDataN ? { cls, n: all.n } : null,
       lowData: all.n < CFG.lowDataN ? `Few data for ${cls} (${all.n} rares)` : null,
       mods: disp.modsV.map((x) => ({
         text: x.pm.lines.join(" / "), gen: x.pm.gen, tier: x.pm.tier, fractured: x.pm.fractured,

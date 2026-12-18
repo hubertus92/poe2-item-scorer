@@ -1,0 +1,45 @@
+// UI texts only (labels, explanations, warnings). Item / mod / build names always stay in English (game language).
+const T = {
+  en: {
+    loading: "Loading data…", ready: "Ready. Hover an item and press the hotkey.", loadFail: "Failed to load data: ",
+    notItem: "That is not an item.", unique: "Unique items are not scored yet (coming later).",
+    magic: "Magic items are not scored yet (coming later). Only rare items for now.", notRare: "Only rare items are scored for now.",
+    noData: "No data for this item class yet: ", readFail: "Could not read this item.",
+    lowIlvl: "Low item level ({n}): top-tier mods can't roll at this level, so this is unlikely to be valuable.",
+    lowData: "Few data for {cls} ({n} rares)", base: "Base", mods: "Mods", pts: "pts", weakestTag: "◄ weakest", fractured: "fractured", desecrated: "desecrated", crafted: "crafted",
+    openPrefix: "(open prefix)", openSuffix: "(open suffix)", unrevealed: "(unrevealed desecrated)", baseRow: "Base ({b})", buildBonus: "Build bonus (fits a top build)", shrink: "Small-build correction",
+    fillTitle: "Fill open slot – best results:", replaceTitle: "Replace the weakest mod – best results:", fillBoth: "Fill both: ", weakestLabel: "weakest: ",
+    prefix: "prefix", suffix: "suffix", allTop: "all top builds", bestBuilds: "Best builds", notes: "Notes",
+    corrupted: "Corrupted – cannot be modified", fractN: "Has {n} fractured mod(s) – cannot be changed", desN: "Already desecrated ({n} mod(s))", unrevN: "{n} unrevealed desecrated mod(s)", craftN: "Forgemastered / crafted mod(s)",
+    vs: "vs. {x}", allBuilds: "all builds", armour: "armour", settings: "⚙ Settings", esc: "Esc", defence: "Defence",
+    sTitle: "Settings", sHotkey: "Hotkey", sScore: "Score item under cursor", sHint: "click, then press the combo", sCopy: "Copy mode", sCopyAdv: "Ctrl+Alt+C (shows mod tiers)", sCopyPlain: "Ctrl+C",
+    sReq: "Only when PoE2 is the active window", sRestore: "Restore my clipboard afterwards", sPanel: "Panel", sPos: "Position", sPosInv: "Left of the inventory", sPosR: "Right edge of the game", sPosL: "Left edge of the game",
+    sOff: "Horizontal offset (px)", sWidth: "Width (px)", sOpacity: "Opacity (%)", sLang: "Language (app texts only)", sLangAuto: "Automatic", close: "Close", save: "Save", saved: "Saved.", pressKeys: "press keys…", needMod: "Use at least one modifier (Ctrl / Alt / Shift).",
+  },
+  hu: {
+    loading: "Adatok betöltése…", ready: "Kész. Vidd az egeret egy itemre, és nyomd meg a hotkeyt.", loadFail: "Az adatok betöltése sikertelen: ",
+    notItem: "Ez nem item.", unique: "Az unique itemeket még nem pontozza (később jön).",
+    magic: "A magic itemeket még nem pontozza (később jön). Egyelőre csak a rare itemek működnek.", notRare: "Egyelőre csak a rare itemeket pontozza.",
+    noData: "Ehhez az itemtípushoz még nincs adat: ", readFail: "Ezt az itemet nem sikerült beolvasni.",
+    lowIlvl: "Alacsony item level ({n}): ezen a szinten a legjobb tierű modok nem tudnak legördülni, ezért valószínűleg nem lesz értékes.",
+    lowData: "Kevés adat: {cls} ({n} rare)", base: "Base", mods: "Modok", pts: "pont", weakestTag: "◄ leggyengébb", fractured: "fractured", desecrated: "desecrated", crafted: "crafted",
+    openPrefix: "(üres prefix)", openSuffix: "(üres suffix)", unrevealed: "(felfedetlen desecrated)", baseRow: "Base ({b})", buildBonus: "Build bónusz (illik egy top buildhez)", shrink: "Kis build korrekció",
+    fillTitle: "Üres hely kitöltése – legjobb találatok:", replaceTitle: "A leggyengébb mod cseréje – legjobb találatok:", fillBoth: "Mindkettő kitöltve: ", weakestLabel: "leggyengébb: ",
+    prefix: "prefix", suffix: "suffix", allTop: "mind a top build", bestBuilds: "Legjobb buildek", notes: "Megjegyzések",
+    corrupted: "Corrupted – nem módosítható", fractN: "{n} fractured mod van rajta – nem változtatható", desN: "Már desecrated ({n} mod)", unrevN: "{n} felfedetlen desecrated mod", craftN: "Forgemastered / crafted mod",
+    vs: "mérce: {x}", allBuilds: "összes build", armour: "armour", settings: "⚙ Beállítások", esc: "Esc", defence: "Védelem",
+    sTitle: "Beállítások", sHotkey: "Hotkey", sScore: "Item pontozása az egér alatt", sHint: "kattints, majd nyomd meg a kombinációt", sCopy: "Másolás módja", sCopyAdv: "Ctrl+Alt+C (mutatja a tiereket)", sCopyPlain: "Ctrl+C",
+    sReq: "Csak ha a PoE2 az aktív ablak", sRestore: "A vágólapom visszaállítása utána", sPanel: "Panel", sPos: "Pozíció", sPosInv: "Az inventory bal oldalán", sPosR: "A játék jobb szélén", sPosL: "A játék bal szélén",
+    sOff: "Vízszintes eltolás (px)", sWidth: "Szélesség (px)", sOpacity: "Átlátszóság (%)", sLang: "Nyelv (csak a program szövegei)", sLangAuto: "Automatikus", close: "Bezár", save: "Mentés", saved: "Elmentve.", pressKeys: "nyomj gombot…", needMod: "Legalább egy módosító kell (Ctrl / Alt / Shift).",
+  },
+};
+let lang = "en";
+export function setLang(l) {
+  lang = l === "hu" || l === "en" ? l : (navigator.language || "en").toLowerCase().startsWith("hu") ? "hu" : "en";
+  return lang;
+}
+export function t(k, v) {
+  let s = (T[lang] && T[lang][k]) ?? T.en[k] ?? k;
+  if (v) for (const [a, b] of Object.entries(v)) s = s.replaceAll(`{${a}}`, b);
+  return s;
+}

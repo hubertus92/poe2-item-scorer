@@ -38,6 +38,7 @@ pub struct Settings {
     pub anchor: String,      // "inventory" | "right" | "left"
     pub x_offset: i32,       // logical px
     pub opacity: u8,         // 40..=100
+    pub language: String,    // "auto" | "en" | "hu"
 }
 
 impl Default for Settings {
@@ -51,6 +52,7 @@ impl Default for Settings {
             anchor: "inventory".into(),
             x_offset: 0,
             opacity: 100,
+            language: "auto".into(),
         }
     }
 }
