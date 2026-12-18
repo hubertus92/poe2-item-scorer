@@ -20,3 +20,5 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .warn{display:block;padding:3px 7px;border-radius:3px;font-size:12px;margin-bottom:4px}
 .w-bad{background:#3a1d1d;color:#ff9b9b}.w-fra{background:#332d14;color:#ffd24d}.w-good{background:#16301c;color:#8fe39b}.w-info{background:#2a2a30;color:#bbb}
 .msg{padding:18px 12px;color:#aaa;text-align:center}
+.bl{font-size:11px;color:#6f8f9f}
+#foot-l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}.foot>span:last-child{white-space:nowrap}

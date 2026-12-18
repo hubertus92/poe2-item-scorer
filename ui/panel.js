@@ -85,6 +85,7 @@ export function render(r) {
     for (const c of reps) {
       const tr = el("tr"); const lab = el("td", "", cleanText(c.text));
       if (showSlot) lab.append(el("span", "dim", c.gen === "p" ? "  prefix" : "  suffix"));
+      if (c.builds && r.topBuilds.length > 1) { const bl = el("div", "dim bl", c.builds.length === r.topBuilds.length ? "all top builds" : c.builds.map((b) => b.build).join(", ")); lab.append(bl); }
       tr.append(lab);
       for (const t of c.tiers.slice(0, 3)) {
         const td = el("td", "n dim"); td.append(`T${t.tier} `, el("b", t === c.tiers[0] ? "g" : "", t.newScore.toFixed(1)));

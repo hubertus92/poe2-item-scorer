@@ -207,7 +207,7 @@ export function createScorer(data, slim, powerRef = {}) {
       return out;
     };
     // fire / cold / lightning resistance are worth the same: show them as one row.
-    const merge = (cands, n = 3) => {
+    const merge = (cands, n = ctx.n ?? 3) => {
       const eleRows = cands.filter((c) => c.ele);
       let m = cands;
       if (eleRows.length > 1) {
@@ -223,6 +223,10 @@ export function createScorer(data, slim, powerRef = {}) {
       return m.slice(0, n).map(({ ele, _gr, _v, ...c }) => c);
     };
     const weakestMod = () => {
+      if (ctx.forceWeakest) {
+        const x = r.modsV.find((y) => y.pm === ctx.forceWeakest);
+        return x ? { v: x.v, pm: x.pm, gen: x.pm.gen } : null;
+      }
       let t = null;
       for (const x of r.modsV) if (!x.pm.fractured && (!t || x.v < t.v)) t = { v: x.v, pm: x.pm, gen: x.pm.gen };
       return t;
@@ -242,7 +246,7 @@ export function createScorer(data, slim, powerRef = {}) {
     const wt = weakestMod();
     if (wt) {
       const rep = merge(collect(wt));
-      if (rep.length && (!fill.length || rep[0].newScore > fill[0].newScore + 0.05))
+      if (rep.length && (ctx.noGate || !fill.length || rep[0].newScore > fill[0].newScore + 0.05))
         replace = { weakest: wt.pm.lines.join(" / "), weakestPoints: pts(wt.v), replacements: rep };
     }
     // Two (or more) open slots: best pair filled together.
@@ -350,6 +354,42 @@ export function createScorer(data, slim, powerRef = {}) {
       shrinkAdj = best.score - blend(best.raw);
     }
     const pts = (v) => (10 * disp.modW * v * scale) / disp.ideal;
+    // Suggestions are scored for the top 3 builds (not just the best one); armour is measured against its type instead.
+    const mkVariant = (b) => {
+      if (b === best) return { label: b.g.build, ctx: { disp, groups: hGroups, finalOf, score: finalScore, pts } };
+      const tB = b.g.n / (b.g.n + CFG.shrinkK);
+      const fo = (hm) => tB * blend(clamp(raw(b, hm(b)))) + (1 - tB) * blend(clamp(raw(allR, hm(allR))));
+      return { label: b.g.build, ctx: { disp: b, groups: [b, allR], finalOf: fo, score: b.score, pts: (v) => (10 * b.modW * v) / b.ideal } };
+    };
+    const variants = buildBonus !== null || best === allR ? [mkVariant(best)] : builds.slice(0, 3).map(mkVariant);
+    const suggestion = (() => {
+      if (item.corrupted) return null;
+      const v0 = variants[0].ctx;
+      let fm = null;
+      for (const x of v0.disp.modsV) if (!x.pm.fractured && (!fm || x.v < fm.v)) fm = x;
+      const outs = variants.map((v) => suggest(item, { ...v.ctx, n: 10, noGate: true, forceWeakest: fm?.pm }, pool));
+      if (!outs[0]) return null;
+      const comb = (get) => {
+        const map = new Map();
+        outs.forEach((o, vi) => {
+          for (const c of get(o) || []) {
+            const k = c.gen + c.text, e = map.get(k), entry = { build: variants[vi].label, newScore: c.newScore };
+            if (!e) map.set(k, { ...c, builds: [entry] });
+            else { e.builds.push(entry); if (c.newScore > e.newScore) Object.assign(e, { tiers: c.tiers, tier: c.tier, newScore: c.newScore, w: c.w }); }
+          }
+        });
+        return [...map.values()].map((e) => ({ ...e, builds: e.builds.sort((a, b) => b.newScore - a.newScore) })).sort((a, b) => b.newScore - a.newScore).slice(0, 3);
+      };
+      const out = { weakest: outs[0].weakest, weakestPoints: outs[0].weakestPoints, replacements: comb((o) => o.replacements), replace: null, both: null };
+      const isFill = out.weakest.startsWith("(open");
+      if (isFill) {
+        const rep = comb((o) => o.replace?.replacements);
+        if (rep.length && (!out.replacements.length || rep[0].newScore > out.replacements[0].newScore + 0.05))
+          out.replace = { weakest: outs[0].replace.weakest, weakestPoints: outs[0].replace.weakestPoints, replacements: rep };
+        outs.forEach((o, vi) => { if (o.both && (!out.both || o.both.score > out.both.score)) out.both = { ...o.both, build: variants[vi].label }; });
+      }
+      return out;
+    })();
     return {
       item,
       score: round1(finalScore),
@@ -376,7 +416,7 @@ export function createScorer(data, slim, powerRef = {}) {
       openPts: +pts(disp.vOpen).toFixed(2),
       unrevealedPts: +pts(CFG.vOpenRare * disp.unit).toFixed(2),
       shrinkAdj: +shrinkAdj.toFixed(2),
-      suggestion: suggest(item, { disp, groups: hGroups, finalOf, score: finalScore, pts }, pool),
+      suggestion,
     };
   }
 
