@@ -3,6 +3,7 @@ mod sys;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicIsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
+use serde::{Deserialize, Serialize};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
@@ -26,13 +27,17 @@ fn log(msg: &str) {
 }
 
 /// Settings (made editable in the Settings window in a later step).
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Settings {
     pub hotkey: String,
     pub require_game: bool,
     pub restore_clipboard: bool,
     pub advanced_copy: bool, // Ctrl+Alt+C (mod tiers) instead of Ctrl+C
     pub panel_width: f64,    // logical px
+    pub anchor: String,      // "inventory" | "right" | "left"
+    pub x_offset: i32,       // logical px
+    pub opacity: u8,         // 40..=100
 }
 
 impl Default for Settings {
@@ -43,6 +48,9 @@ impl Default for Settings {
             restore_clipboard: true,
             advanced_copy: true,
             panel_width: 340.0,
+            anchor: "inventory".into(),
+            x_offset: 0,
+            opacity: 100,
         }
     }
 }
@@ -69,6 +77,62 @@ fn show_fitted(app: AppHandle, height: f64) {
     }
     let _ = w.show();
     let _ = w.set_focus();
+}
+
+fn settings_path(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|d| d.join("settings.json"))
+}
+
+#[tauri::command]
+fn get_settings(app: AppHandle) -> Settings {
+    app.state::<AppState>().settings.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
+    let st = app.state::<AppState>();
+    let old = st.settings.lock().unwrap().clone();
+    let mut s = settings;
+    s.panel_width = s.panel_width.clamp(260.0, 700.0);
+    s.opacity = s.opacity.clamp(40, 100);
+    s.x_offset = s.x_offset.clamp(-3000, 3000);
+    if s.hotkey != old.hotkey {
+        let gs = app.global_shortcut();
+        let _ = gs.unregister(old.hotkey.as_str());
+        if let Err(e) = gs.register(s.hotkey.as_str()) {
+            let _ = gs.register(old.hotkey.as_str());
+            return Err(format!("Cannot use this hotkey ({e}). Maybe another program uses it."));
+        }
+    }
+    if let Some(p) = settings_path(&app) {
+        if let Some(d) = p.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        if let Ok(j) = serde_json::to_string_pretty(&s) {
+            let _ = std::fs::write(p, j);
+        }
+    }
+    *st.settings.lock().unwrap() = s.clone();
+    let _ = app.emit("settings-changed", &s);
+    Ok(())
+}
+
+#[tauri::command]
+async fn open_settings(app: AppHandle) {
+    show_settings(&app);
+}
+
+fn show_settings(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("settings") {
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    let _ = tauri::WebviewWindowBuilder::new(app, "settings", tauri::WebviewUrl::App("settings.html".into()))
+        .title("PoE2 Item Scorer - Settings")
+        .inner_size(480.0, 600.0)
+        .resizable(false)
+        .build();
 }
 
 #[tauri::command]
@@ -158,7 +222,12 @@ fn run_flow(app: &AppHandle, s: &Settings) {
         let scale = panel.scale_factor().unwrap_or(1.0);
         let pw = (s.panel_width * scale).round() as i32;
         let inv = (gh as f64 * 0.613).round() as i32;
-        let x = gx + gw - inv - pw;
+        let off = (s.x_offset as f64 * scale).round() as i32;
+        let x = match s.anchor.as_str() {
+            "right" => gx + gw - pw + off,
+            "left" => gx + off,
+            _ => gx + gw - inv - pw + off,
+        };
         st.max_h.store(gh, Ordering::Relaxed);
         let lh = st.last_h.load(Ordering::Relaxed).clamp(80, gh);
         let _ = panel.set_size(PhysicalSize::new(pw as u32, lh as u32));
@@ -191,21 +260,31 @@ pub fn run() {
             max_h: AtomicI32::new(900),
             last_h: AtomicI32::new(400),
         })
-        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted])
+        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, save_settings, open_settings])
         .setup(|app| {
+            if let Some(p) = settings_path(app.handle()) {
+                if let Ok(txt) = std::fs::read_to_string(p) {
+                    if let Ok(saved) = serde_json::from_str::<Settings>(&txt) {
+                        *app.state::<AppState>().settings.lock().unwrap() = saved;
+                    }
+                }
+            }
             let hotkey = app.state::<AppState>().settings.lock().unwrap().hotkey.clone();
-            app.global_shortcut().register(hotkey.as_str())?;
+            if let Err(e) = app.global_shortcut().register(hotkey.as_str()) {
+                log(&format!("could not register hotkey {hotkey}: {e}"));
+            }
 
+            let settings = MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&quit])?;
+            let menu = Menu::with_items(app, &[&settings, &quit])?;
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("PoE2 Item Scorer")
                 .menu(&menu)
-                .on_menu_event(|app, event| {
-                    if event.id.as_ref() == "quit" {
-                        app.exit(0)
-                    }
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "quit" => app.exit(0),
+                    "settings" => show_settings(app),
+                    _ => {}
                 })
                 .build(app)?;
             Ok(())

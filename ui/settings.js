@@ -1,0 +1,64 @@
+const tauri = window.__TAURI__;
+const $ = (id) => document.getElementById(id);
+let cur = null;
+
+function comboFrom(e) {
+  const k = e.code;
+  let key = null;
+  if (/^Key[A-Z]$/.test(k)) key = k.slice(3);
+  else if (/^Digit\d$/.test(k)) key = k.slice(5);
+  else if (/^F\d{1,2}$/.test(k)) key = k;
+  else if (["Space", "Enter", "Tab", "Backquote", "Minus", "Equal", "BracketLeft", "BracketRight", "Backslash", "Semicolon", "Quote", "Comma", "Period", "Slash",
+    "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Insert", "Delete", "Home", "End", "PageUp", "PageDown"].includes(k)) key = k;
+  else if (/^Numpad/.test(k)) key = k;
+  if (!key) return null;
+  const mods = [];
+  if (e.ctrlKey) mods.push("Ctrl");
+  if (e.altKey) mods.push("Alt");
+  if (e.shiftKey) mods.push("Shift");
+  if (e.metaKey) mods.push("Super");
+  if (!mods.length && !/^F\d/.test(key)) return "needmod";
+  return [...mods, key].join("+");
+}
+
+function fill(s) {
+  cur = s;
+  $("hotkey").value = s.hotkey;
+  $("copy").value = s.advanced_copy ? "adv" : "plain";
+  $("req").checked = s.require_game;
+  $("restore").checked = s.restore_clipboard;
+  $("anchor").value = s.anchor;
+  $("xoff").value = s.x_offset;
+  $("width").value = s.panel_width;
+  $("opacity").value = s.opacity;
+  $("opv").textContent = s.opacity + "%";
+}
+
+const hk = $("hotkey");
+hk.addEventListener("focus", () => { hk.classList.add("rec"); hk.value = "press keys…"; });
+hk.addEventListener("blur", () => { hk.classList.remove("rec"); hk.value = cur.hotkey; });
+hk.addEventListener("keydown", (e) => {
+  e.preventDefault();
+  if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
+  const c = comboFrom(e);
+  if (c === "needmod") { $("msg").className = ""; $("msg").textContent = "Use at least one modifier (Ctrl / Alt / Shift)."; return; }
+  if (!c) return;
+  cur.hotkey = c; hk.value = c; hk.blur(); $("msg").textContent = "";
+});
+$("opacity").addEventListener("input", () => { $("opv").textContent = $("opacity").value + "%"; });
+$("cancel").addEventListener("click", () => window.close());
+$("save").addEventListener("click", async () => {
+  const s = {
+    hotkey: cur.hotkey,
+    require_game: $("req").checked,
+    restore_clipboard: $("restore").checked,
+    advanced_copy: $("copy").value === "adv",
+    panel_width: +$("width").value || 340,
+    anchor: $("anchor").value,
+    x_offset: parseInt($("xoff").value || "0", 10) || 0,
+    opacity: +$("opacity").value,
+  };
+  try { await tauri.core.invoke("save_settings", { settings: s }); cur = s; $("msg").className = "ok"; $("msg").textContent = "Saved."; }
+  catch (err) { $("msg").className = ""; $("msg").textContent = String(err); }
+});
+tauri.core.invoke("get_settings").then(fill);

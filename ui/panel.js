@@ -46,7 +46,7 @@ export function render(r) {
   if (r.lowData) head.append(el("div", "y", r.lowData));
   $body.append(head);
 
-  const weakest = r.suggestion?.weakest;
+  const weakest = r.suggestion?.replace?.weakest ?? (r.suggestion?.weakest.startsWith("(open") ? null : r.suggestion?.weakest);
   const mods = section("Mods", "pts");
   for (const m of r.mods) {
     const isWeak = m.text === weakest;
@@ -79,12 +79,12 @@ export function render(r) {
   $body.append(mods);
 
   const sg = r.suggestion;
-  if (sg && sg.replacements.length) {
-    const s = section(sg.weakest.startsWith("(open") ? "Fill open slot – best results:" : "Replace the weakest mod – best results:");
+  const candTable = (title, reps, showSlot) => {
+    const sec = section(title);
     const tbl = el("table");
-    for (const c of sg.replacements) {
+    for (const c of reps) {
       const tr = el("tr"); const lab = el("td", "", cleanText(c.text));
-      if (sg.weakest.startsWith("(open")) lab.append(el("span", "dim", c.gen === "p" ? "  prefix" : "  suffix"));
+      if (showSlot) lab.append(el("span", "dim", c.gen === "p" ? "  prefix" : "  suffix"));
       tr.append(lab);
       for (const t of c.tiers.slice(0, 3)) {
         const td = el("td", "n dim"); td.append(`T${t.tier} `, el("b", t === c.tiers[0] ? "g" : "", t.newScore.toFixed(1)));
@@ -92,7 +92,22 @@ export function render(r) {
       }
       tbl.append(tr);
     }
-    s.append(tbl); $body.append(s);
+    sec.append(tbl);
+    return sec;
+  };
+  if (sg) {
+    const isFill = sg.weakest.startsWith("(open");
+    if (sg.replacements.length) $body.append(candTable(isFill ? "Fill open slot – best results:" : "Replace the weakest mod – best results:", sg.replacements, isFill));
+    if (sg.both) {
+      const bs = section();
+      const line = el("div"); line.append(el("span", "dim", "Fill both: "), sg.both.picks.map((p) => cleanText(p.text)).join(" + "), " → ", el("b", "g", sg.both.score.toFixed(1)));
+      bs.append(line); $body.append(bs);
+    }
+    if (sg.replace) {
+      const rs = candTable("Replace the weakest mod – best results:", sg.replace.replacements, false);
+      rs.insertBefore(el("div", "dim", `weakest: ${cleanText(sg.replace.weakest)}`), rs.children[1]);
+      $body.append(rs);
+    }
   }
 
   const b = section("Best builds");
@@ -131,6 +146,10 @@ function onItemText(text) {
   fitAndShow();
 }
 
+function applyOpacity(st) { document.body.style.opacity = String((st?.opacity ?? 100) / 100); }
+tauri?.core.invoke("get_settings").then(applyOpacity).catch(() => {});
+tauri?.event.listen("settings-changed", (e) => applyOpacity(e.payload));
+document.getElementById("gear")?.addEventListener("click", () => tauri?.core.invoke("open_settings"));
 const hide = () => tauri?.core.invoke("hide_panel");
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
 window.addEventListener("blur", hide);

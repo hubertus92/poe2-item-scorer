@@ -176,63 +176,96 @@ export function createScorer(data, slim, powerRef = {}) {
   function suggest(item, ctx, pool) {
     if (item.corrupted) return null;
     const { disp: r, groups, finalOf, pts } = ctx;
-    // Open slots are filled first (cheapest craft), both prefix and suffix; otherwise the weakest removable mod is replaced.
-    const targets = [];
-    for (const gen of ["p", "s"]) if (item.open[gen] > 0) targets.push({ open: true, gen });
-    if (!targets.length) {
-      let t = null;
-      for (const x of r.modsV) if (!x.pm.fractured && (!t || x.v < t.v)) t = { v: x.v, pm: x.pm, gen: x.pm.gen };
-      if (t) targets.push(t);
-    }
-    if (!targets.length) return null;
     const tv = (t, rg) => (t.open ? rg.vOpen : rg.modsV.find((x) => x.pm === t.pm).v);
-    const cands = [];
-    for (const target of targets) {
+
+    // Candidate mods (every reachable tier, best first) for one target slot / mod.
+    const collect = (target) => {
+      const out = [];
       const taken = new Set(item.mods.filter((m) => m.match && m !== target.pm).flatMap((m) => m.match.gr));
       const tvs = new Map(groups.map((rg) => [rg, tv(target, rg)]));
       for (const list of pool.types.values()) {
         if (list[0].g !== target.gen || list[0].gr.some((x) => taken.has(x))) continue;
         const idx = list.findIndex((m) => m.lv <= item.ilvl);
         if (idx < 0) continue;
-        const w = wOf(list[idx], r.g);
-        if (w < CFG.offBuildW) continue;
+        if (wOf(list[idx], r.g) < CFG.offBuildW) continue;
         const ws = new Map(groups.map((rg) => [rg, wOf(list[idx], rg.g)]));
-        // Every reachable tier (best allowed by ilvl first, up to 4 tiers) with its gain and the new total.
+        const vAt = (rg, i) => {
+          const wg = ws.get(rg);
+          return wg < CFG.offBuildW ? CFG.offBuildV : wg * tierQ(i + 1, list.length);
+        };
         const tiers = [];
         for (let i = idx; i < list.length && tiers.length < 4; i++) {
-          const hm = (rg) => {
-            if (!ws.has(rg)) return rg.M;
-            const wg = ws.get(rg);
-            const v = wg < CFG.offBuildW ? CFG.offBuildV : wg * tierQ(i + 1, list.length);
-            return Math.min(1, (rg.sumV - tvs.get(rg) + v) / rg.ideal);
-          };
+          const hm = (rg) => (ws.has(rg) ? Math.min(1, (rg.sumV - tvs.get(rg) + vAt(rg, i)) / rg.ideal) : rg.M);
           const newScore = Math.min(10, finalOf(hm));
           tiers.push({ tier: i + 1, text: clean(list[i].tx), gain: newScore - ctx.score, newScore });
         }
         if (tiers[0].gain < 0.05) continue;
         const ele = list[0].s.length === 1 && ELE_RES.has(list[0].s[0][0]);
-        cands.push({ text: clean(list[idx].tx), tier: tiers[0].tier, w, newScore: tiers[0].newScore, tiers, gen: target.gen, ele });
+        out.push({ text: clean(list[idx].tx), tier: tiers[0].tier, w: wOf(list[idx], r.g), newScore: tiers[0].newScore, tiers, gen: target.gen, ele,
+          _gr: list[0].gr, _v: new Map(groups.map((rg) => [rg, vAt(rg, idx)])) });
       }
-    }
-    // fire / cold / lightning resistance are worth the same: show them as one row.
-    const eleRows = cands.filter((c) => c.ele);
-    let merged = cands;
-    if (eleRows.length > 1) {
-      const byGen = {};
-      for (const c of eleRows) if (!byGen[c.gen] || c.newScore > byGen[c.gen].newScore) byGen[c.gen] = c;
-      merged = cands.filter((c) => !c.ele);
-      for (const c of Object.values(byGen)) {
-        const n = eleRows.filter((x) => x.gen === c.gen).length;
-        merged.push(n > 1 ? { ...c, text: "+% to any Elemental Resistance" } : c);
-      }
-    }
-    merged.sort((a, b) => b.newScore - a.newScore);
-    const first = targets[0];
-    return {
-      weakest: first.open ? "(open slot)" : first.pm.lines.join(" / "),
-      weakestPoints: pts(first.open ? r.vOpen : first.v),
-      replacements: merged.slice(0, 3).map(({ ele, ...c }) => c),
+      return out;
     };
+    // fire / cold / lightning resistance are worth the same: show them as one row.
+    const merge = (cands, n = 3) => {
+      const eleRows = cands.filter((c) => c.ele);
+      let m = cands;
+      if (eleRows.length > 1) {
+        const byGen = {};
+        for (const c of eleRows) if (!byGen[c.gen] || c.newScore > byGen[c.gen].newScore) byGen[c.gen] = c;
+        m = cands.filter((c) => !c.ele);
+        for (const c of Object.values(byGen)) {
+          const k = eleRows.filter((x) => x.gen === c.gen).length;
+          m.push(k > 1 ? { ...c, text: "+% to any Elemental Resistance" } : c);
+        }
+      }
+      m.sort((a, b) => b.newScore - a.newScore);
+      return m.slice(0, n).map(({ ele, _gr, _v, ...c }) => c);
+    };
+    const weakestMod = () => {
+      let t = null;
+      for (const x of r.modsV) if (!x.pm.fractured && (!t || x.v < t.v)) t = { v: x.v, pm: x.pm, gen: x.pm.gen };
+      return t;
+    };
+
+    const openTargets = ["p", "s"].filter((g) => item.open[g] > 0).map((gen) => ({ open: true, gen }));
+    if (!openTargets.length) {
+      const t = weakestMod();
+      if (!t) return null;
+      return { weakest: t.pm.lines.join(" / "), weakestPoints: pts(t.v), replacements: merge(collect(t)), replace: null, both: null };
+    }
+
+    // Open slots: fill first; a replacement is offered only if it beats the best fill.
+    const fillAll = openTargets.flatMap(collect);
+    const fill = merge(fillAll);
+    let replace = null;
+    const wt = weakestMod();
+    if (wt) {
+      const rep = merge(collect(wt));
+      if (rep.length && (!fill.length || rep[0].newScore > fill[0].newScore + 0.05))
+        replace = { weakest: wt.pm.lines.join(" / "), weakestPoints: pts(wt.v), replacements: rep };
+    }
+    // Two (or more) open slots: best pair filled together.
+    let both = null;
+    const nOpen = item.open.p + item.open.s;
+    if (nOpen >= 2 && fillAll.length >= 2) {
+      const top = (gen) => fillAll.filter((c) => c.gen === gen).sort((a, b) => b.newScore - a.newScore).slice(0, 8);
+      const combos = [];
+      if (item.open.p >= 1 && item.open.s >= 1) combos.push([top("p"), top("s")]);
+      if (item.open.p >= 2) combos.push([top("p"), top("p")]);
+      if (item.open.s >= 2) combos.push([top("s"), top("s")]);
+      for (const [A, B] of combos)
+        for (const c1 of A)
+          for (const c2 of B) {
+            if (c1 === c2 || c1._gr.some((x) => c2._gr.includes(x))) continue;
+            const hm = (rg) => Math.min(1, (rg.sumV - 2 * rg.vOpen + c1._v.get(rg) + c2._v.get(rg)) / rg.ideal);
+            const sc = Math.min(10, finalOf(hm));
+            if (!both || sc > both.score) both = { score: sc, picks: [c1, c2].map((c) => ({ text: c.ele ? "+% to any Elemental Resistance" : c.text, gen: c.gen, tier: c.tier })) };
+          }
+      // a pair is only worth showing if it beats the best single fill
+      if (both && fill.length && both.score <= fill[0].newScore) both = null;
+    }
+    return { weakest: "(open slot)", weakestPoints: pts(r.vOpen), replacements: fill, replace, both };
   }
 
   function score(text) {
