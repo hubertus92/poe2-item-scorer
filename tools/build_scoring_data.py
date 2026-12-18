@@ -1,12 +1,14 @@
 """Build data/scoring_data.json and data/mods_slim.json.
 
 Usage: python tools/build_scoring_data.py <poe2_chars_all.json> <mods.min.json> <base_items.min.json> <out_dir>
+If <out_dir>/mod_weights.json exists (tools/extract_poe2db_weights.py), each ALL group also gets
+"lift": {mod_type: observed share / share expected from real roll weights}.
 
 scoring_data.json groups rare items by (build, item class) and (ALL, item class):
   n, base{name:share}, stat{stat_id:desire-weighted share}, fam{mod_type:share}, pairs, triples
 mods_slim.json: affix mods the scorer needs (parse + replacement suggestions) and bases.
 """
-import json, sys, itertools, collections
+import json, sys, os, itertools, collections
 
 SKIP_CLASSES = {"AssassinCoin", "Claw", "Flail", "One Hand Axe", "Two Hand Axe"}
 MIN_BUILD_N = 10          # smaller build groups are ignored by the scorer
@@ -93,6 +95,47 @@ def main(chars_p, mods_p, bases_p, out_dir):
                 g["pairs"].update(itertools.combinations(fl, 2))
                 g["triples"].update(itertools.combinations(fl, 3))
 
+    # Lift: how much more often a mod type is on top rares than random rolling would give.
+    weights_p = out_dir + "/mod_weights.json"
+    lift_obs, lift_exp, lift_n = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter), collections.Counter()
+    if os.path.exists(weights_p):
+        weights = json.load(open(weights_p, encoding="utf-8"))
+        exp_cache = {}
+
+        def expected(page, ilvl):
+            key = (page, ilvl)
+            if key not in exp_cache:
+                tot, by_type = collections.Counter(), collections.defaultdict(collections.Counter)
+                for mid, w in weights[page].items():
+                    md = mods.get(mid)
+                    if md and md["required_level"] <= ilvl:
+                        tot[md["generation_type"]] += w
+                        by_type[md["generation_type"]][md["type"]] += w
+                e = {}
+                for gen, types in by_type.items():
+                    for t, w in types.items():
+                        e[t] = 1 - (1 - w / tot[gen]) ** 3
+                exp_cache[key] = e
+            return exp_cache[key]
+
+        for ch in chars:
+            for it in ch["items"]:
+                b = base_by_name.get(it.get("base"))
+                if it.get("rarity") != "Rare" or not b:
+                    continue
+                attr = next((t for t in b.get("tags", []) if t.endswith("_armour") and t != "body_armour"), "-")
+                page = f'{b["item_class"]}|{attr}'
+                if page not in weights:
+                    continue
+                cls = b["item_class"]
+                lift_n[cls] += 1
+                for t, e in expected(page, it.get("ilvl") or 82).items():
+                    lift_exp[cls][t] += e
+                for kind, lst in it.get("mods", {}).items():
+                    if kind in ("explicit", "fractured"):
+                        for t in {mods[x["id"]]["type"] for x in lst if x["id"] in mods}:
+                            lift_obs[cls][t] += 1
+
     out = {"alias": ALIAS, "league": league, "chars": len(chars), "minBuildN": MIN_BUILD_N, "groups": {}}
     for key, g in groups.items():
         n = g["n"]
@@ -105,6 +148,10 @@ def main(chars_p, mods_p, bases_p, out_dir):
             "pairs": [[*k, round(v / n, 3)] for k, v in g["pairs"].most_common() if v / n >= PAIR_MIN],
             "triples": [[*k, round(v / n, 3)] for k, v in g["triples"].most_common() if v / n >= TRIPLE_MIN],
         }
+    for cls, n in lift_n.items():
+        g = out["groups"].get("ALL|" + cls)
+        if g is not None:
+            g["lift"] = {t: round((lift_obs[cls][t] / n) / (e / n), 2) for t, e in lift_exp[cls].items() if e / n >= 0.005}
     json.dump(out, open(out_dir + "/scoring_data.json", "w", encoding="utf-8"), separators=(",", ":"))
 
     slim_mods = {}
