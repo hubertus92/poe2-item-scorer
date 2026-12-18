@@ -7,3 +7,5 @@ __pycache__/
 node_modules/
 src-tauri/target/
 src-tauri/gen/
+ui/engine/
+ui/data/

@@ -3,7 +3,7 @@
   "productName": "PoE2 Item Scorer",
   "version": "0.1.0",
   "identifier": "dev.poe2itemscorer.app",
-  "build": { "frontendDist": "../ui" },
+  "build": { "frontendDist": "../ui", "beforeBuildCommand": "node tools/prepare_ui.mjs", "beforeDevCommand": "node tools/prepare_ui.mjs" },
   "app": {
     "withGlobalTauri": true,
     "windows": [
@@ -26,7 +26,6 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
-    "resources": { "../data/*.json": "data/" }
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"]
   }
 }
