@@ -49,5 +49,6 @@ Per **build archetype** `b` (currently 10 builds, ~320 chars) plus `global`, per
 - Relevance is computed **per stat** (`w = statShare / maxStatShare`), a mod's `w` = max of its stats. This handles hybrid, essence and desecrated mods consistently.
 - Mods in the item text are matched to the mod database by affix name + stat text + tier range; roll position comes from the `value(min-max)` pairs.
 - Suggestion: if the item has an open slot, it is filled first; otherwise the weakest removable (non-fractured) mod is replaced. Only suggestions that raise the score are shown. Corrupted items get no suggestion.
+- v0.2 tuning (Hubi, 2026-12-18): off-build/bad threshold `w < 0.15` (was 0.05), bad fractured mod `v = −0.30` (was −0.15), combo bonus removed (it pushed good items into the 10 cap).
 - Low-data warning below 50 rares in the class (Wand, Spear, Focus, Talisman, shields, 1H Sword, maces).
 - Not yet scored: jewels (no jewel data collected), uniques.
