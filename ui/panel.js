@@ -74,7 +74,7 @@ export function render(r) {
 
   const sg = r.suggestion;
   if (sg && sg.replacements.length) {
-    const s = section(sg.weakest.startsWith("(open") ? `Fill ${sg.weakest.slice(1, -1)} with` : "Replace weakest mod with");
+    const s = section(sg.weakest.startsWith("(open") ? `Fill ${sg.weakest.slice(1, -1)} – best results:` : "Replace the weakest mod – best results:");
     const tbl = el("table");
     for (const c of sg.replacements) {
       const tr = el("tr"); tr.append(el("td", "", cleanText(c.text)));
