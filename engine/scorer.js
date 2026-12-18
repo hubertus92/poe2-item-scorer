@@ -156,52 +156,81 @@ export function createScorer(data, slim, powerRef = {}) {
           for (let k = j + 1; k < fams.length; k++)
             if (g.tripleSet.has([fams[i], fams[j], fams[k]].join("|"))) { C = CFG.tripleBonus; break outer; }
     }
-    let score, modW;
+    // score = clamp(mw * M + fixed): M is the only part a replaced mod changes.
+    let mw, fixed, modW;
     if (isMagic) {
       const L = ilvlFactor(g, pool, item.ilvl);
-      score = 10 * (0.55 * M + 0.25 * B + 0.2 * L);
-      modW = 0.55;
+      mw = 5.5; fixed = 10 * (0.25 * B + 0.2 * L); modW = 0.55;
     } else {
-      score = 10 * (0.8 * M + 0.2 * B) + C;
-      modW = 0.8;
+      mw = 8; fixed = 2 * B + C; modW = 0.8;
     }
-    score = Math.max(0, Math.min(10, score));
-    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, modW };
+    const score = Math.max(0, Math.min(10, mw * M + fixed));
+    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, unit, mw, fixed, modW };
   }
 
-  function suggest(item, r, pool) {
+  const ELE_RES = new Set(["base_fire_damage_resistance_%", "base_cold_damage_resistance_%", "base_lightning_damage_resistance_%"]);
+  const clamp10 = (x) => Math.max(0, Math.min(10, x));
+
+  // ctx: { best, allR, finalOf } - hypothetical scores run through the same pipeline as the real one
+  // (best build + ALL group, then power blend and small-build shrink).
+  function suggest(item, ctx, pool) {
     if (item.corrupted) return null;
+    const { best: r, allR, finalOf } = ctx;
     const pts = (v) => (10 * r.modW * v) / r.ideal;
-    // An open slot is filled first (cheapest craft); otherwise the weakest removable mod is replaced.
-    let target = null;
-    for (const gen of ["p", "s"]) if (item.open[gen] > 0 && !target) target = { v: r.vOpen, open: true, gen };
-    if (!target)
-      for (const x of r.modsV) if (!x.pm.fractured && (!target || x.v < target.v)) target = { v: x.v, pm: x.pm, gen: x.pm.gen };
-    if (!target) return null;
-    const taken = new Set(item.mods.filter((m) => m.match && m !== target.pm).flatMap((m) => m.match.gr));
-    const cands = [];
-    for (const list of pool.types.values()) {
-      if (list[0].g !== target.gen || list[0].gr.some((x) => taken.has(x))) continue;
-      const idx = list.findIndex((m) => m.lv <= item.ilvl);
-      if (idx < 0) continue;
-      const w = wOf(list[idx], r.g);
-      if (w < CFG.offBuildW) continue;
-      // Every reachable tier (best allowed by ilvl first, up to 4 tiers) with its gain and the new total.
-      const tiers = [];
-      for (let i = idx; i < list.length && tiers.length < 4; i++) {
-        const v = w * tierQ(i + 1, list.length);
-        const newM = Math.min(1, (r.sumV - target.v + v) / r.ideal);
-        const newScore = Math.min(10, r.score + r.factor * 10 * r.modW * (newM - r.M));
-        tiers.push({ tier: i + 1, text: clean(list[i].tx), gain: newScore - r.score, newScore });
-      }
-      if (tiers[0].gain < 0.05) continue;
-      cands.push({ text: clean(list[idx].tx), tier: tiers[0].tier, w, newScore: tiers[0].newScore, tiers });
+    // Open slots are filled first (cheapest craft), both prefix and suffix; otherwise the weakest removable mod is replaced.
+    const targets = [];
+    for (const gen of ["p", "s"]) if (item.open[gen] > 0) targets.push({ open: true, gen });
+    if (!targets.length) {
+      let t = null;
+      for (const x of r.modsV) if (!x.pm.fractured && (!t || x.v < t.v)) t = { v: x.v, pm: x.pm, gen: x.pm.gen };
+      if (t) targets.push(t);
     }
-    cands.sort((a, b) => b.newScore - a.newScore);
+    if (!targets.length) return null;
+    const tv = (t, rg) => (t.open ? rg.vOpen : rg.modsV.find((x) => x.pm === t.pm).v);
+    const cands = [];
+    for (const target of targets) {
+      const taken = new Set(item.mods.filter((m) => m.match && m !== target.pm).flatMap((m) => m.match.gr));
+      const tvBest = tv(target, r), tvAll = tv(target, allR);
+      for (const list of pool.types.values()) {
+        if (list[0].g !== target.gen || list[0].gr.some((x) => taken.has(x))) continue;
+        const idx = list.findIndex((m) => m.lv <= item.ilvl);
+        if (idx < 0) continue;
+        const w = wOf(list[idx], r.g);
+        if (w < CFG.offBuildW) continue;
+        const wAll = wOf(list[idx], allR.g);
+        const hyp = (rg, tvg, wg, i) => {
+          const v = wg < CFG.offBuildW ? CFG.offBuildV : wg * tierQ(i + 1, list.length);
+          return clamp10(rg.mw * Math.min(1, (rg.sumV - tvg + v) / rg.ideal) + rg.fixed);
+        };
+        // Every reachable tier (best allowed by ilvl first, up to 4 tiers) with its gain and the new total.
+        const tiers = [];
+        for (let i = idx; i < list.length && tiers.length < 4; i++) {
+          const newScore = Math.min(10, finalOf(hyp(r, tvBest, w, i), hyp(allR, tvAll, wAll, i)));
+          tiers.push({ tier: i + 1, text: clean(list[i].tx), gain: newScore - ctx.score, newScore });
+        }
+        if (tiers[0].gain < 0.05) continue;
+        const ele = list[0].s.length === 1 && ELE_RES.has(list[0].s[0][0]);
+        cands.push({ text: clean(list[idx].tx), tier: tiers[0].tier, w, newScore: tiers[0].newScore, tiers, gen: target.gen, ele });
+      }
+    }
+    // fire / cold / lightning resistance are worth the same: show them as one row.
+    const eleRows = cands.filter((c) => c.ele);
+    let merged = cands;
+    if (eleRows.length > 1) {
+      const byGen = {};
+      for (const c of eleRows) if (!byGen[c.gen] || c.newScore > byGen[c.gen].newScore) byGen[c.gen] = c;
+      merged = cands.filter((c) => !c.ele);
+      for (const c of Object.values(byGen)) {
+        const n = eleRows.filter((x) => x.gen === c.gen).length;
+        merged.push(n > 1 ? { ...c, text: "+% to any Elemental Resistance" } : c);
+      }
+    }
+    merged.sort((a, b) => b.newScore - a.newScore);
+    const first = targets[0];
     return {
-      weakest: target.open ? `(open ${target.gen === "p" ? "prefix" : "suffix"})` : target.pm.lines.join(" / "),
-      weakestPoints: pts(target.v),
-      replacements: cands.slice(0, 3),
+      weakest: first.open ? "(open slot)" : first.pm.lines.join(" / "),
+      weakestPoints: pts(first.open ? r.vOpen : first.v),
+      replacements: merged.slice(0, 3).map(({ ele, ...c }) => c),
     };
   }
 
@@ -239,6 +268,7 @@ export function createScorer(data, slim, powerRef = {}) {
     };
     const pw = !power ? 0 : power.kind === "dps" ? CFG.powerWeight.dps : CFG.powerWeight[cls] ?? CFG.powerWeight.def;
     const pct = pctFor("ALL");
+    for (const r of results) r.raw = r.score;
     for (const r of results) {
       r.pct = pct;
       r.factor = 1;
@@ -259,6 +289,12 @@ export function createScorer(data, slim, powerRef = {}) {
     const globalR = results.find((r) => r.g.build === "ALL");
     const best = builds[0] || globalR;
     const pts = (v) => (10 * best.modW * v) / best.ideal;
+    // Final score of the best build from raw (pre-blend) build / ALL group scores: power blend, then small-build shrink.
+    const pwEff = pct === null ? 0 : pw;
+    const blend = (x) => (1 - pwEff) * x + pwEff * 10 * (pct ?? 0);
+    const tBest = best === allR ? 1 : best.g.n / (best.g.n + CFG.shrinkK);
+    const finalOf = (sb, sa) => (best === allR ? blend(sa) : tBest * blend(sb) + (1 - tBest) * blend(sa));
+    const shrinkAdj = best.score - blend(best.raw);
     return {
       item,
       score: round1(best.score),
@@ -280,7 +316,10 @@ export function createScorer(data, slim, powerRef = {}) {
         percentile: best.pct === null ? null : Math.round(best.pct * 100),
         sockets: Math.max(item.sockets, socketRule(cls, bases[item.base]?.t)),
       },
-      suggestion: suggest(item, best, pool),
+      openPts: +pts(best.vOpen).toFixed(2),
+      unrevealedPts: +pts(CFG.vOpenRare * best.unit).toFixed(2),
+      shrinkAdj: +shrinkAdj.toFixed(2),
+      suggestion: suggest(item, { best, allR: globalR, finalOf, score: best.score }, pool),
     };
   }
 

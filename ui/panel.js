@@ -63,21 +63,27 @@ export function render(r) {
     row.append(mid, el("span", "n " + (m.points >= 1.2 ? "g" : m.points <= 0.2 ? "r" : ""), m.points.toFixed(2)));
     mods.append(row);
   }
-  for (const [g, n] of Object.entries(r.open || {})) {
-    for (let i = 0; i < n; i++) {
-      const row = el("div", "mod");
-      row.append(el("span", "t", "—"), el("span", "dim", `(open ${g === "p" ? "prefix" : "suffix"})`), el("span", "n dim", ""));
-      mods.append(row);
-    }
-  }
+  const sign = (x) => (x > 0 ? "+" : "") + x.toFixed(2);
+  const extra = (label, val, dimCls = "dim") => {
+    const row = el("div", "mod");
+    row.append(el("span", "t", "—"), el("span", dimCls, label), el("span", "n " + dimCls, val));
+    mods.append(row);
+  };
+  for (const [g, n] of Object.entries(r.open || {}))
+    for (let i = 0; i < n; i++) extra(`(open ${g === "p" ? "prefix" : "suffix"})`, sign(r.openPts));
+  const unrev = (it.unrevealed?.p || 0) + (it.unrevealed?.s || 0);
+  for (let i = 0; i < unrev; i++) extra("(unrevealed desecrated)", sign(r.unrevealedPts));
+  if (Math.abs(r.shrinkAdj) >= 0.05) extra("Small-build correction", sign(r.shrinkAdj));
   $body.append(mods);
 
   const sg = r.suggestion;
   if (sg && sg.replacements.length) {
-    const s = section(sg.weakest.startsWith("(open") ? `Fill ${sg.weakest.slice(1, -1)} – best results:` : "Replace the weakest mod – best results:");
+    const s = section(sg.weakest.startsWith("(open") ? "Fill open slot – best results:" : "Replace the weakest mod – best results:");
     const tbl = el("table");
     for (const c of sg.replacements) {
-      const tr = el("tr"); tr.append(el("td", "", cleanText(c.text)));
+      const tr = el("tr"); const lab = el("td", "", cleanText(c.text));
+      if (sg.weakest.startsWith("(open")) lab.append(el("span", "dim", c.gen === "p" ? "  prefix" : "  suffix"));
+      tr.append(lab);
       for (const t of c.tiers.slice(0, 3)) {
         const td = el("td", "n dim"); td.append(`T${t.tier} `, el("b", t === c.tiers[0] ? "g" : "", t.newScore.toFixed(1)));
         tr.append(td);
@@ -96,7 +102,6 @@ export function render(r) {
   if (it.corrupted) warns.push(["w-bad", "Corrupted – cannot be modified"]);
   if (nF) warns.push(["w-fra", `Has ${nF} fractured mod${nF > 1 ? "s" : ""} – cannot be changed`]);
   if (nD) warns.push(["w-good", `Already desecrated (${nD} mod${nD > 1 ? "s" : ""})`]);
-  const unrev = (it.unrevealed?.p || 0) + (it.unrevealed?.s || 0);
   if (unrev) warns.push(["w-good", `${unrev} unrevealed desecrated mod${unrev > 1 ? "s" : ""}`]);
   if (nC) warns.push(["w-good", `Forgemastered / crafted mod${nC > 1 ? "s" : ""}`]);
   if (warns.length) {
