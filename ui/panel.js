@@ -130,4 +130,5 @@ window.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
 window.addEventListener("blur", hide);
 tauri?.event.listen("item-text", (e) => onItemText(e.payload));
 window.__scoreText = onItemText; // used by tests
+fetch("version.json").then((r) => r.json()).then((v) => { document.getElementById("ver").textContent = "build " + v.build; }).catch(() => {});
 load().catch((e) => $body.replaceChildren(el("div", "msg", "Failed to load data: " + e)));
