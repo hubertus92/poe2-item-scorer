@@ -1,0 +1,226 @@
+// PoE2 item scorer, rules in docs/SCORING.md. Plain ES module, no dependencies,
+// runs in Node (tests) and in the app's webview.
+import { parseItem, normLine } from "./parser.js";
+
+export const CFG = {
+  vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.05, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.15,
+  unseenBase: 0.1, pairBonus: 0.3, tripleBonus: 0.5, lowDataN: 50, unknownTierQ: 0.7,
+};
+const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
+const JEWEL_SLOTS = [2, 2];
+
+export function tierQ(t) {
+  if (!t) return CFG.unknownTierQ;
+  if (t <= 4) return [1, 0.85, 0.7, 0.55][t - 1];
+  return Math.max(0.2, 0.55 - 0.1 * (t - 4));
+}
+
+const rangesOf = (s) => (s.match(/\(-?[\d.]+--?[\d.]+\)/g) || []).sort().join("");
+
+export function createScorer(data, slim) {
+  const mods = slim.mods, bases = slim.bases;
+  const byName = new Map(), byText = new Map();
+  for (const [id, m] of Object.entries(mods)) {
+    m.id = id;
+    m.norm = m.tx.split("\n").map(normLine).sort().join("|");
+    m.ranges = rangesOf(m.tx);
+    push(byName, m.g + m.n, m);
+    push(byText, m.g + m.norm, m);
+  }
+  const groupsByClass = new Map();
+  for (const [key, g] of Object.entries(data.groups)) {
+    const [build, cls] = key.split("|");
+    g.build = build;
+    g.maxStat = Math.max(...Object.values(g.stat), 1e-9);
+    g.maxBase = Math.max(...Object.values(g.base), 1e-9);
+    g.pairSet = new Set(g.pairs.map((p) => p[0] + "|" + p[1]));
+    g.tripleSet = new Set(g.triples.map((p) => p.slice(0, 3).join("|")));
+    if (!groupsByClass.has(cls)) groupsByClass.set(cls, []);
+    groupsByClass.get(cls).push(g);
+  }
+  const poolCache = new Map();
+
+  function spawnable(m, tags) {
+    for (const [tag, w] of m.sw) if (tags.has(tag)) return w > 0;
+    return false;
+  }
+
+  // Mods that can roll on this base (natural affixes), grouped by mod type, tiers sorted best first.
+  function poolFor(base) {
+    if (poolCache.has(base)) return poolCache.get(base);
+    const tags = new Set(bases[base]?.t || []);
+    const types = new Map();
+    for (const m of Object.values(mods)) {
+      if (m.d !== "item" || !spawnable(m, tags)) continue;
+      if (!types.has(m.t)) types.set(m.t, []);
+      types.get(m.t).push(m);
+    }
+    for (const l of types.values()) l.sort((a, b) => b.lv - a.lv);
+    const pool = { tags, types };
+    poolCache.set(base, pool);
+    return pool;
+  }
+
+  function matchMod(pm, pool) {
+    const norm = pm.lines.map(normLine).sort().join("|");
+    const rng = rangesOf(pm.lines.join("\n"));
+    let cands = (byName.get(pm.gen + pm.name) || []).filter((m) => m.norm === norm);
+    if (!cands.length) cands = byText.get(pm.gen + norm) || [];
+    if (!cands.length) return null;
+    const score = (m) => (m.ranges === rng ? 2 : 0) + (pool.types.get(m.t)?.includes(m) ? 1 : 0) + (m.n === pm.name ? 1 : 0);
+    return cands.reduce((a, b) => (score(b) > score(a) ? b : a));
+  }
+
+  const wOf = (m, g) => Math.max(0, ...m.s.map((s) => (g.stat[s[0]] || 0) / g.maxStat));
+
+  // Ideal sum: top-N prefix + top-N suffix weights, one per mod group.
+  function idealFor(g, pool, nP, nS) {
+    const best = { p: [], s: [] };
+    for (const list of pool.types.values()) {
+      const m = list[0];
+      best[m.g].push({ w: wOf(m, g), gr: m.gr.join(",") });
+    }
+    const top = (arr, n) => {
+      const seen = new Set(), out = [];
+      for (const x of arr.sort((a, b) => b.w - a.w)) {
+        if (seen.has(x.gr)) continue;
+        seen.add(x.gr); out.push(x.w);
+        if (out.length === n) break;
+      }
+      return out.reduce((a, b) => a + b, 0);
+    };
+    return Math.max(top(best.p, nP) + top(best.s, nS), 1e-6);
+  }
+
+  function ilvlFactor(g, pool, ilvl) {
+    const core = [...pool.types.values()].map((l) => ({ l, w: wOf(l[0], g) })).sort((a, b) => b.w - a.w).slice(0, 3);
+    if (!core.length) return 1;
+    let sum = 0;
+    for (const { l } of core) {
+      const idx = l.findIndex((m) => m.lv <= ilvl);
+      sum += idx < 0 ? 0 : tierQ(idx + 1);
+    }
+    return sum / core.length;
+  }
+
+  function modValue(pm, w) {
+    if (pm.fractured && w < CFG.offBuildW) return CFG.badFracV;
+    if (w < CFG.offBuildW) return 0;
+    const q = tierQ(pm.tier) + (pm.tier ? (pm.roll - 0.5) * 0.1 : 0);
+    let v = w * q;
+    if (pm.fractured && w >= CFG.goodFracW) v *= CFG.goodFracMul;
+    return v;
+  }
+
+  function scoreInGroup(item, g, pool) {
+    const isMagic = item.rarity !== "Rare";
+    const [nP, nS] = item.slots;
+    const vOpen = item.corrupted ? 0 : isMagic ? CFG.vOpenMagic : CFG.vOpenRare;
+    const modsV = item.mods.map((pm) => {
+      const w = pm.match ? wOf(pm.match, g) : 0;
+      return { pm, w, v: modValue(pm, w) };
+    });
+    const openV = (item.open.p + item.open.s) * vOpen + (item.unrevealed.p + item.unrevealed.s) * CFG.vOpenRare;
+    const ideal = idealFor(g, pool, nP, nS);
+    const sumV = modsV.reduce((a, x) => a + x.v, 0) + openV;
+    const M = Math.min(1, sumV / ideal);
+    const B = g.base[item.base] ? g.base[item.base] / g.maxBase : CFG.unseenBase;
+    const fams = [...new Set(item.mods.filter((m) => m.match).map((m) => m.match.t))].sort();
+    let C = 0;
+    if (!isMagic) {
+      for (let i = 0; i < fams.length && C < CFG.pairBonus; i++)
+        for (let j = i + 1; j < fams.length; j++) if (g.pairSet.has(fams[i] + "|" + fams[j])) { C = CFG.pairBonus; break; }
+      outer: for (let i = 0; i < fams.length; i++)
+        for (let j = i + 1; j < fams.length; j++)
+          for (let k = j + 1; k < fams.length; k++)
+            if (g.tripleSet.has([fams[i], fams[j], fams[k]].join("|"))) { C = CFG.tripleBonus; break outer; }
+    }
+    let score, modW;
+    if (isMagic) {
+      const L = ilvlFactor(g, pool, item.ilvl);
+      score = 10 * (0.55 * M + 0.25 * B + 0.2 * L);
+      modW = 0.55;
+    } else {
+      score = 10 * (0.8 * M + 0.2 * B) + C;
+      modW = 0.8;
+    }
+    score = Math.max(0, Math.min(10, score));
+    return { g, score, M, B, C, ideal, sumV, modsV, vOpen, modW };
+  }
+
+  function suggest(item, r, pool) {
+    if (item.corrupted) return null;
+    const pts = (v) => (10 * r.modW * v) / r.ideal;
+    // An open slot is filled first (cheapest craft); otherwise the weakest removable mod is replaced.
+    let target = null;
+    for (const gen of ["p", "s"]) if (item.open[gen] > 0 && !target) target = { v: r.vOpen, open: true, gen };
+    if (!target)
+      for (const x of r.modsV) if (!x.pm.fractured && (!target || x.v < target.v)) target = { v: x.v, pm: x.pm, gen: x.pm.gen };
+    if (!target) return null;
+    const taken = new Set(item.mods.filter((m) => m.match && m !== target.pm).flatMap((m) => m.match.gr));
+    const cands = [];
+    for (const list of pool.types.values()) {
+      if (list[0].g !== target.gen || list[0].gr.some((x) => taken.has(x))) continue;
+      const idx = list.findIndex((m) => m.lv <= item.ilvl);
+      if (idx < 0) continue;
+      const m = list[idx], w = wOf(m, r.g);
+      if (w < CFG.offBuildW) continue;
+      const v = w * tierQ(idx + 1);
+      const newM = Math.min(1, (r.sumV - target.v + v) / r.ideal);
+      const newScore = Math.min(10, r.score + 10 * r.modW * (newM - r.M));
+      if (newScore < r.score + 0.05) continue;
+      cands.push({ text: m.tx.replace(/\[([^\]|]*\|)?([^\]]*)\]/g, "$2").replace(/\n/g, " / "), tier: idx + 1, w, points: pts(v), newScore });
+    }
+    cands.sort((a, b) => b.newScore - a.newScore);
+    return {
+      weakest: target.open ? `(open ${target.gen === "p" ? "prefix" : "suffix"})` : target.pm.lines.join(" / "),
+      weakestPoints: pts(target.v),
+      replacements: cands.slice(0, 3),
+    };
+  }
+
+  function score(text) {
+    const item = parseItem(text, bases);
+    if (item.rarity === "Unique") return { item, error: "Uniques are not scored (v1)." };
+    const cls = item.baseClass;
+    const groups = groupsByClass.get(cls);
+    if (!cls || !groups) return { item, error: `No data for item class "${cls || item.itemClass}".` };
+    const pool = poolFor(item.base);
+    const slots = cls === "Jewel" ? JEWEL_SLOTS : SLOTS[item.rarity] || SLOTS.Rare;
+    item.slots = slots;
+    for (const pm of item.mods) pm.match = matchMod(pm, pool);
+    const used = { p: item.unrevealed.p, s: item.unrevealed.s };
+    for (const pm of item.mods) used[pm.gen]++;
+    item.open = { p: Math.max(0, slots[0] - used.p), s: Math.max(0, slots[1] - used.s) };
+
+    const all = groups.find((g) => g.build === "ALL");
+    const results = groups.map((g) => scoreInGroup(item, g, pool));
+    const builds = results.filter((r) => r.g.build !== "ALL").sort((a, b) => b.score - a.score);
+    const globalR = results.find((r) => r.g.build === "ALL");
+    const best = builds[0] || globalR;
+    const pts = (v) => (10 * best.modW * v) / best.ideal;
+    return {
+      item,
+      score: round1(best.score),
+      bestBuild: best.g.build,
+      globalScore: round1(globalR.score),
+      topBuilds: builds.slice(0, 3).map((r) => ({ build: r.g.build, score: round1(r.score), n: r.g.n })),
+      baseScore: round1(10 * best.B),
+      lowData: all.n < CFG.lowDataN ? `Few data for ${cls} (${all.n} rares)` : null,
+      mods: best.modsV.map((x) => ({
+        text: x.pm.lines.join(" / "), gen: x.pm.gen, tier: x.pm.tier, fractured: x.pm.fractured,
+        matched: !!x.pm.match, w: +x.w.toFixed(2), points: +pts(x.v).toFixed(2),
+      })),
+      open: item.open,
+      suggestion: suggest(item, best, pool),
+    };
+  }
+
+  return { score };
+}
+
+function push(map, k, v) {
+  if (!map.has(k)) map.set(k, []);
+  map.get(k).push(v);
+}
+const round1 = (x) => Math.round(x * 10) / 10;

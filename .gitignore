@@ -1,0 +1,6 @@
+data/poe2_chars_all.json
+data/mods.min.json
+data/base_items.min.json
+items/
+node_modules/
+__pycache__/

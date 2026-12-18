@@ -1,0 +1,53 @@
+# PoE2 Item Scorer – Scoring Spec v0.1
+
+Status: draft v0.2 (fractured rule added). Scale **0.0–10.0**, one decimal. Rares, magics, jewels in scope. Uniques: out of scope for v1 (only show popularity).
+
+## 1. Input (from one hotkey press)
+- Hotkey sends **one Ctrl+Alt+C** (advanced copy). PoE2 then includes affix type and **tier** per mod, e.g. `{ Prefix Modifier "Tempered" (Tier: 3) }`, so no tier guessing is needed.
+- Parsed fields: item class, base type, item level, rarity, quality, corrupted, explicit mods (family, prefix/suffix, tier, rolled value(s)), fractured/desecrated flags, open prefix/suffix count.
+
+## 2. Data (built offline from poe.ninja + mod database)
+Per **build archetype** `b` (currently 10 builds, ~320 chars) plus `global`, per slot `s`:
+- `basePct[b][s][base]` – share of rares using that base.
+- `modPct[b][s][family]` – share of rares having that mod family; `tiers` histogram.
+- `combos2/3[b][s]` – common mod pairs/triples.
+- Weapon slot is split by **item class** (Sword, Bow, Staff…), so a bow is only compared with builds using bows.
+- From the mod database (RePoE PoE2): which families can roll on a base, tier count and ilvl requirements (needed for replacement suggestions and the ilvl check).
+
+## 3. Per-mod value (0..1)
+- Relevance `w = modPct / maxModPct(slot)` → the most common mod in that slot = 1.0.
+- Tier quality `q`: T1 = 1.00, T2 = 0.85, T3 = 0.70, T4 = 0.55, T5+ = max(0.20, 0.55 − 0.1·(T−4)). Roll position inside the tier adds −0.05…+0.05.
+- `v = w · q`. Mods with `w < 0.05` (off-build, e.g. ele damage on a phys sword) get `v = 0`: they **occupy an affix slot and so pull the score down**.
+- **Open affix slot** = potential: `v_open = 0.35` on rares, `0.50` on magic (tunable). Corrupted items: open slots worth 0 (can't craft).
+- Unrevealed desecrated mod: treated like an open slot.
+- **Fractured mod** (cannot be removed or changed):
+  - good fractured mod (`w >= 0.5`): `v · 1.15` (a guaranteed good mod is worth more as a crafting base),
+  - weak fractured mod (`0.05 <= w < 0.5`): normal `v`,
+  - bad fractured mod (`w < 0.05`): `v = −0.15` → **minus points**, the slot is blocked forever. The panel flags it and never suggests replacing it.
+
+## 4. Item score for build b
+- Mods part: `M = Σ v (3 prefix + 3 suffix positions) / Σ ideal` where ideal = top 3 prefix `w` + top 3 suffix `w` for that slot (q = 1).
+- Base part: `B = basePct / maxBasePct`; unseen base = 0.1.
+- Combo bonus `C`: +0.3 if the item has a common pair, +0.5 for a common triple (only for this build).
+- **Rare:** `S_b = 10 · (0.80·M + 0.20·B) + C`, clamped to 0–10.
+- **Magic (max 1 prefix + 1 suffix, crafting base):** `S_b = 10 · (0.55·M2 + 0.25·B + 0.20·L)`, where `M2` = (v_prefix + v_suffix) / (top prefix w + top suffix w), and `L` = item level factor (1.0 if ilvl allows T1 of the slot's core mods, scaled down below that).
+- Final shown score = **best build** score; the top 3 builds are listed with their own scores. The global (all builds) score is shown as well.
+
+## 5. Output panel
+- Big number (e.g. **7.4**), item class + base + ilvl, base score.
+- Each mod line with its points (`10·0.8·v/Σideal`), coloured green/yellow/red.
+- **Weakest mod** + **top 3 replacements**: same affix type, not already on the item, can roll on this base at this ilvl, sorted by `w` for the best-fit build. Shows expected score after the swap.
+- Best-fit builds (top 3).
+
+## 6. Known limits / to tune later
+- Only 10 builds × 30–50 characters: rare slots (jewels, offhand) have thin data. The in-app updater can add more builds.
+- Current analysis file is truncated to the top 8 bases / 18 mods per slot; the data builder must keep full lists.
+- All weights (0.80/0.20, tier table, open slot value) are first guesses; tune with Hubi's test items.
+
+## 7. Implementation notes (engine v0.1, 2026-12-18)
+- Data: 1254 top characters (33 builds), rares only. Groups = (build, item class) with ≥10 rares, plus "ALL" per class. Built by `tools/build_scoring_data.py`.
+- Relevance is computed **per stat** (`w = statShare / maxStatShare`), a mod's `w` = max of its stats. This handles hybrid, essence and desecrated mods consistently.
+- Mods in the item text are matched to the mod database by affix name + stat text + tier range; roll position comes from the `value(min-max)` pairs.
+- Suggestion: if the item has an open slot, it is filled first; otherwise the weakest removable (non-fractured) mod is replaced. Only suggestions that raise the score are shown. Corrupted items get no suggestion.
+- Low-data warning below 50 rares in the class (Wand, Spear, Focus, Talisman, shields, 1H Sword, maces).
+- Not yet scored: jewels (no jewel data collected), uniques.

@@ -1,0 +1,88 @@
+// Parses the text PoE2 puts on the clipboard (Ctrl+C / Ctrl+Alt+C over an item).
+// Item name and the "Note:" price line are ignored on purpose (see docs/SCORING.md).
+
+const MOD_HEADER = /^\{\s*(Fractured |Desecrated |Crafted |Unrevealed |Unrevealed Desecrated )?(Prefix|Suffix) Modifier(?: "([^"]+)")?(?: \(Tier: (\d+)\))?/;
+
+export function parseItem(text, bases) {
+  const lines = text.replace(/\r/g, "").split("\n").map((l) => l.trim());
+  const item = {
+    itemClass: null, rarity: null, base: null, baseClass: null, ilvl: 0,
+    corrupted: false, fractured: false, mods: [], unrevealed: { p: 0, s: 0 },
+  };
+  const head = [];
+  let section = 0;
+  for (const l of lines) {
+    if (l.startsWith("--------")) { section++; continue; }
+    if (section === 0 && l) head.push(l);
+  }
+  for (const l of head) {
+    if (l.startsWith("Item Class:")) item.itemClass = l.slice(11).trim();
+    else if (l.startsWith("Rarity:")) item.rarity = l.slice(7).trim();
+  }
+  // Base: longest known base name found in the name lines (magic items carry affixes in the name).
+  const nameLines = head.filter((l) => !l.includes(":"));
+  let best = "";
+  for (const l of nameLines.slice().reverse()) {
+    if (bases[l]) { best = l; break; }
+    for (const b of Object.keys(bases)) if (b.length > best.length && l.includes(b)) best = b;
+    if (best) break;
+  }
+  item.base = best || nameLines[nameLines.length - 1] || null;
+  if (bases[item.base]) item.baseClass = bases[item.base].c;
+
+  let cur = null;
+  for (const l of lines) {
+    if (l.startsWith("Item Level:")) item.ilvl = parseInt(l.slice(11), 10) || 0;
+    else if (l === "Corrupted") item.corrupted = true;
+    else if (l === "Fractured Item") item.fractured = true;
+    if (l.startsWith("{")) {
+      const m = l.match(MOD_HEADER);
+      cur = null;
+      if (!m) continue; // implicit / enchant / other blocks
+      const flag = (m[1] || "").trim();
+      const gen = m[2] === "Prefix" ? "p" : "s";
+      if (flag.startsWith("Unrevealed")) { item.unrevealed[gen]++; continue; }
+      cur = {
+        gen, name: m[3] || "", tier: m[4] ? parseInt(m[4], 10) : null,
+        fractured: flag === "Fractured", desecrated: flag === "Desecrated", crafted: flag === "Crafted",
+        lines: [],
+      };
+      item.mods.push(cur);
+      continue;
+    }
+    if (!cur) continue;
+    if (!l || l.startsWith("--------")) { cur = null; continue; }
+    if (/^\(.*\)$/.test(l)) continue; // reminder text
+    cur.lines.push(l);
+  }
+  for (const m of item.mods) m.roll = rollPosition(m.lines);
+  return item;
+}
+
+// Average position (0..1) of every "value(min-max)" pair in the mod lines; 0.5 when unknown.
+function rollPosition(lines) {
+  const re = /(-?\d+(?:\.\d+)?)\((-?[\d.]+)-(-?[\d.]+)\)/g;
+  const pos = [];
+  for (const l of lines) {
+    let m;
+    while ((m = re.exec(l))) {
+      const v = parseFloat(m[1]), a = parseFloat(m[2]), b = parseFloat(m[3]);
+      if (b !== a) pos.push(Math.min(1, Math.max(0, (v - a) / (b - a))));
+    }
+  }
+  return pos.length ? pos.reduce((x, y) => x + y, 0) / pos.length : 0.5;
+}
+
+// "169(155-169)% increased Physical Damage" and "(155-169)% increased [Physical] Damage"
+// both become "#% increased physical damage".
+export function normLine(s) {
+  return s
+    .replace(/\[([^\]|]*\|)?([^\]]*)\]/g, "$2")
+    .replace(/-?\d+(?:\.\d+)?\(-?[\d.]+-(-?[\d.]+)\)/g, "#")
+    .replace(/\(-?[\d.]+-(-?[\d.]+)\)/g, "#")
+    .replace(/-?\d+(?:\.\d+)?/g, "#")
+    .replace(/\+#/g, "#")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
