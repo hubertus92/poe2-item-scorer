@@ -9,10 +9,14 @@ export const CFG = {
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
 const JEWEL_SLOTS = [2, 2];
 
-export function tierQ(t) {
+// Tier quality: mean of the fixed table and the tier's position in this mod's own ladder (n tiers),
+// so T3 of a 3-tier mod (its worst) is worth less than T3 of a 10-tier mod.
+export function tierQ(t, n) {
   if (!t) return CFG.unknownTierQ;
-  if (t <= 4) return [1, 0.85, 0.7, 0.55][t - 1];
-  return Math.max(0.2, 0.55 - 0.1 * (t - 4));
+  const fixed = t <= 4 ? [1, 0.85, 0.7, 0.55][t - 1] : Math.max(0.2, 0.55 - 0.1 * (t - 4));
+  if (!n || n < 2) return fixed;
+  const rel = Math.max(0.2, 1 - (0.8 * Math.min(t - 1, n - 1)) / (n - 1));
+  return (fixed + rel) / 2;
 }
 
 const rangesOf = (s) => (s.match(/\(-?[\d.]+--?[\d.]+\)/g) || []).sort().join("");
@@ -98,15 +102,15 @@ export function createScorer(data, slim) {
     let sum = 0;
     for (const { l } of core) {
       const idx = l.findIndex((m) => m.lv <= ilvl);
-      sum += idx < 0 ? 0 : tierQ(idx + 1);
+      sum += idx < 0 ? 0 : tierQ(idx + 1, l.length);
     }
     return sum / core.length;
   }
 
-  function modValue(pm, w) {
+  function modValue(pm, w, pool) {
     if (pm.fractured && w < CFG.offBuildW) return CFG.badFracV;
     if (w < CFG.offBuildW) return 0;
-    const q = tierQ(pm.tier) + (pm.tier ? (pm.roll - 0.5) * 0.1 : 0);
+    const q = tierQ(pm.tier, pm.match && pool.types.get(pm.match.t)?.length) + (pm.tier ? (pm.roll - 0.5) * 0.1 : 0);
     let v = w * q;
     if (pm.fractured && w >= CFG.goodFracW) v *= CFG.goodFracMul;
     return v;
@@ -118,10 +122,13 @@ export function createScorer(data, slim) {
     const vOpen = item.corrupted ? 0 : isMagic ? CFG.vOpenMagic : CFG.vOpenRare;
     const modsV = item.mods.map((pm) => {
       const w = pm.match ? wOf(pm.match, g) : 0;
-      return { pm, w, v: modValue(pm, w) };
+      return { pm, w, v: modValue(pm, w, pool) };
     });
-    const openV = (item.open.p + item.open.s) * vOpen + (item.unrevealed.p + item.unrevealed.s) * CFG.vOpenRare;
     const ideal = idealFor(g, pool, nP, nS);
+    // An open slot is worth a share of an average ideal mod for this build, so it scales with the build's data.
+    const unit = ideal / Math.max(1, nP + nS);
+    const vOpenU = vOpen * unit;
+    const openV = (item.open.p + item.open.s) * vOpenU + (item.unrevealed.p + item.unrevealed.s) * CFG.vOpenRare * unit;
     const sumV = modsV.reduce((a, x) => a + x.v, 0) + openV;
     const M = Math.min(1, sumV / ideal);
     const B = g.base[item.base] ? g.base[item.base] / g.maxBase : CFG.unseenBase;
@@ -145,7 +152,7 @@ export function createScorer(data, slim) {
       modW = 0.8;
     }
     score = Math.max(0, Math.min(10, score));
-    return { g, score, M, B, C, ideal, sumV, modsV, vOpen, modW };
+    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, modW };
   }
 
   function suggest(item, r, pool) {
@@ -165,7 +172,7 @@ export function createScorer(data, slim) {
       if (idx < 0) continue;
       const m = list[idx], w = wOf(m, r.g);
       if (w < CFG.offBuildW) continue;
-      const v = w * tierQ(idx + 1);
+      const v = w * tierQ(idx + 1, list.length);
       const newM = Math.min(1, (r.sumV - target.v + v) / r.ideal);
       const newScore = Math.min(10, r.score + 10 * r.modW * (newM - r.M));
       if (newScore < r.score + 0.05) continue;

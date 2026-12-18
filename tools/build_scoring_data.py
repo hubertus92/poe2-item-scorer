@@ -3,7 +3,7 @@
 Usage: python tools/build_scoring_data.py <poe2_chars_all.json> <mods.min.json> <base_items.min.json> <out_dir>
 
 scoring_data.json groups rare items by (build, item class) and (ALL, item class):
-  n, base{name:share}, stat{stat_id:share}, fam{mod_type:share}, pairs, triples
+  n, base{name:share}, stat{stat_id:desire-weighted share}, fam{mod_type:share}, pairs, triples
 mods_slim.json: affix mods the scorer needs (parse + replacement suggestions) and bases.
 """
 import json, sys, itertools, collections
@@ -12,6 +12,14 @@ SKIP_CLASSES = {"AssassinCoin", "Claw", "Flail", "One Hand Axe", "Two Hand Axe"}
 MIN_BUILD_N = 10          # smaller build groups are ignored by the scorer
 PAIR_MIN, TRIPLE_MIN = 0.20, 0.12
 AFFIX_DOMAINS = {"item", "desecrated", "crafted", "misc"}
+DELIBERATE = {"crafted": 1.5, "desecrated": 1.5}   # mods somebody chose on purpose count more
+
+
+def spawnable(md, tags):
+    for w in md.get("spawn_weights", []):
+        if w["tag"] in tags:
+            return w["weight"] > 0
+    return False
 
 
 def main(chars_p, mods_p, bases_p, out_dir):
@@ -24,7 +32,22 @@ def main(chars_p, mods_p, bases_p, out_dir):
         if v.get("domain") == "item" and v.get("name") and v.get("release_state") != "unreleased":
             base_by_name.setdefault(v["name"], v)
 
-    groups = collections.defaultdict(lambda: {"n": 0, "base": collections.Counter(), "stat": collections.Counter(),
+    # Tier ladder per (base, mod type): relative tier 1.0 = best tier, 0.0 = worst.
+    ladder_cache = {}
+
+    def rel_tier(base, md):
+        key = (base["name"], md["type"])
+        if key not in ladder_cache:
+            tags = set(base.get("tags", []))
+            lv = sorted({m["required_level"] for m in mods.values()
+                         if m.get("type") == md["type"] and m.get("domain") == "item" and spawnable(m, tags)}, reverse=True)
+            ladder_cache[key] = lv
+        lv = ladder_cache[key]
+        if len(lv) < 2 or md["required_level"] not in lv:
+            return 1.0 if not lv or md["required_level"] >= lv[0] else 0.5
+        return 1 - lv.index(md["required_level"]) / (len(lv) - 1)
+
+    groups = collections.defaultdict(lambda: {"n": 0, "base": collections.Counter(), "stat": collections.defaultdict(float),
                                               "fam": collections.Counter(), "pairs": collections.Counter(),
                                               "triples": collections.Counter()})
     for ch in chars:
@@ -35,7 +58,8 @@ def main(chars_p, mods_p, bases_p, out_dir):
             if not b or b["item_class"] in SKIP_CLASSES:
                 continue
             cls = b["item_class"]
-            stats, fams = set(), set()
+            # stat -> desire weight: low-tier filler counts 0.5, a max tier 1.0, deliberate (craft/desecrated) x1.5
+            stats, fams = {}, set()
             for kind, lst in it.get("mods", {}).items():
                 if kind in ("implicit", "enchant"):
                     continue
@@ -44,12 +68,15 @@ def main(chars_p, mods_p, bases_p, out_dir):
                     if not md:
                         continue
                     fams.add(md["type"])
-                    stats.update(s["id"] for s in md.get("stats", []))
+                    wgt = (0.5 + 0.5 * rel_tier(b, md)) * DELIBERATE.get(kind, 1.0)
+                    for st in md.get("stats", []):
+                        stats[st["id"]] = max(stats.get(st["id"], 0), wgt)
             for key in (ch["build"] + "|" + cls, "ALL|" + cls):
                 g = groups[key]
                 g["n"] += 1
                 g["base"][it["base"]] += 1
-                g["stat"].update(stats)
+                for k, v in stats.items():
+                    g["stat"][k] += v
                 g["fam"].update(fams)
                 fl = sorted(fams)
                 g["pairs"].update(itertools.combinations(fl, 2))
@@ -62,7 +89,8 @@ def main(chars_p, mods_p, bases_p, out_dir):
             continue
         sh = lambda c: {k: round(v / n, 4) for k, v in c.most_common()}
         out["groups"][key] = {
-            "n": n, "base": sh(g["base"]), "stat": sh(g["stat"]), "fam": sh(g["fam"]),
+            "n": n, "base": sh(g["base"]), "fam": sh(g["fam"]),
+            "stat": {k: round(v / n, 4) for k, v in sorted(g["stat"].items(), key=lambda x: -x[1])},
             "pairs": [[*k, round(v / n, 3)] for k, v in g["pairs"].most_common() if v / n >= PAIR_MIN],
             "triples": [[*k, round(v / n, 3)] for k, v in g["triples"].most_common() if v / n >= TRIPLE_MIN],
         }
