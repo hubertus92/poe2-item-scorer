@@ -126,6 +126,8 @@ async fn open_settings(app: AppHandle) {
 
 fn show_settings(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("settings") {
+        let _ = w.unminimize();
+        let _ = w.set_always_on_top(true);
         let _ = w.show();
         let _ = w.set_focus();
         return;
@@ -134,6 +136,8 @@ fn show_settings(app: &AppHandle) {
         .title("PoE2 Item Scorer - Settings")
         .inner_size(480.0, 600.0)
         .resizable(false)
+        .always_on_top(true)
+        .focused(true)
         .build();
 }
 
