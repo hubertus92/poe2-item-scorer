@@ -269,6 +269,7 @@ export function createScorer(data, slim, powerRef = {}) {
       lowData: all.n < CFG.lowDataN ? `Few data for ${cls} (${all.n} rares)` : null,
       mods: best.modsV.map((x) => ({
         text: x.pm.lines.join(" / "), gen: x.pm.gen, tier: x.pm.tier, fractured: x.pm.fractured,
+        desecrated: !!x.pm.desecrated, crafted: !!x.pm.crafted,
         matched: !!x.pm.match, w: +x.w.toFixed(2), points: +pts(x.v).toFixed(2),
       })),
       open: item.open,

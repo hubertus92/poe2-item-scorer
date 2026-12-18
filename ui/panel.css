@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#121214;color:#ddd;font:13px/1.35 "Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none}
-#app{height:100%;display:flex;flex-direction:column;border:1px solid #3a3a40}
+html,body{margin:0;background:#121214;color:#ddd;font:13px/1.35 "Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none}
+#app{max-height:100vh;display:flex;flex-direction:column;border:1px solid #3a3a40}
 #body{flex:1;overflow-y:auto}
 #body::-webkit-scrollbar{width:6px}#body::-webkit-scrollbar-thumb{background:#333}
 .sec{padding:8px 10px;border-top:1px solid #26262a}.sec:first-child{border-top:0}
@@ -16,4 +16,7 @@ html,body{margin:0;height:100%;background:#121214;color:#ddd;font:13px/1.35 "Seg
 .weak{background:#3a1d1d;border-radius:3px;margin:0 -4px;padding:2px 4px}
 table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:right;font-variant-numeric:tabular-nums}
 .foot{font-size:11px;color:#888;padding:6px 10px;border-top:1px solid #26262a;display:flex;justify-content:space-between}
+.des{background:#16301c;border-radius:3px;margin:0 -4px;padding:2px 4px}.cra{background:#142a33;border-radius:3px;margin:0 -4px;padding:2px 4px}.fra{background:#332d14;border-radius:3px;margin:0 -4px;padding:2px 4px}
+.warn{display:block;padding:3px 7px;border-radius:3px;font-size:12px;margin-bottom:4px}
+.w-bad{background:#3a1d1d;color:#ff9b9b}.w-fra{background:#332d14;color:#ffd24d}.w-good{background:#16301c;color:#8fe39b}.w-info{background:#2a2a30;color:#bbb}
 .msg{padding:18px 12px;color:#aaa;text-align:center}

@@ -29,6 +29,7 @@ export function parseItem(text, bases) {
   }
   item.base = best || nameLines[nameLines.length - 1] || null;
   if (bases[item.base]) item.baseClass = bases[item.base].c;
+  item.name = nameLines.length >= 2 && nameLines[0] !== item.base ? nameLines[0] : null;
 
   let cur = null;
   for (const l of lines) {

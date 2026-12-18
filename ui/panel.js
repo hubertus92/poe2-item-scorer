@@ -38,7 +38,9 @@ export function render(r) {
   const left = el("div");
   left.append(el("div", it.rarity === "Magic" ? "magic" : it.rarity === "Rare" ? "rare" : "normal", it.name || it.base || ""));
   left.lastChild.style.fontWeight = "600";
-  left.append(el("div", "dim", [it.name ? it.base : "", it.baseClass, it.ilvl ? `ilvl ${it.ilvl}` : ""].filter(Boolean).join(" · ")));
+  const sub = el("div", "dim", [it.name ? it.base : "", it.baseClass, it.ilvl ? `ilvl ${it.ilvl}` : ""].filter(Boolean).join(" · ") + "  ");
+  sub.append(el("span", "tag", `Base ${r.baseScore.toFixed(1)}`));
+  left.append(sub);
   hd.append(left, el("div", `score ${scoreCls(r.score)}`, r.score.toFixed(1)));
   head.append(hd);
   if (r.lowData) head.append(el("div", "y", r.lowData));
@@ -48,10 +50,10 @@ export function render(r) {
   const mods = section("Mods", "pts");
   for (const m of r.mods) {
     const isWeak = m.text === weakest;
-    const row = el("div", "mod" + (isWeak ? " weak" : ""));
+    const row = el("div", "mod" + (isWeak ? " weak" : m.desecrated ? " des" : m.crafted ? " cra" : m.fractured ? " fra" : ""));
     row.append(el("span", "t", m.tier ? `T${m.tier}` : "—"));
     const mid = el("div");
-    const label = el("span", "", cleanText(m.text) + (m.fractured ? " (fractured)" : ""));
+    const label = el("span", "", cleanText(m.text) + (m.fractured ? " (fractured)" : m.desecrated ? " (desecrated)" : m.crafted ? " (crafted)" : ""));
     mid.append(label);
     if (isWeak) mid.append(el("span", "r", "  ◄ weakest"));
     const bar = el("div", "bar"), fill = el("i");
@@ -89,14 +91,38 @@ export function render(r) {
   for (const x of r.topBuilds) b.append(el("span", "tag", `${x.build} ${x.score.toFixed(1)}`));
   $body.append(b);
 
-  const parts = [`Base ${r.baseScore.toFixed(1)}/10`];
+  const warns = [];
+  const nF = r.mods.filter((m) => m.fractured).length, nD = r.mods.filter((m) => m.desecrated).length, nC = r.mods.filter((m) => m.crafted).length;
+  if (it.corrupted) warns.push(["w-bad", "Corrupted – cannot be modified"]);
+  if (nF) warns.push(["w-fra", `Has ${nF} fractured mod${nF > 1 ? "s" : ""} – cannot be changed`]);
+  if (nD) warns.push(["w-good", `Already desecrated (${nD} mod${nD > 1 ? "s" : ""})`]);
+  const unrev = (it.unrevealed?.p || 0) + (it.unrevealed?.s || 0);
+  if (unrev) warns.push(["w-good", `${unrev} unrevealed desecrated mod${unrev > 1 ? "s" : ""}`]);
+  if (nC) warns.push(["w-good", `Forgemastered / crafted mod${nC > 1 ? "s" : ""}`]);
+  if (warns.length) {
+    const w = section("Notes");
+    for (const [c, t] of warns) w.append(el("span", "warn " + c, t));
+    $body.append(w);
+  }
+
+  const parts = [];
   if (r.power) parts.push(r.power.kind === "dps" ? `DPS ${r.power.value}${r.power.percentile != null ? ` (p${r.power.percentile})` : ""}` : `Defence${r.power.percentile != null ? ` p${r.power.percentile}` : ""}`);
   $footL.textContent = parts.join(" · ");
+  if (!parts.length) $footL.textContent = r.lowData ? "" : "Scored vs. top builds";
+}
+
+function fitAndShow() {
+  const app = document.getElementById("app");
+  app.style.maxHeight = "none";
+  const h = Math.ceil(app.offsetHeight);
+  app.style.maxHeight = "";
+  tauri?.core.invoke("show_fitted", { height: h });
 }
 
 function onItemText(text) {
   if (!scorer) return;
   try { render(scorer.score(text)); } catch (e) { render({ error: "Could not read this item." }); console.error(e); }
+  fitAndShow();
 }
 
 const hide = () => tauri?.core.invoke("hide_panel");

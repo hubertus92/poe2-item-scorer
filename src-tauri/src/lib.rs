@@ -1,6 +1,6 @@
 mod sys;
 
-use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicIsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{
@@ -37,6 +37,21 @@ struct AppState {
     busy: AtomicBool,
     last: Mutex<Instant>,
     game_hwnd: AtomicIsize,
+    max_h: AtomicI32,
+}
+
+/// Called by the panel after rendering: resize to the content height (css px) and show.
+#[tauri::command]
+fn show_fitted(app: AppHandle, height: f64) {
+    let Some(w) = app.get_webview_window("panel") else { return };
+    let scale = w.scale_factor().unwrap_or(1.0);
+    let max_h = app.state::<AppState>().max_h.load(Ordering::Relaxed).max(200);
+    let h = ((height * scale).ceil() as i32 + 2).clamp(80, max_h);
+    if let Ok(cur) = w.outer_size() {
+        let _ = w.set_size(PhysicalSize::new(cur.width, h as u32));
+    }
+    let _ = w.show();
+    let _ = w.set_focus();
 }
 
 #[tauri::command]
@@ -123,12 +138,12 @@ fn run_flow(app: &AppHandle, s: &Settings) {
         let pw = (s.panel_width * scale).round() as i32;
         let inv = (gh as f64 * 0.613).round() as i32;
         let x = gx + gw - inv - pw;
+        st.max_h.store(gh, Ordering::Relaxed);
         let _ = panel.set_size(PhysicalSize::new(pw as u32, gh as u32));
         let _ = panel.set_position(PhysicalPosition::new(x.max(gx), gy));
     }
+    // The panel renders, then calls show_fitted (resize to content + show).
     let _ = app.emit_to("panel", "item-text", text);
-    let _ = panel.show();
-    let _ = panel.set_focus();
 }
 
 pub fn run() {
@@ -148,8 +163,9 @@ pub fn run() {
             busy: AtomicBool::new(false),
             last: Mutex::new(Instant::now() - Duration::from_secs(5)),
             game_hwnd: AtomicIsize::new(0),
+            max_h: AtomicI32::new(900),
         })
-        .invoke_handler(tauri::generate_handler![hide_panel])
+        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted])
         .setup(|app| {
             let hotkey = app.state::<AppState>().settings.lock().unwrap().hotkey.clone();
             app.global_shortcut().register(hotkey.as_str())?;
