@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createScorer } from "../engine/scorer.js";
 const dir = process.argv[2], d = new URL("../data/", import.meta.url).pathname;
-const s = createScorer(JSON.parse(fs.readFileSync(d + "scoring_data.json")), JSON.parse(fs.readFileSync(d + "mods_slim.json")));
+const s = createScorer(JSON.parse(fs.readFileSync(d + "scoring_data.json")), JSON.parse(fs.readFileSync(d + "mods_slim.json")), JSON.parse(fs.readFileSync(d + "power_ref.json")));
 const rows = ["| Item file | Score | Type | Base | Best build | Weakest mod (pts) | Best replacement → new score | Note |", "|---|---|---|---|---|---|---|---|"];
 for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort()) {
   const r = s.score(fs.readFileSync(path.join(dir, f), "utf8"));

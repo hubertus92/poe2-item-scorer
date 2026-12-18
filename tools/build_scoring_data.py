@@ -114,7 +114,7 @@ def main(chars_p, mods_p, bases_p, out_dir):
                             "lv": v.get("required_level", 1), "d": v["domain"], "tx": v["text"],
                             "s": [[s["id"], s["min"], s["max"]] for s in v.get("stats", [])],
                             "sw": [[w["tag"], w["weight"]] for w in v.get("spawn_weights", [])]}
-    slim_bases = {name: {"c": v["item_class"], "t": v.get("tags", [])} for name, v in base_by_name.items()}
+    slim_bases = {name: {"c": v["item_class"], "t": v.get("tags", []), "p": v.get("properties", {})} for name, v in base_by_name.items()}
     json.dump({"mods": slim_mods, "bases": slim_bases}, open(out_dir + "/mods_slim.json", "w", encoding="utf-8"),
               separators=(",", ":"))
     print("groups:", len(out["groups"]), "mods:", len(slim_mods), "bases:", len(slim_bases))

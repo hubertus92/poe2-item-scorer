@@ -1,10 +1,11 @@
 // PoE2 item scorer, rules in docs/SCORING.md. Plain ES module, no dependencies,
 // runs in Node (tests) and in the app's webview.
 import { parseItem, normLine } from "./parser.js";
+import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
   vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
-  unseenBase: 0.1, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
+  unseenBase: 0.1, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
 const JEWEL_SLOTS = [2, 2];
@@ -21,7 +22,7 @@ export function tierQ(t, n) {
 
 const rangesOf = (s) => (s.match(/\(-?[\d.]+--?[\d.]+\)/g) || []).sort().join("");
 
-export function createScorer(data, slim) {
+export function createScorer(data, slim, powerRef = {}) {
   const mods = slim.mods, bases = slim.bases;
   const byName = new Map(), byText = new Map();
   for (const [id, m] of Object.entries(mods)) {
@@ -181,7 +182,7 @@ export function createScorer(data, slim) {
       for (let i = idx; i < list.length && tiers.length < 4; i++) {
         const v = w * tierQ(i + 1, list.length);
         const newM = Math.min(1, (r.sumV - target.v + v) / r.ideal);
-        const newScore = Math.min(10, r.score + 10 * r.modW * (newM - r.M));
+        const newScore = Math.min(10, r.score + r.factor * 10 * r.modW * (newM - r.M));
         tiers.push({ tier: i + 1, text: clean(list[i].tx), gain: newScore - r.score, newScore });
       }
       if (tiers[0].gain < 0.05) continue;
@@ -211,6 +212,39 @@ export function createScorer(data, slim) {
 
     const all = groups.find((g) => g.build === "ALL");
     const results = groups.map((g) => scoreInGroup(item, g, pool));
+
+    // Power (DPS / defences at 20% quality, no runes) as percentile among top items; blended into the score.
+    const st = {};
+    for (const pm of item.mods) for (const [k, v] of Object.entries(statValues(pm))) st[k] = (st[k] || 0) + v;
+    const power = itemPower(bases[item.base]?.p, st);
+    const pctFor = (build) => {
+      if (!power) return null;
+      const keys = power.kind === "dps" ? ["dps"] : Object.keys(power.defs);
+      const ps = keys.map((d) => {
+        // Compared with all top items of the class (per-build lists are too small and noisy).
+        const ref = powerRef[`ALL|${cls}|${power.sig}|${d}`];
+        return ref && ref.n >= 5 ? percentile(ref.q, power.kind === "dps" ? power.value : power.defs[d]) : null;
+      }).filter((x) => x !== null);
+      return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null;
+    };
+    const pw = !power ? 0 : power.kind === "dps" ? CFG.powerWeight.dps : CFG.powerWeight[cls] ?? CFG.powerWeight.def;
+    const pct = pctFor("ALL");
+    for (const r of results) {
+      r.pct = pct;
+      r.factor = 1;
+      if (pct !== null) {
+        r.score = (1 - pw) * r.score + pw * 10 * pct;
+        r.factor = 1 - pw;
+      }
+    }
+    // Small builds are pulled towards the all-builds score (less data = less trust).
+    const allR = results.find((r) => r.g.build === "ALL");
+    for (const r of results) {
+      if (r === allR) continue;
+      const t = r.g.n / (r.g.n + CFG.shrinkK);
+      r.score = t * r.score + (1 - t) * allR.score;
+      r.factor *= t;
+    }
     const builds = results.filter((r) => r.g.build !== "ALL").sort((a, b) => b.score - a.score);
     const globalR = results.find((r) => r.g.build === "ALL");
     const best = builds[0] || globalR;
@@ -228,11 +262,44 @@ export function createScorer(data, slim) {
         matched: !!x.pm.match, w: +x.w.toFixed(2), points: +pts(x.v).toFixed(2),
       })),
       open: item.open,
+      power: power && {
+        kind: power.kind, quality: QUALITY,
+        value: power.kind === "dps" ? Math.round(power.value) : power.defs,
+        pdps: power.pdps && Math.round(power.pdps), edps: power.edps && Math.round(power.edps),
+        percentile: best.pct === null ? null : Math.round(best.pct * 100),
+        sockets: Math.max(item.sockets, socketRule(cls, bases[item.base]?.t)),
+      },
       suggestion: suggest(item, best, pool),
     };
   }
 
   return { score };
+}
+
+// Rolled value per stat id: ranged numbers are matched to the stat with the same (min-max), fixed stats use their value.
+function statValues(pm) {
+  const out = {};
+  if (!pm.match) return out;
+  const vals = [];
+  const re = /(-?\d+(?:\.\d+)?)\((-?[\d.]+)-(-?[\d.]+)\)/g;
+  for (const l of pm.lines) { let m; while ((m = re.exec(l))) vals.push({ v: +m[1], a: +m[2], b: +m[3], used: false }); }
+  for (const [id, mn, mx] of pm.match.s) {
+    if (mn === mx) { out[id] = mn; continue; }
+    const lo = Math.min(Math.abs(mn), Math.abs(mx)), hi = Math.max(Math.abs(mn), Math.abs(mx));
+    let x = vals.find((x) => !x.used && Math.min(x.a, x.b) === lo && Math.max(x.a, x.b) === hi) || vals.find((x) => !x.used);
+    if (!x) { out[id] = (mn + mx) / 2; continue; }
+    x.used = true;
+    out[id] = mn < 0 ? -Math.abs(x.v) : x.v;
+  }
+  return out;
+}
+
+function percentile(q, v) {
+  if (v <= q[0]) return 0;
+  if (v >= q[q.length - 1]) return 1;
+  for (let i = 1; i < q.length; i++)
+    if (v <= q[i]) return (i - 1 + (v - q[i - 1]) / Math.max(1e-9, q[i] - q[i - 1])) / (q.length - 1);
+  return 1;
 }
 
 function push(map, k, v) {
