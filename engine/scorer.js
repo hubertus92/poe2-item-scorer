@@ -89,7 +89,16 @@ export function createScorer(data, slim, powerRef = {}) {
     const l = curLift?.[t];
     return l === undefined ? 1 : Math.min(CFG.liftMax, Math.max(CFG.liftMin, Math.sqrt(l)));
   };
-  const wOf = (m, g) => Math.min(1, liftF(m.t) * Math.max(0, ...m.s.map((s) => Math.min(CFG.statCap[s[0]] ?? 1, aliasList(s[0]).reduce((a, t) => a + (g.stat[t] || 0), 0) / g.maxStat))));
+  // Hybrid res (e.g. lightning_and_chaos) have no lift of their own: use the lift of their elemental part.
+  const liftType = (m) => {
+    if (m.lt === undefined) {
+      const h = m.s.find((x) => Array.isArray(alias[x[0]]));
+      const el = h && h[0].split("_and_")[0];
+      m.lt = el ? el[0].toUpperCase() + el.slice(1) + "Resistance" : m.t;
+    }
+    return curLift?.[m.t] === undefined ? m.lt : m.t;
+  };
+  const wOf = (m, g) => Math.min(1, liftF(liftType(m)) * Math.max(0, ...m.s.map((s) => Math.min(CFG.statCap[s[0]] ?? 1, aliasList(s[0]).reduce((a, t) => a + (g.stat[t] || 0), 0) / g.maxStat))));
 
   // Ideal sum: top-N prefix + top-N suffix weights, one per mod group.
   function idealFor(g, pool, nP, nS) {
