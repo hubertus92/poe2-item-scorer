@@ -17,8 +17,8 @@ const cleanText = (s) => s.replace(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)/g, "").repla
 
 async function load() {
   const j = async (f) => (await fetch(`data/${f}`)).json();
-  const [data, slim, power] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json")]);
-  scorer = createScorer(data, slim, power);
+  const [data, slim, power, weights] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json"), j("mod_weights.json")]);
+  scorer = createScorer(data, slim, power, weights);
   $body.replaceChildren(el("div", "msg", t("ready")));
 }
 
@@ -50,16 +50,23 @@ export function render(r) {
   head.append(hd);
   if (r.lowIlvl) head.append(el("div", "warn w-bad", "⚠ " + t("lowIlvl", { n: r.lowIlvl })));
   if (r.lowDataInfo) head.append(el("div", "y", t("lowData", { cls: r.lowDataInfo.cls, n: r.lowDataInfo.n })));
+  const keys = r.mods.filter((m) => m.core > 0);
+  if (keys.length >= 2) {
+    const weak = r.mods.filter((m) => m.w < 0.15).length;
+    const list = keys.map((m) => `${cleanText(m.text)} (T${m.tier || "?"})`).join(" + ");
+    head.append(el("span", "keyline", t("keyMods", { n: keys.length, list }) + (weak ? t("held", { k: weak }) : "")));
+  }
   $body.append(head);
 
   const weakest = r.suggestion?.replace?.weakest ?? (r.suggestion?.weakest.startsWith("(open") ? null : r.suggestion?.weakest);
   const mods = section(t("mods"), t("pts"));
   for (const m of r.mods) {
     const isWeak = m.text === weakest;
-    const row = el("div", "mod" + (isWeak ? " weak" : m.desecrated ? " des" : m.crafted ? " cra" : m.fractured ? " fra" : ""));
+    const row = el("div", "mod" + (isWeak ? " weak" : m.desecrated ? " des" : m.crafted ? " cra" : m.fractured ? " fra" : "") + (m.core > 0 ? " key" : ""));
     row.append(el("span", "t", m.tier ? `T${m.tier}` : "—"));
     const mid = el("div");
-    const label = el("span", "", cleanText(m.text) + (m.fractured ? ` (${t("fractured")})` : m.desecrated ? ` (${t("desecrated")})` : m.crafted ? ` (${t("crafted")})` : ""));
+    const label = el("span", "", (m.core > 0 ? "" : "") + cleanText(m.text) + (m.fractured ? ` (${t("fractured")})` : m.desecrated ? ` (${t("desecrated")})` : m.crafted ? ` (${t("crafted")})` : ""));
+    if (m.core > 0) mid.append(el("span", "star", "★"));
     mid.append(label);
     if (isWeak) mid.append(el("span", "r", "  " + t("weakestTag")));
     const bar = el("div", "bar"), fill = el("i");
@@ -79,6 +86,7 @@ export function render(r) {
     for (let i = 0; i < n; i++) extra(t(g === "p" ? "openPrefix" : "openSuffix"), sign(r.openPts));
   const unrev = (it.unrevealed?.p || 0) + (it.unrevealed?.s || 0);
   for (let i = 0; i < unrev; i++) extra(t("unrevealed"), sign(r.unrevealedPts));
+  if (r.coreBonus > 0) extra(t("coreRow"), sign(r.coreBonus), "");
   extra(t("baseRow", { b: it.base }), sign(r.baseBonus), "");
   if (r.buildBonus !== null) extra(t("buildBonus"), sign(r.buildBonus), "");
   else if (Math.abs(r.shrinkAdj) >= 0.05) extra(t("shrink"), sign(r.shrinkAdj));

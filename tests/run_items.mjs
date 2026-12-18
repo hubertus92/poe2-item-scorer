@@ -6,7 +6,8 @@ const dir = process.argv[2], dataDir = process.argv[3] || new URL("../data", imp
 const t0 = Date.now();
 const scorer = createScorer(JSON.parse(fs.readFileSync(path.join(dataDir, "scoring_data.json"))),
                             JSON.parse(fs.readFileSync(path.join(dataDir, "mods_slim.json"))),
-                            JSON.parse(fs.readFileSync(path.join(dataDir, "power_ref.json"))));
+                            JSON.parse(fs.readFileSync(path.join(dataDir, "power_ref.json"))),
+                            JSON.parse(fs.readFileSync(path.join(dataDir, "mod_weights.json"))));
 console.log(`load ${Date.now() - t0} ms`);
 const verbose = process.env.VERBOSE;
 for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort()) {

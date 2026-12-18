@@ -4,7 +4,7 @@ import { parseItem, normLine } from "./parser.js";
 import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
-  lowIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.15, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
+  lowIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
   unseenBase: 0.1, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
@@ -22,7 +22,7 @@ export function tierQ(t, n) {
 
 const rangesOf = (s) => (s.match(/\(-?[\d.]+--?[\d.]+\)/g) || []).sort().join("");
 
-export function createScorer(data, slim, powerRef = {}) {
+export function createScorer(data, slim, powerRef = {}, modWeights = {}) {
   const mods = slim.mods, bases = slim.bases;
   const byName = new Map(), byText = new Map();
   for (const [id, m] of Object.entries(mods)) {
@@ -44,6 +44,14 @@ export function createScorer(data, slim, powerRef = {}) {
     groupsByClass.get(cls).push(g);
   }
   const poolCache = new Map();
+  const attrOf = (base) => (bases[base]?.t || []).find((t) => t.endsWith("_armour") && t !== "body_armour");
+  // Key mods (T1/T2 of a build-relevant mod) get a bonus, bigger when the mod is hard to roll (spawn weight).
+  const weightPage = (item) => modWeights[`${item.baseClass}|${attrOf(item.base) || "-"}`] || {};
+  const coreBonusOf = (w, v, weight) => {
+    if (w < 0.75 || v < 0.85 * w) return 0;
+    const r = weight ? Math.max(1, Math.min(10, 1000 / weight)) : 1;
+    return 0.4 * (1 + Math.log2(r)) * w;
+  };
 
   function spawnable(m, tags) {
     for (const [tag, w] of m.sw) if (tags.has(tag)) return w > 0;
@@ -150,6 +158,11 @@ export function createScorer(data, slim, powerRef = {}) {
       const w = pm.match ? wOf(pm.match, g) : 0;
       return { pm, w, v: modValue(pm, w, pool) };
     });
+    let coreSum = 0;
+    if (!isMagic) {
+      const wp = weightPage(item);
+      for (const x of modsV) { x.core = coreBonusOf(x.w, x.v, wp[x.pm.match?.id]); coreSum += x.core; }
+    }
     const ideal = idealFor(g, pool, nP, nS);
     // An open slot is worth a share of an average ideal mod for this build, so it scales with the build's data.
     const unit = ideal / Math.max(1, nP + nS);
@@ -169,15 +182,17 @@ export function createScorer(data, slim, powerRef = {}) {
             if (g.tripleSet.has([fams[i], fams[j], fams[k]].join("|"))) { C = CFG.tripleBonus; break outer; }
     }
     // score = clamp(mw * M + fixed): M is the only part a replaced mod changes.
-    let mw, fixed, modW;
+    let mw, fixed, modW, bb;
+    const coreBonus = Math.min(3, coreSum);
     if (isMagic) {
       const L = ilvlFactor(g, pool, item.ilvl);
-      mw = 5.5; fixed = 10 * (0.25 * B + 0.2 * L); modW = 0.55;
+      mw = 5.5; fixed = 10 * (0.25 * B + 0.2 * L); modW = 0.55; bb = 10 * 0.25 * B;
     } else {
-      mw = 9; fixed = (g.base[item.base] ? -0.5 + 1.5 * B : -0.5) + C; modW = 0.9;
+      bb = g.base[item.base] ? -0.5 + 1.5 * B : -0.5;
+      mw = 9; fixed = bb + C + coreBonus; modW = 0.9;
     }
     const score = Math.max(0, Math.min(10, mw * M + fixed));
-    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, unit, mw, fixed, modW, bb: isMagic ? 10 * 0.25 * B : fixed - C };
+    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, unit, mw, fixed, modW, bb, coreSum, coreBonus };
   }
 
   const ELE_RES = new Set(["base_fire_damage_resistance_%", "base_cold_damage_resistance_%", "base_lightning_damage_resistance_%"]);
@@ -190,6 +205,7 @@ export function createScorer(data, slim, powerRef = {}) {
     const { disp: r, groups, finalOf, pts } = ctx;
     const tv = (t, rg) => (t.open ? rg.vOpen : rg.modsV.find((x) => x.pm === t.pm).v);
 
+    const wp = weightPage(item);
     // Candidate mods (every reachable tier, best first) for one target slot / mod.
     const collect = (target) => {
       const out = [];
@@ -208,13 +224,15 @@ export function createScorer(data, slim, powerRef = {}) {
         const tiers = [];
         for (let i = idx; i < list.length && tiers.length < 4; i++) {
           const hm = (rg) => (ws.has(rg) ? Math.min(1, (rg.sumV - tvs.get(rg) + vAt(rg, i)) / rg.ideal) : rg.M);
-          const newScore = Math.min(10, finalOf(hm));
+          const hc = (rg) => coreBonusOf(ws.get(rg), vAt(rg, i), wp[list[i].id]);
+          const newScore = Math.min(10, finalOf(hm, hc));
           tiers.push({ tier: i + 1, text: clean(list[i].tx), gain: newScore - ctx.score, newScore });
         }
         if (tiers[0].gain < 0.05) continue;
         const ele = list[0].s.length === 1 && ELE_RES.has(list[0].s[0][0]);
         out.push({ text: clean(list[idx].tx), tier: tiers[0].tier, w: wOf(list[idx], r.g), newScore: tiers[0].newScore, tiers, gen: target.gen, ele,
-          _gr: list[0].gr, _v: new Map(groups.map((rg) => [rg, vAt(rg, idx)])) });
+          _gr: list[0].gr, _v: new Map(groups.map((rg) => [rg, vAt(rg, idx)])),
+          _c: new Map(groups.map((rg) => [rg, coreBonusOf(ws.get(rg), vAt(rg, idx), wp[list[idx].id])])) });
       }
       return out;
     };
@@ -232,7 +250,7 @@ export function createScorer(data, slim, powerRef = {}) {
         }
       }
       m.sort((a, b) => b.newScore - a.newScore);
-      return m.slice(0, n).map(({ ele, _gr, _v, ...c }) => c);
+      return m.slice(0, n).map(({ ele, _gr, _v, _c, ...c }) => c);
     };
     const weakestMod = () => {
       if (ctx.forceWeakest) {
@@ -275,7 +293,7 @@ export function createScorer(data, slim, powerRef = {}) {
           for (const c2 of B) {
             if (c1 === c2 || c1._gr.some((x) => c2._gr.includes(x))) continue;
             const hm = (rg) => Math.min(1, (rg.sumV - 2 * rg.vOpen + c1._v.get(rg) + c2._v.get(rg)) / rg.ideal);
-            const sc = Math.min(10, finalOf(hm));
+            const sc = Math.min(10, finalOf(hm, (rg) => c1._c.get(rg) + c2._c.get(rg)));
             if (!both || sc > both.score) both = { score: sc, picks: [c1, c2].map((c) => ({ text: c.ele ? "+% to any Elemental Resistance" : c.text, gen: c.gen, tier: c.tier })) };
           }
       // a pair is only worth showing if it beats the best single fill
@@ -345,25 +363,25 @@ export function createScorer(data, slim, powerRef = {}) {
     const pwEff = pct === null ? 0 : pw;
     const blend = (x) => (1 - pwEff) * x + pwEff * 10 * (pct ?? 0);
     const clamp = (x) => Math.max(0, Math.min(10, x));
-    const raw = (rg, M) => rg.mw * M + rg.fixed;
+    const raw = (rg, M, dc = 0) => rg.mw * M + rg.fixed + (dc ? Math.min(3, rg.coreSum + dc) - rg.coreBonus : 0);
     let disp = best, scale = 1, finalScore = best.score, shrinkAdj = 0, buildBonus = null, finalOf, hGroups;
     // Rare armour: mods are measured against the base type (e.g. str armour gloves, all builds), no shrink,
     // plus a small bonus when the best build values the mods more than the type does.
-    const attr = (bases[item.base]?.t || []).find((t) => t.endsWith("_armour") && t !== "body_armour");
+    const attr = attrOf(item.base);
     const tg = item.rarity === "Rare" && attr && groupsAll.find((g) => g.build === "TYPE:" + attr);
     if (tg && tg.n >= CFG.typeMinN) {
       const rt = scoreInGroup(item, tg, pool);
       const bonusOf = (Mt, Mb) => Math.min(CFG.buildBonusMax, CFG.buildBonusK * Math.max(0, Mb - Mt));
-      finalOf = (hm) => clamp(blend(raw(rt, hm(rt))) + bonusOf(hm(rt), builds.length ? Math.max(...builds.map(hm)) : hm(rt)));
+      finalOf = (hm, hc) => clamp(blend(raw(rt, hm(rt), hc?.(rt))) + bonusOf(hm(rt), builds.length ? Math.max(...builds.map(hm)) : hm(rt)));
       hGroups = [rt, ...builds];
       disp = rt; scale = 1 - pwEff;
       buildBonus = bonusOf(rt.M, builds.length ? Math.max(...builds.map((r) => r.M)) : rt.M);
       finalScore = finalOf((rg) => rg.M);
     } else {
       const tBest = best === allR ? 1 : best.g.n / (best.g.n + CFG.shrinkK);
-      finalOf = (hm) => {
-        const sa = blend(clamp(raw(allR, hm(allR))));
-        return best === allR ? sa : tBest * blend(clamp(raw(best, hm(best)))) + (1 - tBest) * sa;
+      finalOf = (hm, hc) => {
+        const sa = blend(clamp(raw(allR, hm(allR), hc?.(allR))));
+        return best === allR ? sa : tBest * blend(clamp(raw(best, hm(best), hc?.(best)))) + (1 - tBest) * sa;
       };
       hGroups = best === allR ? [allR] : [best, allR];
       shrinkAdj = best.score - blend(best.raw);
@@ -373,7 +391,7 @@ export function createScorer(data, slim, powerRef = {}) {
     const mkVariant = (b) => {
       if (b === best) return { label: b.g.build, ctx: { disp, groups: hGroups, finalOf, score: finalScore, pts } };
       const tB = b.g.n / (b.g.n + CFG.shrinkK);
-      const fo = (hm) => tB * blend(clamp(raw(b, hm(b)))) + (1 - tB) * blend(clamp(raw(allR, hm(allR))));
+      const fo = (hm, hc) => tB * blend(clamp(raw(b, hm(b), hc?.(b)))) + (1 - tB) * blend(clamp(raw(allR, hm(allR), hc?.(allR))));
       return { label: b.g.build, ctx: { disp: b, groups: [b, allR], finalOf: fo, score: b.score, pts: (v) => (10 * b.modW * v) / b.ideal } };
     };
     const variants = buildBonus !== null || best === allR ? [mkVariant(best)] : builds.slice(0, 3).map(mkVariant);
@@ -412,6 +430,7 @@ export function createScorer(data, slim, powerRef = {}) {
       globalScore: round1(globalR.score),
       topBuilds: builds.slice(0, 3).map((r) => ({ build: r.g.build, score: round1(r.score), n: r.g.n })),
       baseBonus: +disp.bb.toFixed(2),
+      coreBonus: +disp.coreBonus.toFixed(2),
       buildBonus: buildBonus === null ? null : +buildBonus.toFixed(2),
       ref: { build: disp.g.build, n: disp.g.n },
       lowIlvl: item.ilvl > 0 && item.ilvl < CFG.lowIlvl ? item.ilvl : null,
@@ -420,7 +439,7 @@ export function createScorer(data, slim, powerRef = {}) {
       mods: disp.modsV.map((x) => ({
         text: x.pm.lines.join(" / "), gen: x.pm.gen, tier: x.pm.tier, fractured: x.pm.fractured,
         desecrated: !!x.pm.desecrated, crafted: !!x.pm.crafted,
-        matched: !!x.pm.match, w: +x.w.toFixed(2), points: +pts(x.v).toFixed(2),
+        matched: !!x.pm.match, w: +x.w.toFixed(2), points: +pts(x.v).toFixed(2), core: +(x.core || 0).toFixed(2),
       })),
       open: item.open,
       power: power && {
