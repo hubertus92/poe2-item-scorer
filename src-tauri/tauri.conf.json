@@ -9,6 +9,7 @@
     "windows": [
       {
         "label": "panel",
+        "backgroundColor": "#121214",
         "title": "PoE2 Item Scorer",
         "url": "index.html",
         "width": 340,

@@ -66,6 +66,7 @@ struct AppState {
     game_hwnd: AtomicIsize,
     max_h: AtomicI32,
     last_h: AtomicI32,
+    pending: Mutex<Option<String>>,
 }
 
 /// Called by the panel after rendering: resize to the content height (css px) and show.
@@ -184,8 +185,15 @@ fn show_settings(app: &AppHandle) {
         .build();
 }
 
+/// The panel asks once it is ready: an item copied while the page was still loading.
+#[tauri::command]
+fn take_pending(app: AppHandle) -> Option<String> {
+    app.state::<AppState>().pending.lock().unwrap().take()
+}
+
 #[tauri::command]
 fn hide_panel(app: AppHandle) {
+    *app.state::<AppState>().pending.lock().unwrap() = None;
     if let Some(w) = app.get_webview_window("panel") {
         let _ = w.hide();
     }
@@ -309,6 +317,7 @@ fn run_flow(app: &AppHandle, s: &Settings, manual: bool) {
     // Show right away (hidden webviews may not run scripts); the panel then resizes itself to its content.
     let _ = panel.show();
     let _ = panel.set_focus();
+    *st.pending.lock().unwrap() = Some(text.clone());
     let _ = app.emit_to("panel", "item-text", text);
     log("panel shown");
 }
@@ -332,8 +341,9 @@ pub fn run() {
             game_hwnd: AtomicIsize::new(0),
             max_h: AtomicI32::new(900),
             last_h: AtomicI32::new(400),
+            pending: Mutex::new(None),
         })
-        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, save_settings, open_settings, ack_changelog])
+        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, save_settings, open_settings, ack_changelog, take_pending])
         .setup(|app| {
             if let Some(p) = settings_path(app.handle()) {
                 if let Ok(txt) = std::fs::read_to_string(p) {

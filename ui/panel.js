@@ -187,8 +187,9 @@ function fitAndShow() {
   tauri?.core.invoke("show_fitted", { height: h });
 }
 
+let pendingText = null;
 function onItemText(text) {
-  if (!scorer) return;
+  if (!scorer) { pendingText = text; return; } // data still loading: render as soon as it is ready
   try { render(scorer.score(text)); } catch (e) { render({ error: t("readFail") }); console.error(e); }
   fitAndShow();
 }
@@ -208,4 +209,10 @@ window.addEventListener("blur", hide);
 tauri?.event.listen("item-text", (e) => onItemText(e.payload));
 window.__scoreText = onItemText; // used by tests
 fetch("version.json").then((r) => r.json()).then((v) => { document.getElementById("ver").textContent = `v${v.version} (${v.build})`; }).catch(() => {});
-load().catch((e) => $body.replaceChildren(el("div", "msg", t("loadFail") + e)));
+load().then(async () => {
+  // an item copied before this page was ready (event lost, or data still loading)
+  let p = pendingText;
+  if (!p) { try { p = await tauri?.core.invoke("take_pending"); } catch {} }
+  pendingText = null;
+  if (p) onItemText(p);
+}).catch((e) => $body.replaceChildren(el("div", "msg", t("loadFail") + e)));
