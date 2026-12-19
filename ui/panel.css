@@ -45,3 +45,4 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .sp{background:#fff;color:#d00000;font-weight:700;border-radius:3px;margin:1px -4px;padding:2px 4px;cursor:help}.sp .t{background:#f2c4c4;color:#a00}
 .spstar{color:#ff2a2a;margin-right:4px;cursor:help}.score .spstar{font-size:22px;vertical-align:middle}
 .hd{font-size:11px;margin:6px 0 2px;font-style:italic}
+.chip.rnd{outline:1px dashed #666;outline-offset:1px}

@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Essence/Alloy/Liquid rows: the main number is the outcome if the marked mod is removed (lucky), the average is shown small, and the row says it removes a random mod.
+  HU: Essence/Alloy/Liquid sorok: a fő szám az, ami a megjelölt mod törlésekor lesz (szerencsés eset), az átlag kicsiben látszik, és kiírja, hogy véletlen modot töröl.
 - Desecrate follows the real bone rules: an open slot takes the mod (no omen needed); with no open slot a random mod is replaced; Sinistral/Dextral omens are shown only when they change the outcome.
   HU: A Desecrate a valódi bone-szabályok szerint számol: üres slotba kerül a mod (omen nélkül is); ha nincs üres slot, véletlen mod cserélődik; a Sinistral/Dextral omen csak akkor látszik, ha változtat az eredményen.
 - Mods show P (prefix) or S (suffix) next to the tier. Best moves has group headers ("Try to fill…", "Try to replace the weakest mod…"). Settings layout choice is now "Simple (tabs)" / "Advanced (one list)".
