@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Best moves list is grouped by category (Exalt yellow, Desecrate green with the lord's name, Essence/Alloy/Liquid blue, Catalyst, Random replace grey).
+  HU: A "Legjobb lépések" kategóriák szerint rendezett (Exalt sárga, Desecrate zöld az úr nevével, Essence/Alloy/Liquid kék, Catalyst, Random csere szürke).
 - Fix: Desecrate with a plain bone (Rib/Jawbone/Collarbone) can reveal any mod that normally rolls on the item (prefix and suffix), so Sinistral/Dextral Necromancy omens are suggested again, with the average gain versus no omen.
   HU: Javítás: a sima bone-os Desecrate bármilyen, normálisan rollolható modot adhat (prefix és suffix is), ezért a Sinistral/Dextral omen újra megjelenik, az omen nélkülihez mért átlagnyereséggel.
 - Panel redesign: new "Best moves" list (all options in one list, best first, tap a row for details). Alternative tab layout available in Settings → Panel layout.

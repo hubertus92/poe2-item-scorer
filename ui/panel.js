@@ -191,33 +191,34 @@ export function render(r) {
     const slot = (g) => t(g === "p" ? "prefix" : "suffix");
     if (sg) {
       for (const c of sg.replacements.slice(0, 3))
-        mv.push({ chip: isFill ? "chipExalt" : "chipReplace", title: cleanText(c.text), sub: c.target ? "↻ " + t("replaces") + cleanText(c.target) : slot(c.gen), score: c.newScore, det: [tierLine(c), buildLine(c.builds)] });
+        mv.push({ chip: isFill ? "chipExalt" : "chipRandom", title: cleanText(c.text), sub: c.target ? "↻ " + t("replaces") + cleanText(c.target) : slot(c.gen), score: c.newScore, det: [tierLine(c), buildLine(c.builds)] });
       if (sg.both) mv.push({ chip: "chipExalt2", title: sg.both.picks.map((p) => cleanText(p.text)).join(" + "), sub: "", score: sg.both.score, det: [] });
       if (sg.replace) {
         const c = sg.replace.replacements[0];
-        mv.push({ chip: "chipReplace", title: cleanText(c.text), sub: "↻ " + t("replaces") + cleanText(sg.replace.weakest), score: c.newScore, det: [tierLine(c), buildLine(c.builds)] });
+        mv.push({ chip: "chipRandom", title: cleanText(c.text), sub: "↻ " + t("replaces") + cleanText(sg.replace.weakest), score: c.newScore, det: [tierLine(c), buildLine(c.builds)] });
       }
     }
     for (const c of r.targeted || [])
       mv.push({ chip: c.kind === "alloy" ? "chipAlloy" : c.kind === "liquid" ? "chipLiquid" : "chipEss", title: c.name + " → " + cleanText(c.text), sub: `${t("targBest")} ${c.best.toFixed(1)}`, score: c.avg, avg: true,
         det: [el("div", "dim bl", t("targIf") + cleanText(c.removes) + " · " + t("targP", { p: Math.round(c.pImprove * 100) })), buildLine(c.builds)] });
     for (const c of r.desecrate || [])
-      mv.push({ chip: "chipDes", title: c.parts.join(" + "), sub: `${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
+      mv.push({ chip: "chipDes", lord: c.lord, title: c.parts.join(" + "), sub: `${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
         det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), buildLine(c.builds)] });
     for (const c of r.catalyst?.rows || []) {
       const [l1, l2] = catLine(c);
       mv.push({ chip: "chipCat", title: l1, sub: l2, score: c.avg, avg: true, det: [el("div", "dim bl", t("catPlain", { a: c.plain.toFixed(1) })), el("div", "dim bl", t("catNote", { q: r.catalyst.quality }))] });
     }
     if (!mv.length) return null;
-    mv.sort((x, y) => y.score - x.score);
+    // fixed category order, best first inside each category
+    const ORDER = ["chipExalt", "chipExalt2", "chipDes", "chipEss", "chipAlloy", "chipLiquid", "chipCat", "chipRandom"];
+    mv.sort((x, y) => ORDER.indexOf(x.chip) - ORDER.indexOf(y.chip) || y.score - x.score);
     const sec = section(t("movesTitle"));
-    const shown = mv.slice(0, 6), cat = mv.find((m) => m.chip === "chipCat");
-    if (cat && !shown.includes(cat)) shown.push(cat);
+    const shown = mv.filter((m) => m.chip !== "chipRandom" || mv.filter((q) => q.chip === "chipRandom").indexOf(m) < 2).slice(0, 10);
     for (const m of shown) {
       const row = el("div", "move");
       const top = el("div", "mtop");
       const mid = el("div", "mmid"); mid.append(el("div", "", m.title)); if (m.sub) mid.append(el("div", "dim bl", m.sub));
-      top.append(el("span", "chip c-" + m.chip, t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
+      top.append(el("span", "chip c-" + m.chip, m.lord ? t("chipDesLord", { l: m.lord }) : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
       top.lastChild.className = "n " + (m.score > r.score + 0.05 ? "g" : "dim");
       const det = el("div", "mdet"); for (const d of m.det) if (d) det.append(d);
       row.append(top, det);
