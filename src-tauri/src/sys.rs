@@ -76,13 +76,52 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+mod imp {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::*;
+    use x11rb::protocol::xtest::fake_input;
+
+    pub fn foreground() -> Option<(isize, String)> { None }
+    pub fn set_foreground(_h: isize) {}
+    pub fn window_rect(_h: isize) -> Option<(i32, i32, i32, i32)> { None }
+    pub fn modifiers_down() -> bool { false }
+
+    /// Wayland does not allow fake key events: the user copies by hand there.
+    pub fn is_wayland() -> bool {
+        std::env::var("WAYLAND_DISPLAY").is_ok() && std::env::var("DISPLAY").is_err()
+    }
+
+    /// X11: Ctrl(+Alt)+C through the XTEST extension, all requests flushed together (evdev keycodes: Ctrl 37, Alt 64, C 54).
+    pub fn send_copy(with_alt: bool) {
+        let Ok((conn, screen)) = x11rb::connect(None) else { return };
+        let root = conn.setup().roots[screen].root;
+        let mut keys = vec![37u8];
+        if with_alt {
+            keys.push(64);
+        }
+        keys.push(54);
+        for k in &keys {
+            let _ = fake_input(&conn, KEY_PRESS_EVENT, *k, 0, root, 0, 0, 0);
+        }
+        for k in keys.iter().rev() {
+            let _ = fake_input(&conn, KEY_RELEASE_EVENT, *k, 0, root, 0, 0, 0);
+        }
+        let _ = conn.flush();
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod imp {
     pub fn foreground() -> Option<(isize, String)> { None }
     pub fn set_foreground(_h: isize) {}
     pub fn window_rect(_h: isize) -> Option<(i32, i32, i32, i32)> { None }
     pub fn modifiers_down() -> bool { false }
+    pub fn is_wayland() -> bool { false }
     pub fn send_copy(_with_alt: bool) {}
 }
+
+#[cfg(windows)]
+pub fn is_wayland() -> bool { false }
 
 pub use imp::*;

@@ -2272,6 +2272,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-global-shortcut",
  "windows 0.61.3",
+ "x11rb",
 ]
 
 [[package]]

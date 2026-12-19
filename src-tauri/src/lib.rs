@@ -155,6 +155,11 @@ fn hide_panel(app: AppHandle) {
 }
 
 fn on_hotkey(app: &AppHandle) {
+    trigger(app, false);
+}
+
+/// manual: score whatever is on the clipboard now (tray menu; also the Wayland fallback).
+fn trigger(app: &AppHandle, manual: bool) {
     let st = app.state::<AppState>();
     if st.busy.swap(true, Ordering::SeqCst) {
         return;
@@ -169,25 +174,31 @@ fn on_hotkey(app: &AppHandle) {
     }
     let s = st.settings.lock().unwrap().clone();
     log("hotkey");
-    run_flow(app, &s);
+    run_flow(app, &s, manual);
     st.busy.store(false, Ordering::SeqCst);
 }
 
-fn run_flow(app: &AppHandle, s: &Settings) {
+fn run_flow(app: &AppHandle, s: &Settings, manual: bool) {
     let st = app.state::<AppState>();
     let Some(panel) = app.get_webview_window("panel") else { return };
+    #[cfg(windows)]
     let own = panel.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+    #[cfg(not(windows))]
+    let own = 0isize;
+    // Wayland cannot send a copy keystroke: the user copies the item by hand, then presses the hotkey / tray entry.
+    let manual = manual || sys::is_wayland();
 
     // Which window is the game? If our own panel has focus, the game is the one we remembered.
     let (fg, title) = sys::foreground().unwrap_or((0, String::new()));
-    if fg != 0 && fg == own {
+    if manual {
+    } else if fg != 0 && fg == own {
         let g = st.game_hwnd.load(Ordering::Relaxed);
         if g == 0 {
             return;
         }
         sys::set_foreground(g);
         std::thread::sleep(Duration::from_millis(60));
-    } else if s.require_game && !title.contains("Path of Exile 2") {
+    } else if s.require_game && fg != 0 && !title.contains("Path of Exile 2") {
         log(&format!("ignored: foreground window is '{title}'"));
         return;
     } else if fg != 0 {
@@ -200,13 +211,15 @@ fn run_flow(app: &AppHandle, s: &Settings) {
         std::thread::sleep(Duration::from_millis(10));
     }
     let Ok(mut cb) = arboard::Clipboard::new() else { return };
-    let old = if s.restore_clipboard { cb.get_text().ok() } else { None };
-    let _ = cb.clear();
-    sys::send_copy(s.advanced_copy);
+    let old = if s.restore_clipboard && !manual { cb.get_text().ok() } else { None };
+    if !manual {
+        let _ = cb.clear();
+        sys::send_copy(s.advanced_copy);
+    }
 
     let mut text = String::new();
     let t1 = Instant::now();
-    while t1.elapsed() < Duration::from_millis(350) {
+    while t1.elapsed() < Duration::from_millis(if manual { 20 } else { 350 }) {
         std::thread::sleep(Duration::from_millis(10));
         if let Ok(t) = cb.get_text() {
             if !t.is_empty() {
@@ -240,6 +253,15 @@ fn run_flow(app: &AppHandle, s: &Settings) {
         let lh = st.last_h.load(Ordering::Relaxed).clamp(80, gh);
         let _ = panel.set_size(PhysicalSize::new(pw as u32, lh as u32));
         let _ = panel.set_position(PhysicalPosition::new(x.max(gx), gy));
+    } else if let Ok(Some(m)) = panel.current_monitor().or_else(|_| panel.primary_monitor()) {
+        // no game window rect on this platform: dock at the right edge of the monitor
+        let scale = panel.scale_factor().unwrap_or(1.0);
+        let pw = (s.panel_width * scale).round() as i32;
+        let (mp, ms) = (m.position(), m.size());
+        let lh = st.last_h.load(Ordering::Relaxed).clamp(80, ms.height as i32);
+        st.max_h.store(ms.height as i32, Ordering::Relaxed);
+        let _ = panel.set_size(PhysicalSize::new(pw as u32, lh as u32));
+        let _ = panel.set_position(PhysicalPosition::new(mp.x + ms.width as i32 - pw - (s.x_offset as f64 * scale) as i32, mp.y));
     }
     // Show right away (hidden webviews may not run scripts); the panel then resizes itself to its content.
     let _ = panel.show();
@@ -283,8 +305,9 @@ pub fn run() {
             }
 
             let settings = MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
+            let clip = MenuItem::with_id(app, "clip", "Score clipboard", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&settings, &quit])?;
+            let menu = Menu::with_items(app, &[&clip, &settings, &quit])?;
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("PoE2 Item Scorer")
@@ -292,6 +315,10 @@ pub fn run() {
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "quit" => app.exit(0),
                     "settings" => show_settings(app),
+                    "clip" => {
+                        let app = app.clone();
+                        std::thread::spawn(move || trigger(&app, true));
+                    }
                     _ => {}
                 })
                 .build(app)?;
