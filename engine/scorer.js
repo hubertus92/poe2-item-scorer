@@ -5,7 +5,7 @@ import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
   lowIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
-  unseenBase: 0.1, targetQ: 0.95, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
+  unseenBase: 0.1, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 0, /* proposed 1.0, waiting for Hubi OK */ baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
 const JEWEL_SLOTS = [2, 2];
@@ -42,6 +42,18 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     g.tripleSet = new Set(g.triples.map((p) => p.slice(0, 3).join("|")));
     if (!groupsByClass.has(cls)) groupsByClass.set(cls, []);
     groupsByClass.get(cls).push(g);
+  }
+  // Rings / amulets: a base that is far more common than chance (Gold Ring, Gold Amulet, Solar Amulet: the implicit matters)
+  // gets an extra bonus; classes whose base hardly matters (belts) get none. Uses the all-builds base shares.
+  const baseSig = new Map();
+  for (const cls of CFG.baseSigClasses) {
+    const all = groupsByClass.get(cls)?.find((g) => g.build === "ALL");
+    if (!all) continue;
+    const nb = Object.keys(all.base).length;
+    baseSig.set(cls, (base) => {
+      const r = (all.base[base] || 0) * nb;
+      return Math.max(0, Math.min(1, (r - CFG.baseSigR0) / (CFG.baseSigR1 - CFG.baseSigR0)));
+    });
   }
   const poolCache = new Map();
   const attrOf = (base) => (bases[base]?.t || []).find((t) => t.endsWith("_armour") && t !== "body_armour");
@@ -189,6 +201,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       mw = 5.5; fixed = 10 * (0.25 * B + 0.2 * L); modW = 0.55; bb = 10 * 0.25 * B;
     } else {
       bb = item.baseClass === "Jewel" ? 0 : g.base[item.base] ? -0.5 + 1.5 * B : -0.5;
+      bb += (baseSig.get(item.baseClass)?.(item.base) || 0) * CFG.baseSigMax;
       mw = 9; fixed = bb + C + coreBonus; modW = 0.9;
     }
     const score = Math.max(0, Math.min(10, mw * M + fixed));
