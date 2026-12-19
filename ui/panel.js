@@ -68,7 +68,7 @@ export function render(r) {
   }
   $body.append(head);
 
-  const weakest = r.suggestion?.replace?.weakest ?? (r.suggestion?.weakest.startsWith("(open") ? null : r.suggestion?.weakest);
+  const weakest = r.reveal ? null : r.suggestion?.replace?.weakest ?? (r.suggestion?.weakest.startsWith("(open") ? null : r.suggestion?.weakest);
   const mods = section(t("mods"), t("pts"));
   for (const m of r.mods) {
     const isWeak = m.text === weakest;
@@ -271,15 +271,35 @@ export function render(r) {
     return w;
   };
 
-  const fillList = fillSecs();
+  // veiled (unrevealed desecrated) slot: only the reveal outcomes matter until the mod is chosen
+  const revealSec = () => {
+    const rv = r.reveal, rs = section(t("revTitle", { s: t(rv.gen === "p" ? "prefix" : "suffix") }));
+    const rows = (list) => {
+      for (const c of list) {
+        const row = el("div", "move"), top = el("div", "mtop");
+        const mid = el("div", "mmid"); mid.append(el("div", "", cleanText(c.text)));
+        top.append(el("span", "chip c-chipDes", c.lord ? t("chipDesLords") : t("chipDes")), mid, el("span", "n " + (c.score > rv.current + 0.05 ? "g" : "dim"), c.score.toFixed(1)));
+        row.append(top); rs.append(row);
+      }
+    };
+    rows(rv.plain);
+    if (rv.lord.length) { rs.append(el("div", "dim hd", t("revLord"))); rows(rv.lord); }
+    rs.append(el("div", "dim bl", t("revNote", { n: rv.current.toFixed(1) })));
+    return rs;
+  };
+  const fillList = r.reveal ? [revealSec()] : fillSecs();
   if (layout === "tabs") {
-    const tabs = [
+    const tabs = r.reveal ? [
+      ["tabMods", () => [mods, notesSec()], 0],
+      ["tabVeiled", () => fillList, r.reveal.plain.length + r.reveal.lord.length],
+      ["tabBuilds", () => [buildsSec()], 0],
+    ].filter(Boolean) : [
       ["tabMods", () => [mods, notesSec()], 0],
       [isFill ? "tabFill" : "tabReplace", () => fillList, fillList.length ? (sg.replacements.length + (sg.both ? 1 : 0) + (sg.replace ? 1 : 0)) : 0],
       ["tabCrafts", () => [r.targeted && targetedSec(), r.desecrate && desSec()], (r.targeted?.length || 0) + (r.desecrate?.length || 0)],
       ["tabCatalyst", () => [r.catalyst && catSec()], r.catalyst?.rows.length || 0],
       ["tabBuilds", () => [buildsSec()], 0],
-    ].filter((x, i) => i === 0 || i === 4 || x[2] > 0);
+    ].filter((x, i, a) => i === 0 || i === a.length - 1 || x[2] > 0);
     const bar = el("div", "tabs"), pane = el("div");
     const show = (i) => {
       [...bar.children].forEach((b, j) => b.classList.toggle("on", i === j));
@@ -294,7 +314,7 @@ export function render(r) {
     show(0);
   } else {
     $body.append(mods);
-    const mvs = movesSec();
+    const mvs = r.reveal ? revealSec() : movesSec();
     if (mvs) $body.append(mvs);
     $body.append(buildsSec());
     const n = notesSec(); if (n) $body.append(n);

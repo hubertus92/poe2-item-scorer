@@ -583,6 +583,40 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     return out.length ? out : null;
   }
 
+  // An unrevealed desecrated slot ("veiled" mod): which mods could the reveal offer, and what would each one score?
+  // Plain bones offer normal mods and non-lord desecrated mods; a lord omen adds that lord's mods.
+  function revealFor(item, variants, pool) {
+    if (item.corrupted || item.rarity !== "Rare" || item.baseClass === "Jewel" || item.unrevealed.p + item.unrevealed.s < 1) return null;
+    const gen = item.unrevealed.p > 0 ? "p" : "s";
+    const wp = weightPage(item);
+    const v = variants[0], { groups, finalOf } = v.ctx;
+    const taken = new Set(item.mods.filter((m) => m.match).flatMap((m) => m.match.gr));
+    const scoreOf = (m, id) => {
+      const vE = new Map(groups.map((rg) => { const w = wOf(m, rg.g); return [rg, w < CFG.offBuildW ? CFG.offBuildV : w * CFG.targetQ]; }));
+      const hm = (rg) => Math.min(1, (rg.sumV - rg.vOpen + vE.get(rg)) / rg.ideal);
+      const hc = (rg) => coreBonusOf(wOf(m, rg.g), vE.get(rg), wp[id]);
+      const hp = (rg) => rg.penWith([], [m.s]) - rg.missPen;
+      return Math.min(10, finalOf(hm, hc, hp));
+    };
+    const plain = [], lord = [];
+    for (const list of pool.types.values()) {
+      const m = list.find((x) => x.lv <= item.ilvl);
+      if (m && m.g === gen && !m.gr.some((x) => taken.has(x))) plain.push({ text: clean(m.tx), score: scoreOf(m, m.id) });
+    }
+    for (const { id, m, lord: l } of desList) {
+      if (m.g !== gen || !spawnable(m, pool.tags) || item.ilvl < m.lv || m.gr.some((x) => taken.has(x))) continue;
+      (l ? lord : plain).push({ text: clean(m.tx), score: scoreOf(m, id), lord: l });
+    }
+    const top = (l, n) => {
+      const seen = new Set();
+      return l.sort((a, b) => b.score - a.score).map((c) => ({ ...c, text: c.lord ? c.text.replace(/(Fire|Cold|Lightning) and Chaos Resistances/, "any Elemental and Chaos Resistance") : c.text }))
+        .filter((c) => !seen.has(c.text) && seen.add(c.text)).slice(0, n)
+        .map((c) => ({ text: c.text, score: round1(Math.min(10, c.score)), lord: c.lord || null }));
+    };
+    const out = { gen, current: round1(v.ctx.score), plain: top(plain, 5), lord: LORD_CLASSES.has(item.baseClass) ? top(lord, 3) : [] };
+    return out.plain.length || out.lord.length ? out : null;
+  }
+
   // opts.allowAll: also score non-rare items (used by tests); the app scores rares only for now.
   function score(text, opts = {}) {
     const item = parseItem(text, bases);
@@ -716,6 +750,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const targeted = targetedFor(item, variants, pool, finalScore);
     const desecrate = desecrateFor(item, variants, pool, finalScore);
     const catalyst = catalystFor(item, variants, pool);
+    const reveal = revealFor(item, variants, pool);
     return {
       item,
       score: round1(finalScore),
@@ -755,6 +790,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       targeted,
       desecrate,
       catalyst,
+      reveal,
     };
   }
 
