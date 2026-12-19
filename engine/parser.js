@@ -63,6 +63,13 @@ export function parseItem(text, bases) {
     if (/^\(.*\)$/.test(l)) continue; // reminder text
     cur.lines.push(l);
   }
+  // A desecrated slot that is not revealed yet is shown as a mod called "Desecrated Prefix/Suffix" (no real text):
+  // it is an unrevealed slot, not a mod.
+  item.mods = item.mods.filter((m) => {
+    const hidden = m.desecrated && (!m.lines.length || m.lines.every((x) => /^(Unrevealed )?Desecrated (Prefix|Suffix)( Modifier)?$/i.test(x)));
+    if (hidden) item.unrevealed[m.gen]++;
+    return !hidden;
+  });
   for (const m of item.mods) m.roll = rollPosition(m.lines);
   return item;
 }

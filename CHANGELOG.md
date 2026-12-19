@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Fix: a freshly desecrated, not yet revealed slot ("Desecrated Prefix/Suffix") is treated as an unrevealed slot, not as a mod: no negative points, never "weakest".
+  HU: Javítás: a frissen desecrated, még nem felfedett hely ("Desecrated Prefix/Suffix") felfedetlen slotként kezelődik, nem modként: nincs negatív pontja és sosem "weakest".
 - Lord desecrate hybrid resistance is shown as "any Elemental and Chaos Resistance".
   HU: A Lord desecrate hybrid res "any Elemental and Chaos Resistance" néven jelenik meg.
 - Desecrate: a plain bone no longer offers lord-only mods (e.g. hybrid resistances); the three lord omens are merged into one "Lord desecrate" row when their best outcome is a resistance of similar value. Replace rows show prefix/suffix.
