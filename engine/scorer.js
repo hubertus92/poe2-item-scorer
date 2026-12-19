@@ -335,15 +335,17 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       if (!t) return null;
       // No open slot: every replaceable mod is tried (not only the weakest); the best candidate per mod, best rows first.
       const rows = [];
+      let noBetter = null;
       for (const x of r.modsV) {
         if (x.pm.fractured) continue;
         const best = merge(collect({ v: x.v, pm: x.pm, gen: x.pm.gen }), 1)[0];
         if (best) rows.push({ ...best, target: x.pm.lines.join(" / "), targetPoints: pts(x.v) });
+        else if (x.pm === t.pm) noBetter = x.pm.lines.join(" / ");
       }
       rows.sort((a, b) => b.newScore - a.newScore);
       const seen = new Set();
       const uniq = rows.filter((c) => !seen.has(c.gen + c.text) && seen.add(c.gen + c.text));
-      return { weakest: t.pm.lines.join(" / "), weakestPoints: pts(t.v), replacements: uniq, anyTarget: true, replace: null, both: null };
+      return { weakest: t.pm.lines.join(" / "), weakestPoints: pts(t.v), replacements: uniq, anyTarget: true, replace: null, both: null, noBetter };
     }
 
     // Open slots: fill first; a replacement is offered only if it beats the best fill.
@@ -736,7 +738,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         return [...map.values()].map((e) => ({ ...e, builds: e.builds.sort((a, b) => b.newScore - a.newScore) })).sort((a, b) => b.newScore - a.newScore);
       };
       const dedupe = (l) => { const seen = new Set(); return l.filter((c) => !seen.has(c.gen + c.text) && seen.add(c.gen + c.text)); };
-      const out = { weakest: outs[0].weakest, weakestPoints: outs[0].weakestPoints, anyTarget: !!outs[0].anyTarget, replace: null, both: null };
+      const out = { weakest: outs[0].weakest, weakestPoints: outs[0].weakestPoints, anyTarget: !!outs[0].anyTarget, replace: null, both: null, noBetter: outs.every((o) => o.noBetter) ? outs[0].noBetter : null };
       out.replacements = outs[0].anyTarget ? dedupe(comb((o) => o.replacements)).slice(0, 4) : comb((o) => o.replacements).slice(0, 3);
       const isFill = out.weakest.startsWith("(open");
       if (isFill) {

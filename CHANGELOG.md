@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Already desecrated item: the Random replace tooltip no longer mentions a bone (only Chaos Orb). When the weakest mod has no better replacement the list says so.
+  HU: Már desecrated itemnél a Random replace buborék nem említ bone-t (csak Chaos Orb). Ha a leggyengébb modra nincs jobb csere, a lista ezt kiírja.
 - Veiled (unrevealed desecrated) slot: while it is on the item the panel shows only "Best results for the veiled mod" – the top mods the reveal can offer with the score each would give (plus lord-omen options on weapons/jewellery).
   HU: Veiled (felfedetlen desecrated) slot: amíg az itemen van, a panel csak a "Legjobb eredmények a veiled modra" listát mutatja – a legjobb modok, amiket a reveal kínálhat, a hozzájuk tartozó pontszámmal (fegyvernél/ékszernél úr-omenes opciókkal).
 - Fix: a freshly desecrated, not yet revealed slot ("Desecrated Prefix/Suffix") is treated as an unrevealed slot, not as a mod: no negative points, never "weakest".

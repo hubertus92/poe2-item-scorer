@@ -247,13 +247,14 @@ export function render(r) {
       top.append(el("span", "chip c-" + m.chip, m.lords?.length > 1 ? t("chipDesLords") : m.lords?.length ? t("chipDesLord", { l: m.lords[0] }) : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
       if (m.rnd) top.children[0].classList.add("rnd");
       if (m.bone) top.children[0].title = t("boneTip", { bone: m.bone });
-      if (m.chip === "chipRandom") top.children[0].title = (r.open?.p || 0) + (r.open?.s || 0) > 0 ? t("randomTipOpen") : t("randomTip", { bone: boneName(it.baseClass) });
+      if (m.chip === "chipRandom") top.children[0].title = r.mods.some((x) => x.desecrated) ? t("randomTipDes") : (r.open?.p || 0) + (r.open?.s || 0) > 0 ? t("randomTipOpen") : t("randomTip", { bone: boneName(it.baseClass) });
       top.lastChild.className = "n " + (m.score > r.score + 0.05 ? "g" : "dim");
       const det = el("div", "mdet"); for (const d of m.det) if (d) det.append(d);
       row.append(top, det);
       if (m.det.some(Boolean)) top.addEventListener("click", () => { row.classList.toggle("open"); fitAndShow(); });
       sec.append(row);
     }
+    if (sg?.noBetter) sec.append(el("div", "dim bl", t("noBetter", { m: cleanText(sg.noBetter) })));
     return sec;
   };
 
