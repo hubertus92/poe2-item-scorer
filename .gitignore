@@ -10,3 +10,4 @@ src-tauri/gen/
 ui/engine/
 ui/data/
 ui/version.json
+dist/
