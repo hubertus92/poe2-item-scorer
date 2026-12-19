@@ -42,3 +42,5 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .c-chipExalt,.c-chipExalt2{background:#3a3414;color:#ffd24d}.mtop{grid-template-columns:78px 1fr auto}.mdet{padding-left:84px}
 .c-chipLiquid{background:#d8d8de;color:#1b1b1f}
 .c-chipRandom{background:transparent;color:#6c6c72;border:1px dashed #44444a}
+.sp{background:#fff;color:#d00000;font-weight:700;border-radius:3px;margin:1px -4px;padding:2px 4px;cursor:help}.sp .t{background:#f2c4c4;color:#a00}
+.spstar{color:#ff2a2a;margin-right:4px;cursor:help}.score .spstar{font-size:22px;vertical-align:middle}

@@ -22,8 +22,21 @@ export function tierQ(t, n) {
 
 const rangesOf = (s) => (s.match(/\(-?[\d.]+--?[\d.]+\)/g) || []).sort().join("");
 
-export function createScorer(data, slim, powerRef = {}, modWeights = {}, targetedList = [], catalystData = null) {
+export function createScorer(data, slim, powerRef = {}, modWeights = {}, targetedList = [], catalystData = null, specialData = {}) {
   const mods = slim.mods, bases = slim.bases;
+  // Special mods (Genesis Tree, Bloodmarks, jewel desecrated "Lightless"): not targetable, often very expensive.
+  // They give 0 points and take no slot from the score; the panel flags them for a manual price check.
+  const normKey = (tx) => tx.split("\n").map(normLine).sort().join("|");
+  const specialBy = new Map();
+  for (const [cls, list] of Object.entries(specialData)) {
+    const byName = new Map(), byNorm = new Map();
+    for (const [g, n, tx, kind] of list) {
+      const k = g + normKey(tx);
+      byName.set(k + "|" + n, kind);
+      if (!byNorm.has(k)) byNorm.set(k, kind);
+    }
+    specialBy.set(cls, { byName, byNorm });
+  }
   const byName = new Map(), byText = new Map();
   for (const [id, m] of Object.entries(mods)) {
     m.id = id;
@@ -94,6 +107,19 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     if (!cands.length) return null;
     const score = (m) => (m.ranges === rng ? 2 : 0) + (pool.types.get(m.t)?.includes(m) ? 1 : 0) + (m.n === pm.name ? 1 : 0);
     return cands.reduce((a, b) => (score(b) > score(a) ? b : a));
+  }
+
+  // Kind of a special mod, or null. A mod that also rolls normally on the base (same text, and same name when
+  // the copy has names) is not special.
+  function specialKind(pm, cls, pool) {
+    const sp = specialBy.get(cls);
+    if (!sp) return null;
+    const k = pm.gen + pm.lines.map(normLine).sort().join("|");
+    const named = pm.name ? sp.byName.get(k + "|" + pm.name) : null;
+    const kind = named || sp.byNorm.get(k);
+    if (!kind) return null;
+    const normal = (byText.get(k) || []).some((m) => pool.types.get(m.t)?.includes(m) && (!named || m.n === pm.name));
+    return normal ? null : kind;
   }
 
   const alias = data.alias || {};
@@ -555,7 +581,14 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     if (!cls || !groups) return { item, error: `No data for item class "${cls || item.itemClass}".`, code: "noData", cls: cls || item.itemClass };
     const pool = poolFor(item.base);
     curLift = liftOf.get(cls) || null;
-    const slots = cls === "Jewel" ? JEWEL_SLOTS : SLOTS[item.rarity] || SLOTS.Rare;
+    let slots = cls === "Jewel" ? JEWEL_SLOTS : SLOTS[item.rarity] || SLOTS.Rare;
+    // Special mods leave the scoring entirely: 0 points, and their slot is neither filled nor open.
+    item.special = item.mods.filter((pm) => (pm.special = specialKind(pm, cls, pool)));
+    if (item.special.length) {
+      item.mods = item.mods.filter((pm) => !pm.special);
+      const n = (g) => item.special.filter((pm) => pm.gen === g).length;
+      slots = [Math.max(0, slots[0] - n("p")), Math.max(0, slots[1] - n("s"))];
+    }
     item.slots = slots;
     for (const pm of item.mods) pm.match = matchMod(pm, pool);
     const used = { p: item.unrevealed.p, s: item.unrevealed.s };
@@ -689,6 +722,10 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         desecrated: !!x.pm.desecrated, crafted: !!x.pm.crafted,
         matched: !!x.pm.match, w: +x.w.toFixed(2), points: +pts(x.v).toFixed(2), core: +(x.core || 0).toFixed(2),
       })),
+      special: [
+        ...item.special.map((pm) => ({ text: pm.lines.join(" / "), gen: pm.gen, tier: pm.tier, kind: pm.special, fractured: pm.fractured, desecrated: !!pm.desecrated })),
+        ...item.corruptLines.map((l) => ({ text: l, gen: null, tier: null, kind: "corrupted" })),
+      ],
       open: item.open,
       power: power && {
         kind: power.kind, quality: QUALITY,

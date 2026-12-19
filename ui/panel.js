@@ -18,8 +18,8 @@ const cleanText = (s) => s.replace(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)/g, "").repla
 
 async function load() {
   const j = async (f) => (await fetch(`data/${f}`)).json();
-  const [data, slim, power, weights, targeted, catalyst] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json"), j("mod_weights.json"), j("targeted.json"), j("catalyst.json")]);
-  scorer = createScorer(data, slim, power, weights, targeted, catalyst);
+  const [data, slim, power, weights, targeted, catalyst, special] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json"), j("mod_weights.json"), j("targeted.json"), j("catalyst.json"), j("special_mods.json")]);
+  scorer = createScorer(data, slim, power, weights, targeted, catalyst, special);
   $body.replaceChildren(el("div", "msg", t("ready")));
 }
 
@@ -50,7 +50,13 @@ export function render(r) {
   const sub = el("div", "dim", [it.name ? it.base : "", it.baseClass, it.ilvl ? `ilvl ${it.ilvl}` : ""].filter(Boolean).join(" · ") + "  ");
   if (it.baseClass !== "Jewel") sub.append(el("span", "tag", `${t("base")} ${r.baseBonus > 0 ? "+" : ""}${r.baseBonus.toFixed(1)}`));
   left.append(sub);
-  hd.append(left, el("div", `score ${scoreCls(r.score)}`, r.score.toFixed(1)));
+  const scoreEl = el("div", `score ${scoreCls(r.score)}`, r.score.toFixed(1));
+  if (r.special?.length) {
+    const st = el("span", "spstar", "★");
+    st.title = t("spTip") + "\n" + r.special.map((m) => "• " + cleanText(m.text)).join("\n");
+    scoreEl.prepend(st);
+  }
+  hd.append(left, scoreEl);
   head.append(hd);
   if (r.lowIlvl) head.append(el("div", "warn w-bad", "⚠ " + t("lowIlvl", { n: r.lowIlvl })));
   if (r.lowDataInfo) head.append(el("div", "y", t("lowData", { cls: r.lowDataInfo.cls, n: r.lowDataInfo.n })));
@@ -78,6 +84,16 @@ export function render(r) {
     if (m.points <= 0.2) fill.style.background = "#c55";
     bar.append(fill); mid.append(bar);
     row.append(mid, el("span", "n " + (m.points >= 1.2 ? "g" : m.points <= 0.2 ? "r" : ""), m.points.toFixed(2)));
+    mods.append(row);
+  }
+  // Special mods (Genesis Tree, Bloodmarks, special desecrated, corrupted implicit): flagged, 0 points
+  for (const m of r.special || []) {
+    const row = el("div", "mod sp");
+    row.title = t("spTip");
+    row.append(el("span", "t", m.tier ? `T${m.tier}` : "—"));
+    const mid = el("div");
+    mid.append(el("span", "spstar", "★"), el("span", "", cleanText(m.text) + ` (${t("spKind_" + m.kind)}${m.fractured ? ", " + t("fractured") : ""})`));
+    row.append(mid, el("span", "n", "0.00"));
     mods.append(row);
   }
   const sign = (x) => (x > 0 ? "+" : "") + x.toFixed(2);
