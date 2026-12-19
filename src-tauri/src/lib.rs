@@ -310,7 +310,7 @@ pub fn run() {
             let menu = Menu::with_items(app, &[&clip, &settings, &quit])?;
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("PoE2 Item Scorer")
+                .tooltip(concat!("PoE2 Item Scorer v", env!("CARGO_PKG_VERSION")))
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "quit" => app.exit(0),
