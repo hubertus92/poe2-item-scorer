@@ -17,8 +17,8 @@ const cleanText = (s) => s.replace(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)/g, "").repla
 
 async function load() {
   const j = async (f) => (await fetch(`data/${f}`)).json();
-  const [data, slim, power, weights] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json"), j("mod_weights.json")]);
-  scorer = createScorer(data, slim, power, weights);
+  const [data, slim, power, weights, targeted] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json"), j("mod_weights.json"), j("targeted.json")]);
+  scorer = createScorer(data, slim, power, weights, targeted);
   $body.replaceChildren(el("div", "msg", t("ready")));
 }
 
@@ -44,7 +44,7 @@ export function render(r) {
   left.append(el("div", it.rarity === "Magic" ? "magic" : it.rarity === "Rare" ? "rare" : "normal", it.name || it.base || ""));
   left.lastChild.style.fontWeight = "600";
   const sub = el("div", "dim", [it.name ? it.base : "", it.baseClass, it.ilvl ? `ilvl ${it.ilvl}` : ""].filter(Boolean).join(" · ") + "  ");
-  sub.append(el("span", "tag", `${t("base")} ${r.baseBonus > 0 ? "+" : ""}${r.baseBonus.toFixed(1)}`));
+  if (it.baseClass !== "Jewel") sub.append(el("span", "tag", `${t("base")} ${r.baseBonus > 0 ? "+" : ""}${r.baseBonus.toFixed(1)}`));
   left.append(sub);
   hd.append(left, el("div", `score ${scoreCls(r.score)}`, r.score.toFixed(1)));
   head.append(hd);
@@ -87,7 +87,7 @@ export function render(r) {
   const unrev = (it.unrevealed?.p || 0) + (it.unrevealed?.s || 0);
   for (let i = 0; i < unrev; i++) extra(t("unrevealed"), sign(r.unrevealedPts));
   if (r.coreBonus > 0) extra(t("coreRow"), sign(r.coreBonus), "");
-  extra(t("baseRow", { b: it.base }), sign(r.baseBonus), "");
+  if (it.baseClass !== "Jewel") extra(t("baseRow", { b: it.base }), sign(r.baseBonus), "");
   if (r.buildBonus !== null) extra(t("buildBonus"), sign(r.buildBonus), "");
   else if (Math.abs(r.shrinkAdj) >= 0.05) extra(t("shrink"), sign(r.shrinkAdj));
   $body.append(mods);
@@ -123,6 +123,21 @@ export function render(r) {
       rs.insertBefore(el("div", "dim", t("weakestLabel") + cleanText(sg.replace.weakest)), rs.children[1]);
       $body.append(rs);
     }
+  }
+
+  if (r.targeted) {
+    const ts = section(t("targTitle"));
+    for (const c of r.targeted) {
+      const row = el("div", "trow");
+      const top = el("div", "tline"); top.append(el("b", "", c.name), el("span", "dim", "  " + t(c.gen === "p" ? "prefix" : "suffix")));
+      const nums = el("span", "n dim"); nums.append(`${t("targAvg")} `, el("b", "", c.avg.toFixed(1)), ` · ${t("targBest")} `, el("b", "g", c.best.toFixed(1)));
+      top.append(nums);
+      row.append(top, el("div", "dim", cleanText(c.text)));
+      row.append(el("div", "dim bl", t("targIf") + cleanText(c.removes) + " · " + t("targP", { p: Math.round(c.pImprove * 100) })));
+      if (c.builds.length && r.topBuilds.length > 1) row.append(el("div", "dim bl", c.builds.length === r.topBuilds.length ? t("allTop") : c.builds.map((x) => x.build).join(", ")));
+      ts.append(row);
+    }
+    $body.append(ts);
   }
 
   const b = section(t("bestBuilds"));

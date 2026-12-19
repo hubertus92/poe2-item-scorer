@@ -5,7 +5,7 @@ import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
   lowIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
-  unseenBase: 0.1, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
+  unseenBase: 0.1, targetQ: 0.95, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
 const JEWEL_SLOTS = [2, 2];
@@ -22,7 +22,7 @@ export function tierQ(t, n) {
 
 const rangesOf = (s) => (s.match(/\(-?[\d.]+--?[\d.]+\)/g) || []).sort().join("");
 
-export function createScorer(data, slim, powerRef = {}, modWeights = {}) {
+export function createScorer(data, slim, powerRef = {}, modWeights = {}, targetedList = []) {
   const mods = slim.mods, bases = slim.bases;
   const byName = new Map(), byText = new Map();
   for (const [id, m] of Object.entries(mods)) {
@@ -64,7 +64,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}) {
     const tags = new Set(bases[base]?.t || []);
     const types = new Map();
     for (const m of Object.values(mods)) {
-      if (m.d !== "item" || !spawnable(m, tags)) continue;
+      if (!(m.d === "item" || (m.d === "misc" && tags.has("jewel"))) || !spawnable(m, tags)) continue;
       if (!types.has(m.t)) types.set(m.t, []);
       types.get(m.t).push(m);
     }
@@ -159,7 +159,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}) {
       return { pm, w, v: modValue(pm, w, pool) };
     });
     let coreSum = 0;
-    if (!isMagic) {
+    if (!isMagic && item.baseClass !== "Jewel") {
       const wp = weightPage(item);
       for (const x of modsV) { x.core = coreBonusOf(x.w, x.v, wp[x.pm.match?.id]); coreSum += x.core; }
     }
@@ -188,7 +188,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}) {
       const L = ilvlFactor(g, pool, item.ilvl);
       mw = 5.5; fixed = 10 * (0.25 * B + 0.2 * L); modW = 0.55; bb = 10 * 0.25 * B;
     } else {
-      bb = g.base[item.base] ? -0.5 + 1.5 * B : -0.5;
+      bb = item.baseClass === "Jewel" ? 0 : g.base[item.base] ? -0.5 + 1.5 * B : -0.5;
       mw = 9; fixed = bb + C + coreBonus; modW = 0.9;
     }
     const score = Math.max(0, Math.min(10, mw * M + fixed));
@@ -300,6 +300,52 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}) {
       if (both && fill.length && both.score <= fill[0].newScore) both = null;
     }
     return { weakest: "(open slot)", weakestPoints: pts(r.vOpen), replacements: fill, replace, both };
+  }
+
+  // Perfect Essences / Alloys: a random modifier is removed and a guaranteed one added. For each applicable craft the
+  // outcome is averaged over every modifier that could be removed ("avg"); "best" is the lucky case.
+  function targetedFor(item, variants, pool, curScore) {
+    if (item.corrupted || item.rarity !== "Rare" || !targetedList.length) return null;
+    const cls = item.baseClass;
+    const taken = new Set(item.mods.filter((m) => m.match).flatMap((m) => m.match.gr));
+    const usedGen = { p: item.unrevealed.p, s: item.unrevealed.s };
+    for (const pm of item.mods) usedGen[pm.gen]++;
+    const wp = weightPage(item);
+    const map = new Map();
+    for (const e of targetedList) {
+      const m = mods[e.id];
+      if (!m || !e.cls.includes(cls) || (item.ilvl > 0 && item.ilvl < e.lv) || m.gr.some((x) => taken.has(x))) continue;
+      variants.forEach((v, vi) => {
+        const { disp, groups, finalOf } = v.ctx;
+        if (wOf(m, disp.g) < CFG.offBuildW) return;
+        const vE = new Map(groups.map((rg) => { const w = wOf(m, rg.g); return [rg, w < CFG.offBuildW ? CFG.offBuildV : w * CFG.targetQ]; }));
+        const cE = new Map(groups.map((rg) => [rg, item.baseClass === "Jewel" ? 0 : coreBonusOf(wOf(m, rg.g), vE.get(rg), wp[m.id])]));
+        const outs = [];
+        for (const x of disp.modsV) {
+          if (x.pm.fractured) continue;
+          const room = usedGen[m.g] - (x.pm.gen === m.g ? 1 : 0) < item.slots[m.g === "p" ? 0 : 1];
+          if (!room) continue;
+          const at = (rg) => rg.modsV.find((y) => y.pm === x.pm);
+          const hm = (rg) => Math.min(1, (rg.sumV - at(rg).v + vE.get(rg)) / rg.ideal);
+          const hc = (rg) => cE.get(rg) - (at(rg).core || 0);
+          outs.push({ sc: Math.min(10, finalOf(hm, hc)), pm: x.pm });
+        }
+        if (!outs.length) return;
+        const avg = outs.reduce((a, o) => a + o.sc, 0) / outs.length;
+        const bestO = outs.reduce((a, o) => (o.sc > a.sc ? o : a));
+        const base = v.ctx.score;
+        const entry = { build: v.label, gAvg: avg - base, gBest: bestO.sc - base, best: bestO.sc, removes: bestO.pm.lines.join(" / "), pImprove: outs.filter((o) => o.sc > base + 0.05).length / outs.length, n: outs.length };
+        const k = e.name + "|" + e.id;
+        const old = map.get(k);
+        if (!old) map.set(k, { name: e.name, kind: e.kind, text: clean(m.tx), gen: m.g, builds: [entry], ...entry });
+        else { old.builds.push(entry); if (entry.gAvg > old.gAvg) Object.assign(old, entry); }
+      });
+    }
+    const out = [...map.values()].filter((x) => x.gBest >= 0.3)
+      .sort((a, b) => b.gAvg - a.gAvg).slice(0, 3)
+      .map((x) => ({ name: x.name, kind: x.kind, text: x.text, gen: x.gen, avg: round1(curScore + x.gAvg), best: round1(curScore + x.gBest), removes: x.removes,
+        pImprove: +x.pImprove.toFixed(2), n: x.n, builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: round1(curScore + b.gAvg), best: round1(curScore + b.gBest) })) }));
+    return out.length ? out : null;
   }
 
   // opts.allowAll: also score non-rare items (used by tests); the app scores rares only for now.
@@ -423,6 +469,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}) {
       }
       return out;
     })();
+    const targeted = targetedFor(item, variants, pool, finalScore);
     return {
       item,
       score: round1(finalScore),
@@ -453,6 +500,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}) {
       unrevealedPts: +pts(CFG.vOpenRare * disp.unit).toFixed(2),
       shrinkAdj: +shrinkAdj.toFixed(2),
       suggestion,
+      targeted,
     };
   }
 

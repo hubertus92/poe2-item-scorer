@@ -63,3 +63,8 @@ Per **build archetype** `b` (currently 10 builds, ~320 chars) plus `global`, per
 - Rare armour (base has a `*_armour` tag other than `body_armour`, TYPE group n ≥ 30): mods are measured in the `TYPE:<attr>|<class>` group (all builds with that armour type); final = power blend(9·M_type + baseBonus_type) + build bonus `min(0.5, 2·max(0, bestBuildM − M_type))`. No small-build shrink.
 - Everything else: best build group as before, with small-build shrink (shown as a "Small-build correction" row).
 - Suggestions are scored through the same pipeline (all affected groups), both open slots are evaluated, fire/cold/lightning res are one row.
+
+## 9. Targeted crafts and jewels (v0.8)
+- Rare jewels (Ruby/Emerald/Sapphire) are scored like other classes (class "Jewel", 2 prefix + 2 suffix, no base bonus, no key-mod bonus, no power). Jewel mods are domain `misc` in the mod data.
+- `data/targeted.json` (tools/build_targeted.py, poe2db class tables cached in /mnt/project-files/data/poe2db_pages/craft): 69 Perfect Essence / Alloy rows {name, kind, id, cls[], lv}. Both remove a RANDOM modifier and add a guaranteed one.
+- For each craft that fits the item class, ilvl and does not clash with an existing mod group, every removable mod (not fractured; the new mod's slot type must have room after the removal) is tried through the full score pipeline: `avg` = mean over removals, `best` = lucky case. Shown if best gain >= 0.3, ranked by avg gain, top 3. The new mod is valued at tier quality `targetQ` 0.95.

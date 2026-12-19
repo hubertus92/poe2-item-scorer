@@ -10,6 +10,7 @@ mods_slim.json: affix mods the scorer needs (parse + replacement suggestions) an
 """
 import json, sys, os, itertools, collections
 
+JEWEL_BASES = {"Ruby", "Emerald", "Sapphire"}
 SKIP_CLASSES = {"AssassinCoin", "Claw", "Flail", "One Hand Axe", "Two Hand Axe"}
 MIN_BUILD_N = 10          # smaller build groups are ignored by the scorer
 PAIR_MIN, TRIPLE_MIN = 0.20, 0.12
@@ -47,6 +48,8 @@ def main(chars_p, mods_p, bases_p, out_dir):
     for v in bases_raw.values():
         if v.get("domain") == "item" and v.get("name") and v.get("release_state") != "unreleased":
             base_by_name.setdefault(v["name"], v)
+        elif v.get("item_class") == "Jewel" and v.get("name") in JEWEL_BASES:   # jewels live in domain "misc"
+            base_by_name.setdefault(v["name"], v)
 
     # Tier ladder per (base, mod type): relative tier 1.0 = best tier, 0.0 = worst.
     ladder_cache = {}
@@ -67,7 +70,7 @@ def main(chars_p, mods_p, bases_p, out_dir):
                                               "fam": collections.Counter(), "pairs": collections.Counter(),
                                               "triples": collections.Counter()})
     for ch in chars:
-        for it in ch["items"]:
+        for it in ch["items"] + ch.get("jewels", []):
             if it.get("rarity") != "Rare":
                 continue
             b = base_by_name.get(it.get("base"))
