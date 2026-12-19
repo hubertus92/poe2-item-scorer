@@ -488,7 +488,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         }
       }
     });
-    const label = (r) => ["Abyssal Bone", r.lord && LORD_OMEN[r.lord], r.force === "p" ? "Omen of Sinistral Necromancy" : r.force === "s" ? "Omen of Dextral Necromancy" : null].filter(Boolean);
+    const boneOf = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : c === "Quiver" || LORD_CLASSES.has(c) ? "Jawbone" : "Rib");
+    const label = (r) => [boneOf(cls), r.lord && LORD_OMEN[r.lord], r.force === "p" ? "Omen of Sinistral Necromancy" : r.force === "s" ? "Omen of Dextral Necromancy" : null].filter(Boolean);
     const out = [...rows.values()].filter((x) => x.gBest >= 0.3).sort((a, b) => b.gAvg - a.gAvg).slice(0, 3)
       .map((x) => ({ parts: label(x), avg: cap10(curScore + x.gAvg), best: cap10(curScore + x.gBest), text: x.text, gen: x.gen, removes: x.removes, lord: x.lord,
         builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(curScore + b.gAvg) })) }));

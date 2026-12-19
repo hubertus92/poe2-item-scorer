@@ -10,7 +10,7 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
   HU: Frissítés után "Újdonságok" ablak (a tálca menüből is elérhető).
 - Fix: an item copied right after starting the app (while data was still loading) could leave the panel empty; it is now shown as soon as the data is ready, and the panel background is dark from the start.
   HU: Javítás: ha az indítás után azonnal másoltál itemet (még töltött az adat), üres maradt a panel; most az adat betöltése után megjelenik, és a háttér végig sötét.
-- Desecrate suggestions (Abyssal Bone, with Omen of Sinistral / Dextral Necromancy and the Liege / Sovereign / Blackblooded lord omens): average and lucky outcome, the best of 3 offered mods counted. Open slot is filled, otherwise a random mod of that type is removed.
+- Desecrate suggestions (Rib for armour, Jawbone for weapons and quivers, Collarbone for rings, amulets and belts; with Omen of Sinistral / Dextral Necromancy and the Liege / Sovereign / Blackblooded lord omens): average and lucky outcome, the best of 3 offered mods counted. Open slot is filled, otherwise a random mod of that type is removed.
   HU: Desecrate ajánlás (Abyssal Bone, Sinistral / Dextral Necromancy és Liege / Sovereign / Blackblooded omenekkel): átlag és szerencsés eset, a 3 felkínált mod legjobbikával számolva.
 - Liquid Emotions on rare jewels: Liquid Disgust, Despair, Fear, Suffering, Isolation and Ferocity are suggested like essences (random mod removed, guaranteed mod added; the mod depends on the jewel type Ruby / Sapphire / Emerald).
   HU: Liquid Emotion ajánlás rare jewelekre (véletlen mod törlődik, garantált mod jön; a mod a jewel típusától függ: Ruby / Sapphire / Emerald).
