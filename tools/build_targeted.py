@@ -33,6 +33,11 @@ def main(pages, mods_p, slim_p, out_dir):
     for k, v in cand.items():
         n, sig = norm(v["text"])
         index.setdefault((n, v["generation_type"][0]), []).append((sig, k))
+    index_all = {}
+    for k, v in slim["mods"].items():
+        if v["d"] in ("misc", "item") and (k.startswith("Jewel") or v["d"] == "misc"):
+            n, sg = norm(v["tx"])
+            index_all.setdefault((n, v["g"]), []).append((sg, k))
     out, bad = [], []
     for f in sorted(glob.glob(pages + "/*.html")):
         base = os.path.basename(f)[:-5]
@@ -65,12 +70,30 @@ def main(pages, mods_p, slim_p, out_dir):
             if not hit:
                 bad.append((name, "mod " + text[:50])); continue
             out.append({"name": name, "kind": "alloy" if base.endswith("Alloy") else "essence", "id": hit[0], "cls": cls, "lv": int(m.group(3))})
+    # Liquid Emotions: rare basic jewels, one guaranteed crafted mod per jewel type (Ruby / Sapphire / Emerald)
+    lq = os.path.join(pages, "Liquid_Emotions.html")
+    if os.path.exists(lq):
+        t = txt(lq)
+        for e in re.split(r"(?=(?:Ancient |Concentrated )?Liquid \w+ Stack Size)", t[t.find("Liquid Disgust Stack Size"):]):
+            nm = re.match(r"((?:Ancient |Concentrated )?Liquid \w+) Stack Size", e)
+            if not nm or "Rare Basic Jewel" not in e:
+                continue
+            body = re.split(r"(?:Ancient |Concentrated )?Liquid \w+ Stack Size", e.split("Rare Basic Jewel with a new guaranteed Crafted modifier")[-1])[0]
+            for r in re.finditer(r"(Ruby|Sapphire|Emerald) (Prefix|Suffix): (.+?)(?= (?:Ruby|Sapphire|Emerald|Diamond|Ancient|Diluted) |$)", body):
+                n, sig = norm(r.group(3))
+                lst = index_all.get((n, r.group(2)[0].lower()), [])
+                hit = [k for sg, k in lst if sg == sig] or [k for sg, k in lst]
+                if not hit:
+                    bad.append((nm.group(1), r.group(1) + " " + r.group(3)[:40])); continue
+                out.append({"name": nm.group(1), "kind": "liquid", "id": hit[0], "cls": "Jewel", "base": r.group(1), "lv": 0})
     # one entry per (name, id): classes merged
     merged = {}
     for e in out:
-        k = (e["name"], e["id"])
+        k = (e["name"], e["id"], e.get("base"))
         if k not in merged:
             merged[k] = {"name": e["name"], "kind": e["kind"], "id": e["id"], "cls": [], "lv": e["lv"]}
+            if e.get("base"):
+                merged[k]["base"] = e["base"]
         merged[k]["cls"].append(e["cls"])
     res = sorted(merged.values(), key=lambda e: (e["kind"], e["name"], e["id"]))
     json.dump(res, open(out_dir + "/targeted.json", "w", encoding="utf-8"), separators=(",", ":"))

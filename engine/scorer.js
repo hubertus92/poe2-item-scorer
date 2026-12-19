@@ -364,7 +364,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const map = new Map();
     for (const e of targetedList) {
       const m = mods[e.id];
-      if (!m || !e.cls.includes(cls) || (item.ilvl > 0 && item.ilvl < e.lv) || m.gr.some((x) => taken.has(x))) continue;
+      if (!m || !e.cls.includes(cls) || (e.base && e.base !== item.base) || (item.ilvl > 0 && item.ilvl < e.lv) || m.gr.some((x) => taken.has(x))) continue;
       variants.forEach((v, vi) => {
         const { disp, groups, finalOf } = v.ctx;
         if (wOf(m, disp.g) < CFG.offBuildW) return;
