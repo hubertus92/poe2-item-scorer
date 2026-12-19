@@ -27,3 +27,13 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 
 .trow{margin:4px 0 7px}.tline{display:flex;justify-content:space-between;align-items:baseline}.tline .n{margin-left:auto}.tline .dim{margin-left:6px}
 .credit{font-size:10px;color:#666;padding:0 10px 5px;text-align:right}
+
+.move{border-top:1px solid #26262a;padding:4px 0}.move:first-of-type{border-top:0}
+.mtop{display:grid;grid-template-columns:62px 1fr auto;gap:6px;align-items:start;cursor:pointer}
+.mmid{min-width:0}.mdet{display:none;padding:3px 0 0 68px}.move.open .mdet{display:block}
+.chip{font-size:10px;text-align:center;border-radius:3px;padding:1px 3px;background:#2a2a30;color:#bbb;margin-top:2px}
+.c-chipExalt,.c-chipExalt2{background:#1d3a24;color:#8fe39b}.c-chipReplace{background:#3a2e14;color:#ffd24d}.c-chipDes{background:#2c1d3a;color:#c9a0ff}
+.c-chipCat{background:#14303a;color:#7fd0e8}.c-chipEss,.c-chipAlloy,.c-chipLiquid{background:#3a2314;color:#ffb27a}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;border-top:1px solid #26262a;flex-wrap:wrap}
+.tabs button{background:#1d1d22;color:#999;border:0;border-radius:3px 3px 0 0;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer}
+.tabs button.on{background:#2b2b33;color:#fff}

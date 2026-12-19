@@ -5,7 +5,7 @@ import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
   lowIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
-  unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
+  unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, targetQ: 0.95, catClasses: ["Ring", "Amulet"], catQ: 20, catK: 4, catMinGain: 0.05, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
 const JEWEL_SLOTS = [2, 2];
@@ -22,7 +22,7 @@ export function tierQ(t, n) {
 
 const rangesOf = (s) => (s.match(/\(-?[\d.]+--?[\d.]+\)/g) || []).sort().join("");
 
-export function createScorer(data, slim, powerRef = {}, modWeights = {}, targetedList = []) {
+export function createScorer(data, slim, powerRef = {}, modWeights = {}, targetedList = [], catalystData = null) {
   const mods = slim.mods, bases = slim.bases;
   const byName = new Map(), byText = new Map();
   for (const [id, m] of Object.entries(mods)) {
@@ -242,7 +242,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const wp = weightPage(item);
     const isEle = (m) => m.s.some((q) => aliasList(q[0]).includes("pseudo_elemental_resistance"));
     // Candidate mods (every reachable tier, best first) for one target slot / mod.
-    const collect = (target) => {
+    const collect = (target, all = false) => {
       const out = [];
       const eleOthers = item.mods.filter((m) => m !== target.pm && m.match && isEle(m.match)).length;
       const tcore = (rg) => (target.open ? 0 : rg.modsV.find((x) => x.pm === target.pm).core || 0);
@@ -252,7 +252,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         if (list[0].g !== target.gen || list[0].gr.some((x) => taken.has(x))) continue;
         const idx = list.findIndex((m) => m.lv <= item.ilvl);
         if (idx < 0) continue;
-        if (wOf(list[idx], r.g) < CFG.offBuildW) continue;
+        if (!all && wOf(list[idx], r.g) < CFG.offBuildW) continue;
         const ws = new Map(groups.map((rg) => [rg, wOf(list[idx], rg.g)]));
         const eleF = isEle(list[0]) && eleOthers >= 2 ? CFG.res3 : 1;
         const rem = target.open ? [] : [target.pm.match?.s];
@@ -261,14 +261,14 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
           return wg < CFG.offBuildW ? CFG.offBuildV : wg * tierQ(i + 1, list.length) * eleF;
         };
         const tiers = [];
-        for (let i = idx; i < list.length && tiers.length < 4; i++) {
+        for (let i = idx; i < list.length && (all || tiers.length < 4); i++) {
           const hm = (rg) => (ws.has(rg) ? Math.min(1, (rg.sumV - tvs.get(rg) + vAt(rg, i)) / rg.ideal) : rg.M);
           const hc = (rg) => coreBonusOf(ws.get(rg), vAt(rg, i), wp[list[i].id]) - tcore(rg);
           const hp = (rg) => rg.penWith(rem, [list[i].s]) - rg.missPen;
           const newScore = Math.min(10, finalOf(hm, hc, hp));
-          tiers.push({ tier: i + 1, text: clean(list[i].tx), gain: newScore - ctx.score, newScore });
+          tiers.push({ id: list[i].id, tier: i + 1, text: clean(list[i].tx), gain: newScore - ctx.score, newScore });
         }
-        if (tiers[0].gain < 0.05) continue;
+        if (!all && tiers[0].gain < 0.05) continue;
         const ele = list[0].s.length === 1 && ELE_RES.has(list[0].s[0][0]);
         out.push({ text: clean(list[idx].tx), tier: tiers[0].tier, w: wOf(list[idx], r.g), newScore: tiers[0].newScore, tiers, gen: target.gen, ele,
           _gr: list[0].gr, _v: new Map(groups.map((rg) => [rg, vAt(rg, idx)])), _s: list[idx].s,
@@ -303,6 +303,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     };
 
     const openTargets = ["p", "s"].filter((g) => item.open[g] > 0).map((gen) => ({ open: true, gen }));
+    if (ctx.rawCands) return openTargets.flatMap((t) => collect(t, true));
     if (!openTargets.length) {
       const t = weakestMod();
       if (!t) return null;
@@ -350,6 +351,41 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       if (both && fill.length && both.score <= fill[0].newScore) both = null;
     }
     return { weakest: "(open slot)", weakestPoints: pts(r.vOpen), replacements: fill, replace, both };
+  }
+
+  // Catalyst quality (rings / amulets) + Omen of Catalysing Exaltation: the next Exalted Orb consumes the quality and
+  // favours modifiers carrying the catalyst's tag. Expected score after the Exalt, compared with a plain Exalt.
+  // ASSUMPTION (not documented on poe2db): tagged mod weight x (1 + catK * quality / 100).
+  function catalystFor(item, variants, pool) {
+    if (!catalystData || item.corrupted || item.rarity !== "Rare" || !CFG.catClasses.includes(item.baseClass)) return null;
+    if (!item.open.p && !item.open.s) return null;
+    const wp = weightPage(item), mult = 1 + (CFG.catK * CFG.catQ) / 100, tagsOf = catalystData.modTags;
+    const rows = new Map();
+    variants.forEach((v) => {
+      const cands = suggest(item, { ...v.ctx, rawCands: true }, pool) || [];
+      const rolls = [];
+      for (const c of cands) for (const t of c.tiers) {
+        const w = wp[t.id];
+        if (w > 0) rolls.push({ w, s: t.newScore, tg: tagsOf[t.id] || [] });
+      }
+      if (!rolls.length) return;
+      const exp = (tag) => {
+        let sw = 0, sv = 0, st = 0;
+        for (const r of rolls) { const w = r.w * (tag && r.tg.includes(tag) ? mult : 1); sw += w; sv += w * r.s; if (tag && r.tg.includes(tag)) st += w; }
+        return { avg: sv / sw, p: st / sw };
+      };
+      const plain = exp(null), pTag = (tag) => rolls.reduce((a, r) => a + (r.tg.includes(tag) ? r.w : 0), 0) / rolls.reduce((a, r) => a + r.w, 0);
+      for (const cat of catalystData.catalysts) {
+        const e = exp(cat.tag), p0 = pTag(cat.tag);
+        if (p0 === 0) continue;
+        const entry = { build: v.label, avg: e.avg, plain: plain.avg, p: e.p, p0, gain: e.avg - plain.avg };
+        const old = rows.get(cat.name);
+        if (!old || entry.gain > old.gain) rows.set(cat.name, { name: cat.name, tag: cat.tag, ...entry });
+      }
+    });
+    const out = [...rows.values()].filter((r) => r.gain >= CFG.catMinGain).sort((a, b) => b.gain - a.gain).slice(0, 3)
+      .map((r) => ({ name: r.name, tag: r.tag, build: r.build, avg: cap10(r.avg), plain: cap10(r.plain), p: +r.p.toFixed(2), p0: +r.p0.toFixed(2) }));
+    return out.length ? { quality: CFG.catQ, rows: out } : null;
   }
 
   // Perfect Essences / Alloys: a random modifier is removed and a guaranteed one added. For each applicable craft the
@@ -621,6 +657,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     })();
     const targeted = targetedFor(item, variants, pool, finalScore);
     const desecrate = desecrateFor(item, variants, pool, finalScore);
+    const catalyst = catalystFor(item, variants, pool);
     return {
       item,
       score: round1(finalScore),
@@ -655,6 +692,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       suggestion,
       targeted,
       desecrate,
+      catalyst,
     };
   }
 

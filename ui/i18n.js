@@ -17,6 +17,11 @@ const T = {
     sTitle: "Settings", sHotkey: "Hotkey", sScore: "Score item under cursor", sHint: "click, then press the combo", sCopy: "Copy mode", sCopyAdv: "Ctrl+Alt+C (shows mod tiers)", sCopyPlain: "Ctrl+C",
     sReq: "Only when PoE2 is the active window", sRestore: "Restore my clipboard afterwards", sPanel: "Panel", sPos: "Position", sPosInv: "Left of the inventory", sPosR: "Right edge of the game", sPosL: "Left edge of the game",
     sOff: "Horizontal offset (px)", sWidth: "Width (px)", sOpacity: "Opacity (%)", sLang: "Language (app texts only)", sLangAuto: "Automatic", close: "Close", save: "Save", saved: "Saved.", pressKeys: "press keys…", needMod: "Use at least one modifier (Ctrl / Alt / Shift).",
+    sLayout: "Panel layout", sLayMerged: "Best moves list", sLayTabs: "Tabs",
+    movesTitle: "Best moves", tabMods: "Mods", tabFill: "Fill", tabReplace: "Replace", tabCrafts: "Crafts", tabCatalyst: "Catalyst", tabBuilds: "Builds",
+    chipExalt: "Exalt", chipExalt2: "Exalt ×2", chipReplace: "Replace", chipDes: "Desecrate", chipCat: "Catalyst", chipEss: "Essence", chipAlloy: "Alloy", chipLiquid: "Liquid",
+    catTitle: "Catalyst + Omen of Catalysing Exaltation (next Exalt):", catPlain: "plain Exalt: avg {a}", catChance: "{p}% chance of a {tag} mod (plain {p0}%)",
+    catNote: "Assumes {q}% catalyst quality; the omen's exact boost is not documented, so this is an estimate.", moreInfo: "tap a row for details",
   },
   hu: {
     loading: "Adatok betöltése…", ready: "Kész. Vidd az egeret egy itemre, és nyomd meg a hotkeyt.", loadFail: "Az adatok betöltése sikertelen: ",
@@ -35,6 +40,11 @@ const T = {
     sTitle: "Beállítások", sHotkey: "Hotkey", sScore: "Item pontozása az egér alatt", sHint: "kattints, majd nyomd meg a kombinációt", sCopy: "Másolás módja", sCopyAdv: "Ctrl+Alt+C (mutatja a tiereket)", sCopyPlain: "Ctrl+C",
     sReq: "Csak ha a PoE2 az aktív ablak", sRestore: "A vágólapom visszaállítása utána", sPanel: "Panel", sPos: "Pozíció", sPosInv: "Az inventory bal oldalán", sPosR: "A játék jobb szélén", sPosL: "A játék bal szélén",
     sOff: "Vízszintes eltolás (px)", sWidth: "Szélesség (px)", sOpacity: "Átlátszóság (%)", sLang: "Nyelv (csak a program szövegei)", sLangAuto: "Automatikus", close: "Bezár", save: "Mentés", saved: "Elmentve.", pressKeys: "nyomj gombot…", needMod: "Legalább egy módosító kell (Ctrl / Alt / Shift).",
+    sLayout: "Panel elrendezése", sLayMerged: "Legjobb lépések lista", sLayTabs: "Fülek",
+    movesTitle: "Legjobb lépések", tabMods: "Modok", tabFill: "Fill", tabReplace: "Csere", tabCrafts: "Craftok", tabCatalyst: "Catalyst", tabBuilds: "Buildek",
+    chipExalt: "Exalt", chipExalt2: "Exalt ×2", chipReplace: "Csere", chipDes: "Desecrate", chipCat: "Catalyst", chipEss: "Essence", chipAlloy: "Alloy", chipLiquid: "Liquid",
+    catTitle: "Catalyst + Omen of Catalysing Exaltation (következő Exalt):", catPlain: "sima Exalt: átlag {a}", catChance: "{p}% esély {tag} modra (simán {p0}%)",
+    catNote: "{q}% catalyst minőséggel számolva; az omen pontos hatása nem dokumentált, ezért becslés.", moreInfo: "kattints egy sorra a részletekért",
   },
 };
 let lang = "en";

@@ -6,6 +6,10 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Panel redesign: new "Best moves" list (all options in one list, best first, tap a row for details). Alternative tab layout available in Settings → Panel layout.
+  HU: Új panel: "Legjobb lépések" lista (minden opció egy listában, legjobb elöl, kattintásra részletek). Fülekes elrendezés is választható a Beállításokban.
+- Catalyst + Omen of Catalysing Exaltation suggestion for rings and amulets (estimate: the omen's exact boost is not documented).
+  HU: Catalyst + Omen of Catalysing Exaltation javaslat gyűrűkre és amuletekre (becslés: az omen pontos hatása nem dokumentált).
 - "What's new" window after an update (language follows the app setting; also in the tray menu).
   HU: Frissítés után "Újdonságok" ablak (a tálca menüből is elérhető).
 - Fix: the Settings "Close" button left a blank window behind.

@@ -5,6 +5,7 @@ const tauri = window.__TAURI__;
 const $body = document.getElementById("body");
 const $footL = document.getElementById("foot-l");
 let scorer = null;
+let layout = "merged";
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -17,8 +18,8 @@ const cleanText = (s) => s.replace(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)/g, "").repla
 
 async function load() {
   const j = async (f) => (await fetch(`data/${f}`)).json();
-  const [data, slim, power, weights, targeted] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json"), j("mod_weights.json"), j("targeted.json")]);
-  scorer = createScorer(data, slim, power, weights, targeted);
+  const [data, slim, power, weights, targeted, catalyst] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json"), j("mod_weights.json"), j("targeted.json"), j("catalyst.json")]);
+  scorer = createScorer(data, slim, power, weights, targeted, catalyst);
   $body.replaceChildren(el("div", "msg", t("ready")));
 }
 
@@ -91,8 +92,6 @@ export function render(r) {
   if (it.baseClass !== "Jewel") extra(t("baseRow", { b: it.base }), sign(r.baseBonus), "");
   if (r.buildBonus !== null) extra(t("buildBonus"), sign(r.buildBonus), "");
   else if (Math.abs(r.shrinkAdj) >= 0.05) extra(t("shrink"), sign(r.shrinkAdj));
-  $body.append(mods);
-
   const sg = r.suggestion;
   const candTable = (title, reps, showSlot) => {
     const sec = section(title);
@@ -112,22 +111,12 @@ export function render(r) {
     sec.append(tbl);
     return sec;
   };
-  if (sg) {
-    const isFill = sg.weakest.startsWith("(open");
-    if (sg.replacements.length) $body.append(candTable(t(isFill ? "fillTitle" : sg.anyTarget ? "replaceAnyTitle" : "replaceTitle"), sg.replacements, isFill));
-    if (sg.both) {
-      const bs = section();
-      const line = el("div"); line.append(el("span", "dim", t("fillBoth")), sg.both.picks.map((p) => cleanText(p.text)).join(" + "), " → ", el("b", "g", sg.both.score.toFixed(1)));
-      bs.append(line); $body.append(bs);
-    }
-    if (sg.replace) {
-      const rs = candTable(t("replaceTitle"), sg.replace.replacements, false);
-      rs.insertBefore(el("div", "dim", t("weakestLabel") + cleanText(sg.replace.weakest)), rs.children[1]);
-      $body.append(rs);
-    }
-  }
-
-  if (r.targeted) {
+  const buildsSec = () => {
+    const b = section(t("bestBuilds"));
+    for (const x of r.topBuilds) b.append(el("span", "tag", `${x.build} ${x.score.toFixed(1)}`));
+    return b;
+  };
+  const targetedSec = () => {
     const ts = section(t("targTitle"));
     for (const c of r.targeted) {
       const row = el("div", "trow");
@@ -139,10 +128,9 @@ export function render(r) {
       if (c.builds.length && r.topBuilds.length > 1) row.append(el("div", "dim bl", c.builds.length === r.topBuilds.length ? t("allTop") : c.builds.map((x) => x.build).join(", ")));
       ts.append(row);
     }
-    $body.append(ts);
-  }
-
-  if (r.desecrate) {
+    return ts;
+  };
+  const desSec = () => {
     const ds = section(t("desTitle"));
     for (const c of r.desecrate) {
       const row = el("div", "trow");
@@ -154,12 +142,89 @@ export function render(r) {
       if (c.builds.length && r.topBuilds.length > 1) row.append(el("div", "dim bl", c.builds.length === r.topBuilds.length ? t("allTop") : c.builds.map((x) => x.build).join(", ")));
       ds.append(row);
     }
-    $body.append(ds);
-  }
+    return ds;
+  };
+  const catLine = (c) => {
+    const pct = (x) => Math.round(x * 100);
+    return [`${c.name} + Omen of Catalysing Exaltation`, t("catChance", { p: pct(c.p), p0: pct(c.p0), tag: c.tag })];
+  };
+  const catSec = () => {
+    const cs = section(t("catTitle"));
+    cs.append(el("div", "dim", t("catPlain", { a: r.catalyst.rows[0].plain.toFixed(1) })));
+    for (const c of r.catalyst.rows) {
+      const row = el("div", "trow"), [l1, l2] = catLine(c);
+      const top = el("div", "tline"); top.append(el("b", "", l1));
+      const nums = el("span", "n dim"); nums.append(`${t("targAvg")} `, el("b", "g", c.avg.toFixed(1)));
+      top.append(nums);
+      row.append(top, el("div", "dim bl", l2));
+      if (r.topBuilds.length > 1) row.append(el("div", "dim bl", c.build));
+      cs.append(row);
+    }
+    cs.append(el("div", "dim bl", t("catNote", { q: r.catalyst.quality })));
+    return cs;
+  };
 
-  const b = section(t("bestBuilds"));
-  for (const x of r.topBuilds) b.append(el("span", "tag", `${x.build} ${x.score.toFixed(1)}`));
-  $body.append(b);
+  const isFill = !!sg && sg.weakest.startsWith("(open");
+  const fillSecs = () => {
+    const out = [];
+    if (!sg) return out;
+    if (sg.replacements.length) out.push(candTable(t(isFill ? "fillTitle" : sg.anyTarget ? "replaceAnyTitle" : "replaceTitle"), sg.replacements, isFill));
+    if (sg.both) {
+      const bs = section();
+      const line = el("div"); line.append(el("span", "dim", t("fillBoth")), sg.both.picks.map((p) => cleanText(p.text)).join(" + "), " → ", el("b", "g", sg.both.score.toFixed(1)));
+      bs.append(line); out.push(bs);
+    }
+    if (sg.replace) {
+      const rs = candTable(t("replaceTitle"), sg.replace.replacements, false);
+      rs.insertBefore(el("div", "dim", t("weakestLabel") + cleanText(sg.replace.weakest)), rs.children[1]);
+      out.push(rs);
+    }
+    return out;
+  };
+
+  // ---- "best moves": every option in one list, best first; tap a row for the details ----
+  const movesSec = () => {
+    const mv = [];
+    const tierLine = (c) => el("div", "dim bl", c.tiers.slice(0, 4).map((x) => `T${x.tier} ${x.newScore.toFixed(1)}`).join(" · "));
+    const buildLine = (bs) => (bs && bs.length && r.topBuilds.length > 1 ? el("div", "dim bl", bs.length === r.topBuilds.length ? t("allTop") : bs.map((x) => x.build).join(", ")) : null);
+    const slot = (g) => t(g === "p" ? "prefix" : "suffix");
+    if (sg) {
+      for (const c of sg.replacements.slice(0, 3))
+        mv.push({ chip: isFill ? "chipExalt" : "chipReplace", title: cleanText(c.text), sub: c.target ? "↻ " + t("replaces") + cleanText(c.target) : slot(c.gen), score: c.newScore, det: [tierLine(c), buildLine(c.builds)] });
+      if (sg.both) mv.push({ chip: "chipExalt2", title: sg.both.picks.map((p) => cleanText(p.text)).join(" + "), sub: "", score: sg.both.score, det: [] });
+      if (sg.replace) {
+        const c = sg.replace.replacements[0];
+        mv.push({ chip: "chipReplace", title: cleanText(c.text), sub: "↻ " + t("replaces") + cleanText(sg.replace.weakest), score: c.newScore, det: [tierLine(c), buildLine(c.builds)] });
+      }
+    }
+    for (const c of r.targeted || [])
+      mv.push({ chip: c.kind === "alloy" ? "chipAlloy" : c.kind === "liquid" ? "chipLiquid" : "chipEss", title: c.name + " → " + cleanText(c.text), sub: `${t("targBest")} ${c.best.toFixed(1)}`, score: c.avg, avg: true,
+        det: [el("div", "dim bl", t("targIf") + cleanText(c.removes) + " · " + t("targP", { p: Math.round(c.pImprove * 100) })), buildLine(c.builds)] });
+    for (const c of r.desecrate || [])
+      mv.push({ chip: "chipDes", title: c.parts.join(" + "), sub: `${t("targBest")} ${c.best.toFixed(1)}`, score: c.avg, avg: true,
+        det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), buildLine(c.builds)] });
+    for (const c of r.catalyst?.rows || []) {
+      const [l1, l2] = catLine(c);
+      mv.push({ chip: "chipCat", title: l1, sub: l2, score: c.avg, avg: true, det: [el("div", "dim bl", t("catPlain", { a: c.plain.toFixed(1) })), el("div", "dim bl", t("catNote", { q: r.catalyst.quality }))] });
+    }
+    if (!mv.length) return null;
+    mv.sort((x, y) => y.score - x.score);
+    const sec = section(t("movesTitle"));
+    const shown = mv.slice(0, 6), cat = mv.find((m) => m.chip === "chipCat");
+    if (cat && !shown.includes(cat)) shown.push(cat);
+    for (const m of shown) {
+      const row = el("div", "move");
+      const top = el("div", "mtop");
+      const mid = el("div", "mmid"); mid.append(el("div", "", m.title)); if (m.sub) mid.append(el("div", "dim bl", m.sub));
+      top.append(el("span", "chip c-" + m.chip, t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
+      top.lastChild.className = "n " + (m.score > r.score + 0.05 ? "g" : "dim");
+      const det = el("div", "mdet"); for (const d of m.det) if (d) det.append(d);
+      row.append(top, det);
+      if (m.det.some(Boolean)) top.addEventListener("click", () => { row.classList.toggle("open"); fitAndShow(); });
+      sec.append(row);
+    }
+    return sec;
+  };
 
   const warns = [];
   const nF = r.mods.filter((m) => m.fractured).length, nD = r.mods.filter((m) => m.desecrated).length, nC = r.mods.filter((m) => m.crafted).length;
@@ -168,10 +233,40 @@ export function render(r) {
   if (nD) warns.push(["w-good", t("desN", { n: nD })]);
   if (unrev) warns.push(["w-good", t("unrevN", { n: unrev })]);
   if (nC) warns.push(["w-good", t("craftN")]);
-  if (warns.length) {
+  const notesSec = () => {
+    if (!warns.length) return null;
     const w = section(t("notes"));
     for (const [c, t] of warns) w.append(el("span", "warn " + c, t));
-    $body.append(w);
+    return w;
+  };
+
+  const fillList = fillSecs();
+  if (layout === "tabs") {
+    const tabs = [
+      ["tabMods", () => [mods, notesSec()], 0],
+      [isFill ? "tabFill" : "tabReplace", () => fillList, fillList.length ? (sg.replacements.length + (sg.both ? 1 : 0) + (sg.replace ? 1 : 0)) : 0],
+      ["tabCrafts", () => [r.targeted && targetedSec(), r.desecrate && desSec()], (r.targeted?.length || 0) + (r.desecrate?.length || 0)],
+      ["tabCatalyst", () => [r.catalyst && catSec()], r.catalyst?.rows.length || 0],
+      ["tabBuilds", () => [buildsSec()], 0],
+    ].filter((x, i) => i === 0 || i === 4 || x[2] > 0);
+    const bar = el("div", "tabs"), pane = el("div");
+    const show = (i) => {
+      [...bar.children].forEach((b, j) => b.classList.toggle("on", i === j));
+      pane.replaceChildren(...tabs[i][1]().filter(Boolean));
+    };
+    tabs.forEach(([k, , n], i) => {
+      const b = el("button", "", t(k) + (n ? ` ${n}` : ""));
+      b.addEventListener("click", () => { show(i); fitAndShow(); });
+      bar.append(b);
+    });
+    $body.append(bar, pane);
+    show(0);
+  } else {
+    $body.append(mods);
+    const mvs = movesSec();
+    if (mvs) $body.append(mvs);
+    $body.append(buildsSec());
+    const n = notesSec(); if (n) $body.append(n);
   }
 
   const parts = [r.ref.build.startsWith("TYPE:") ? t("vs", { x: `${r.ref.build.slice(5).replace("_armour", "").replace("_", "/")} ${t("armour")} (${r.ref.n})` }) : t("vs", { x: r.ref.build === "ALL" ? t("allBuilds") : r.ref.build })];
@@ -197,6 +292,7 @@ function onItemText(text) {
 function applyOpacity(st) {
   document.body.style.opacity = String((st?.opacity ?? 100) / 100);
   setLang(st?.language);
+  layout = st?.layout === "tabs" ? "tabs" : "merged";
   const g = document.getElementById("gear"); if (g) g.textContent = t("settings");
   document.getElementById("esc").textContent = t("esc");
 }

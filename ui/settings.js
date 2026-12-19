@@ -35,6 +35,7 @@ function fill(s) {
   $("copy").value = s.advanced_copy ? "adv" : "plain";
   $("req").checked = s.require_game;
   $("restore").checked = s.restore_clipboard;
+  $("layout").value = s.layout === "tabs" ? "tabs" : "merged";
   $("anchor").value = s.anchor;
   $("xoff").value = s.x_offset;
   $("width").value = s.panel_width;
@@ -63,6 +64,7 @@ $("save").addEventListener("click", async () => {
     advanced_copy: $("copy").value === "adv",
     panel_width: +$("width").value || 340,
     anchor: $("anchor").value,
+    layout: $("layout").value,
     x_offset: parseInt($("xoff").value || "0", 10) || 0,
     opacity: +$("opacity").value,
     language: $("lang").value,

@@ -39,6 +39,7 @@ pub struct Settings {
     pub x_offset: i32,       // logical px
     pub opacity: u8,         // 40..=100
     pub language: String,    // "en" | "hu"
+    pub layout: String,      // "merged" | "tabs"
     pub seen_changelog: String, // id of the last "What's new" section the user has seen
 }
 
@@ -54,6 +55,7 @@ impl Default for Settings {
             x_offset: 0,
             opacity: 100,
             language: "en".into(),
+            layout: "merged".into(),
             seen_changelog: String::new(),
         }
     }
