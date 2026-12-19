@@ -87,6 +87,7 @@ export function render(r) {
   const unrev = (it.unrevealed?.p || 0) + (it.unrevealed?.s || 0);
   for (let i = 0; i < unrev; i++) extra(t("unrevealed"), sign(r.unrevealedPts));
   if (r.coreBonus > 0) extra(t("coreRow"), sign(r.coreBonus), "");
+  if (r.missPen > 0) extra(t("missRow", { m: r.missing.map(cleanText).join(", ") }), sign(-r.missPen), "");
   if (it.baseClass !== "Jewel") extra(t("baseRow", { b: it.base }), sign(r.baseBonus), "");
   if (r.buildBonus !== null) extra(t("buildBonus"), sign(r.buildBonus), "");
   else if (Math.abs(r.shrinkAdj) >= 0.05) extra(t("shrink"), sign(r.shrinkAdj));
@@ -99,6 +100,7 @@ export function render(r) {
     for (const c of reps) {
       const tr = el("tr"); const lab = el("td", "", cleanText(c.text));
       if (showSlot) lab.append(el("span", "dim", "  " + t(c.gen === "p" ? "prefix" : "suffix")));
+      if (c.target) lab.append(el("div", "dim bl", "↻ " + t("replaces") + cleanText(c.target)));
       if (c.builds && r.topBuilds.length > 1) { const bl = el("div", "dim bl", c.builds.length === r.topBuilds.length ? t("allTop") : c.builds.map((b) => b.build).join(", ")); lab.append(bl); }
       tr.append(lab);
       for (const t of c.tiers.slice(0, 3)) {
@@ -112,7 +114,7 @@ export function render(r) {
   };
   if (sg) {
     const isFill = sg.weakest.startsWith("(open");
-    if (sg.replacements.length) $body.append(candTable(t(isFill ? "fillTitle" : "replaceTitle"), sg.replacements, isFill));
+    if (sg.replacements.length) $body.append(candTable(t(isFill ? "fillTitle" : sg.anyTarget ? "replaceAnyTitle" : "replaceTitle"), sg.replacements, isFill));
     if (sg.both) {
       const bs = section();
       const line = el("div"); line.append(el("span", "dim", t("fillBoth")), sg.both.picks.map((p) => cleanText(p.text)).join(" + "), " → ", el("b", "g", sg.both.score.toFixed(1)));

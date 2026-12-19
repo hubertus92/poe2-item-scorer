@@ -5,7 +5,7 @@ import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
   lowIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
-  unseenBase: 0.1, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
+  unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
 const JEWEL_SLOTS = [2, 2];
@@ -170,6 +170,27 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       const w = pm.match ? wOf(pm.match, g) : 0;
       return { pm, w, v: modValue(pm, w, pool) };
     });
+    // a third (or more) elemental resistance is worth much less: top items rarely have three
+    const isEleMod = (m) => m.s.some((q) => aliasList(q[0]).includes("pseudo_elemental_resistance"));
+    modsV.filter((x) => x.pm.match && isEleMod(x.pm.match)).sort((a, b) => b.v - a.v).slice(2).forEach((x) => { x.v *= CFG.res3; });
+    // essential stats: on (nearly) every top item of the group, so missing one is a penalty
+    const essList = [];
+    if (!isMagic && item.baseClass !== "Jewel") {
+      for (const [k, v] of Object.entries(g.stat)) {
+        if (v / g.maxStat < CFG.essTh) continue;
+        if ([...pool.types.values()].some((l) => l[0].s.some((q) => aliasList(q[0]).includes(k)))) essList.push(k);
+      }
+    }
+    const haveCnt = new Map();
+    for (const pm of item.mods) if (pm.match) for (const q of pm.match.s) for (const t of aliasList(q[0])) haveCnt.set(t, (haveCnt.get(t) || 0) + 1);
+    // penalty after removing the stats of `rem` mods and adding those of `add` mods
+    const penWith = (rem, add) => {
+      const h = new Map(haveCnt);
+      for (const sl of rem) for (const q of sl || []) for (const t of aliasList(q[0])) h.set(t, (h.get(t) || 0) - 1);
+      for (const sl of add) for (const q of sl || []) for (const t of aliasList(q[0])) h.set(t, (h.get(t) || 0) + 1);
+      return Math.min(CFG.essCap, CFG.essPen * essList.filter((k) => !(h.get(k) > 0)).length);
+    };
+    const missPen = penWith([], []);
     let coreSum = 0;
     if (!isMagic && item.baseClass !== "Jewel") {
       const wp = weightPage(item);
@@ -202,10 +223,10 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     } else {
       bb = item.baseClass === "Jewel" ? 0 : g.base[item.base] ? -0.5 + 1.5 * B : -0.5;
       bb += (baseSig.get(item.baseClass)?.(item.base) || 0) * CFG.baseSigMax;
-      mw = 9; fixed = bb + C + coreBonus; modW = 0.9;
+      mw = 9; fixed = bb + C + coreBonus - missPen; modW = 0.9;
     }
     const score = Math.max(0, Math.min(10, mw * M + fixed));
-    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, unit, mw, fixed, modW, bb, coreSum, coreBonus };
+    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, unit, mw, fixed, modW, bb, coreSum, coreBonus, missPen, penWith, missList: essList.filter((k) => !(haveCnt.get(k) > 0)).map((k) => { for (const l of pool.types.values()) if (l[0].s.some((q) => aliasList(q[0]).includes(k))) return clean(l[0].tx); return k; }) };
   }
 
   const ELE_RES = new Set(["base_fire_damage_resistance_%", "base_cold_damage_resistance_%", "base_lightning_damage_resistance_%"]);
@@ -219,9 +240,12 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const tv = (t, rg) => (t.open ? rg.vOpen : rg.modsV.find((x) => x.pm === t.pm).v);
 
     const wp = weightPage(item);
+    const isEle = (m) => m.s.some((q) => aliasList(q[0]).includes("pseudo_elemental_resistance"));
     // Candidate mods (every reachable tier, best first) for one target slot / mod.
     const collect = (target) => {
       const out = [];
+      const eleOthers = item.mods.filter((m) => m !== target.pm && m.match && isEle(m.match)).length;
+      const tcore = (rg) => (target.open ? 0 : rg.modsV.find((x) => x.pm === target.pm).core || 0);
       const taken = new Set(item.mods.filter((m) => m.match && m !== target.pm).flatMap((m) => m.match.gr));
       const tvs = new Map(groups.map((rg) => [rg, tv(target, rg)]));
       for (const list of pool.types.values()) {
@@ -230,21 +254,24 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         if (idx < 0) continue;
         if (wOf(list[idx], r.g) < CFG.offBuildW) continue;
         const ws = new Map(groups.map((rg) => [rg, wOf(list[idx], rg.g)]));
+        const eleF = isEle(list[0]) && eleOthers >= 2 ? CFG.res3 : 1;
+        const rem = target.open ? [] : [target.pm.match?.s];
         const vAt = (rg, i) => {
           const wg = ws.get(rg);
-          return wg < CFG.offBuildW ? CFG.offBuildV : wg * tierQ(i + 1, list.length);
+          return wg < CFG.offBuildW ? CFG.offBuildV : wg * tierQ(i + 1, list.length) * eleF;
         };
         const tiers = [];
         for (let i = idx; i < list.length && tiers.length < 4; i++) {
           const hm = (rg) => (ws.has(rg) ? Math.min(1, (rg.sumV - tvs.get(rg) + vAt(rg, i)) / rg.ideal) : rg.M);
-          const hc = (rg) => coreBonusOf(ws.get(rg), vAt(rg, i), wp[list[i].id]);
-          const newScore = Math.min(10, finalOf(hm, hc));
+          const hc = (rg) => coreBonusOf(ws.get(rg), vAt(rg, i), wp[list[i].id]) - tcore(rg);
+          const hp = (rg) => rg.penWith(rem, [list[i].s]) - rg.missPen;
+          const newScore = Math.min(10, finalOf(hm, hc, hp));
           tiers.push({ tier: i + 1, text: clean(list[i].tx), gain: newScore - ctx.score, newScore });
         }
         if (tiers[0].gain < 0.05) continue;
         const ele = list[0].s.length === 1 && ELE_RES.has(list[0].s[0][0]);
         out.push({ text: clean(list[idx].tx), tier: tiers[0].tier, w: wOf(list[idx], r.g), newScore: tiers[0].newScore, tiers, gen: target.gen, ele,
-          _gr: list[0].gr, _v: new Map(groups.map((rg) => [rg, vAt(rg, idx)])),
+          _gr: list[0].gr, _v: new Map(groups.map((rg) => [rg, vAt(rg, idx)])), _s: list[idx].s,
           _c: new Map(groups.map((rg) => [rg, coreBonusOf(ws.get(rg), vAt(rg, idx), wp[list[idx].id])])) });
       }
       return out;
@@ -263,7 +290,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         }
       }
       m.sort((a, b) => b.newScore - a.newScore);
-      return m.slice(0, n).map(({ ele, _gr, _v, _c, ...c }) => c);
+      return m.slice(0, n).map(({ ele, _gr, _v, _c, _s, ...c }) => c);
     };
     const weakestMod = () => {
       if (ctx.forceWeakest) {
@@ -279,7 +306,17 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     if (!openTargets.length) {
       const t = weakestMod();
       if (!t) return null;
-      return { weakest: t.pm.lines.join(" / "), weakestPoints: pts(t.v), replacements: merge(collect(t)), replace: null, both: null };
+      // No open slot: every replaceable mod is tried (not only the weakest); the best candidate per mod, best rows first.
+      const rows = [];
+      for (const x of r.modsV) {
+        if (x.pm.fractured) continue;
+        const best = merge(collect({ v: x.v, pm: x.pm, gen: x.pm.gen }), 1)[0];
+        if (best) rows.push({ ...best, target: x.pm.lines.join(" / "), targetPoints: pts(x.v) });
+      }
+      rows.sort((a, b) => b.newScore - a.newScore);
+      const seen = new Set();
+      const uniq = rows.filter((c) => !seen.has(c.gen + c.text) && seen.add(c.gen + c.text));
+      return { weakest: t.pm.lines.join(" / "), weakestPoints: pts(t.v), replacements: uniq, anyTarget: true, replace: null, both: null };
     }
 
     // Open slots: fill first; a replacement is offered only if it beats the best fill.
@@ -306,7 +343,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
           for (const c2 of B) {
             if (c1 === c2 || c1._gr.some((x) => c2._gr.includes(x))) continue;
             const hm = (rg) => Math.min(1, (rg.sumV - 2 * rg.vOpen + c1._v.get(rg) + c2._v.get(rg)) / rg.ideal);
-            const sc = Math.min(10, finalOf(hm, (rg) => c1._c.get(rg) + c2._c.get(rg)));
+            const sc = Math.min(10, finalOf(hm, (rg) => c1._c.get(rg) + c2._c.get(rg), (rg) => rg.penWith([], [c1._s, c2._s]) - rg.missPen));
             if (!both || sc > both.score) both = { score: sc, picks: [c1, c2].map((c) => ({ text: c.ele ? "+% to any Elemental Resistance" : c.text, gen: c.gen, tier: c.tier })) };
           }
       // a pair is only worth showing if it beats the best single fill
@@ -341,7 +378,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
           const at = (rg) => rg.modsV.find((y) => y.pm === x.pm);
           const hm = (rg) => Math.min(1, (rg.sumV - at(rg).v + vE.get(rg)) / rg.ideal);
           const hc = (rg) => cE.get(rg) - (at(rg).core || 0);
-          outs.push({ sc: Math.min(10, finalOf(hm, hc)), pm: x.pm });
+          const hp = (rg) => rg.penWith([x.pm.match?.s], [m.s]) - rg.missPen;
+          outs.push({ sc: Math.min(10, finalOf(hm, hc, hp)), pm: x.pm });
         }
         if (!outs.length) return;
         const avg = outs.reduce((a, o) => a + o.sc, 0) / outs.length;
@@ -422,7 +460,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const pwEff = pct === null ? 0 : pw;
     const blend = (x) => (1 - pwEff) * x + pwEff * 10 * (pct ?? 0);
     const clamp = (x) => Math.max(0, Math.min(10, x));
-    const raw = (rg, M, dc = 0) => rg.mw * M + rg.fixed + (dc ? Math.min(3, rg.coreSum + dc) - rg.coreBonus : 0);
+    const raw = (rg, M, dc = 0, dp = 0) => rg.mw * M + rg.fixed - dp + (dc ? Math.min(3, rg.coreSum + dc) - rg.coreBonus : 0);
     let disp = best, scale = 1, finalScore = best.score, shrinkAdj = 0, buildBonus = null, finalOf, hGroups;
     // Rare armour: mods are measured against the base type (e.g. str armour gloves, all builds), no shrink,
     // plus a small bonus when the best build values the mods more than the type does.
@@ -431,16 +469,16 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     if (tg && tg.n >= CFG.typeMinN) {
       const rt = scoreInGroup(item, tg, pool);
       const bonusOf = (Mt, Mb) => Math.min(CFG.buildBonusMax, CFG.buildBonusK * Math.max(0, Mb - Mt));
-      finalOf = (hm, hc) => clamp(blend(raw(rt, hm(rt), hc?.(rt))) + bonusOf(hm(rt), builds.length ? Math.max(...builds.map(hm)) : hm(rt)));
+      finalOf = (hm, hc, hp) => clamp(blend(raw(rt, hm(rt), hc?.(rt), hp?.(rt))) + bonusOf(hm(rt), builds.length ? Math.max(...builds.map(hm)) : hm(rt)));
       hGroups = [rt, ...builds];
       disp = rt; scale = 1 - pwEff;
       buildBonus = bonusOf(rt.M, builds.length ? Math.max(...builds.map((r) => r.M)) : rt.M);
       finalScore = finalOf((rg) => rg.M);
     } else {
       const tBest = best === allR ? 1 : best.g.n / (best.g.n + CFG.shrinkK);
-      finalOf = (hm, hc) => {
-        const sa = blend(clamp(raw(allR, hm(allR), hc?.(allR))));
-        return best === allR ? sa : tBest * blend(clamp(raw(best, hm(best), hc?.(best)))) + (1 - tBest) * sa;
+      finalOf = (hm, hc, hp) => {
+        const sa = blend(clamp(raw(allR, hm(allR), hc?.(allR), hp?.(allR))));
+        return best === allR ? sa : tBest * blend(clamp(raw(best, hm(best), hc?.(best), hp?.(best)))) + (1 - tBest) * sa;
       };
       hGroups = best === allR ? [allR] : [best, allR];
       shrinkAdj = best.score - blend(best.raw);
@@ -450,7 +488,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const mkVariant = (b) => {
       if (b === best) return { label: b.g.build, ctx: { disp, groups: hGroups, finalOf, score: finalScore, pts } };
       const tB = b.g.n / (b.g.n + CFG.shrinkK);
-      const fo = (hm, hc) => tB * blend(clamp(raw(b, hm(b), hc?.(b)))) + (1 - tB) * blend(clamp(raw(allR, hm(allR), hc?.(allR))));
+      const fo = (hm, hc, hp) => tB * blend(clamp(raw(b, hm(b), hc?.(b), hp?.(b)))) + (1 - tB) * blend(clamp(raw(allR, hm(allR), hc?.(allR), hp?.(allR))));
       return { label: b.g.build, ctx: { disp: b, groups: [b, allR], finalOf: fo, score: b.score, pts: (v) => (10 * b.modW * v) / b.ideal } };
     };
     const variants = buildBonus !== null || best === allR ? [mkVariant(best)] : builds.slice(0, 3).map(mkVariant);
@@ -465,17 +503,19 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         const map = new Map();
         outs.forEach((o, vi) => {
           for (const c of get(o) || []) {
-            const k = c.gen + c.text, e = map.get(k), entry = { build: variants[vi].label, newScore: c.newScore };
+            const k = c.gen + c.text + (c.target || ""), e = map.get(k), entry = { build: variants[vi].label, newScore: c.newScore };
             if (!e) map.set(k, { ...c, builds: [entry] });
             else { e.builds.push(entry); if (c.newScore > e.newScore) Object.assign(e, { tiers: c.tiers, tier: c.tier, newScore: c.newScore, w: c.w }); }
           }
         });
-        return [...map.values()].map((e) => ({ ...e, builds: e.builds.sort((a, b) => b.newScore - a.newScore) })).sort((a, b) => b.newScore - a.newScore).slice(0, 3);
+        return [...map.values()].map((e) => ({ ...e, builds: e.builds.sort((a, b) => b.newScore - a.newScore) })).sort((a, b) => b.newScore - a.newScore);
       };
-      const out = { weakest: outs[0].weakest, weakestPoints: outs[0].weakestPoints, replacements: comb((o) => o.replacements), replace: null, both: null };
+      const dedupe = (l) => { const seen = new Set(); return l.filter((c) => !seen.has(c.gen + c.text) && seen.add(c.gen + c.text)); };
+      const out = { weakest: outs[0].weakest, weakestPoints: outs[0].weakestPoints, anyTarget: !!outs[0].anyTarget, replace: null, both: null };
+      out.replacements = outs[0].anyTarget ? dedupe(comb((o) => o.replacements)).slice(0, 4) : comb((o) => o.replacements).slice(0, 3);
       const isFill = out.weakest.startsWith("(open");
       if (isFill) {
-        const rep = comb((o) => o.replace?.replacements);
+        const rep = comb((o) => o.replace?.replacements).slice(0, 3);
         if (rep.length && (!out.replacements.length || rep[0].newScore > out.replacements[0].newScore + 0.05))
           out.replace = { weakest: outs[0].replace.weakest, weakestPoints: outs[0].replace.weakestPoints, replacements: rep };
         outs.forEach((o, vi) => { if (o.both && (!out.both || o.both.score > out.both.score)) out.both = { ...o.both, build: variants[vi].label }; });
@@ -491,6 +531,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       topBuilds: builds.slice(0, 3).map((r) => ({ build: r.g.build, score: round1(r.score), n: r.g.n })),
       baseBonus: +disp.bb.toFixed(2),
       coreBonus: +disp.coreBonus.toFixed(2),
+      missPen: +disp.missPen.toFixed(2),
+      missing: disp.missList,
       buildBonus: buildBonus === null ? null : +buildBonus.toFixed(2),
       ref: { build: disp.g.build, n: disp.g.n },
       lowIlvl: item.ilvl > 0 && item.ilvl < CFG.lowIlvl ? item.ilvl : null,
