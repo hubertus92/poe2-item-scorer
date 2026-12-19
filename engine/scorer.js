@@ -577,7 +577,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     }
     const out = merged
       .filter((x, _, all) => all.filter((y) => !y.removes === !x.removes).indexOf(x) < 3) // 3 fills + 3 replacements
-      .map((x) => ({ fill: !x.removes, parts: label(x), build: x.build, avg: cap10(x.base + x.gAvg), best: cap10(x.base + x.gBest), text: x.text, gen: x.gen, removes: x.removes, lord: x.lord, lords: x.lords || (x.lord ? [x.lord] : []),
+      .map((x) => ({ fill: !x.removes, parts: label(x), build: x.build, avg: cap10(x.base + x.gAvg), best: cap10(x.base + x.gBest), text: x.lord ? x.text.replace(/(Fire|Cold|Lightning) and Chaos Resistances/, "any Elemental and Chaos Resistance") : x.text, gen: x.gen, removes: x.removes, lord: x.lord, lords: x.lords || (x.lord ? [x.lord] : []),
         omenGain: x.force && rows.get((x.lord || "") + "|") ? +(x.gAvg - rows.get((x.lord || "") + "|").gAvg).toFixed(2) : null,
         builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(b.base + b.gAvg) })) }));
     return out.length ? out : null;

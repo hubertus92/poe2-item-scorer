@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Lord desecrate hybrid resistance is shown as "any Elemental and Chaos Resistance".
+  HU: A Lord desecrate hybrid res "any Elemental and Chaos Resistance" néven jelenik meg.
 - Desecrate: a plain bone no longer offers lord-only mods (e.g. hybrid resistances); the three lord omens are merged into one "Lord desecrate" row when their best outcome is a resistance of similar value. Replace rows show prefix/suffix.
   HU: Desecrate: a sima bone többé nem kínál úr-specifikus modot (pl. hybrid rezit); a három úr-omen egy "Lord desecrate" sorba olvad, ha a legjobb kimenetük hasonló értékű res. A Replace sorok mutatják a prefix/suffix típust.
 - Best moves are grouped by the real action: "Fill" (Exalt, bone into an open slot, Catalyst) and "Replace" (desecrate with an omen on the full side, Essence/Alloy/Liquid, Random replace). Up to 3 fill and 3 replace Desecrate rows. Random replace tooltip: only Chaos Orb while a slot is open.
