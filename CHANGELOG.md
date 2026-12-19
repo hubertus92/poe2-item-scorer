@@ -1,0 +1,27 @@
+# Changelog
+
+Only published versions get a number section. Everything since the last published beta is collected under **Unreleased**.
+Format: English line, then Hungarian line (`HU:`).
+
+## Unreleased
+
+- Replace suggestions now try every mod, not only the weakest one (e.g. "T7 %Evasion → Movement Speed").
+  HU: A csere-javaslat minden modra kiszámolódik, nem csak a leggyengébbre, és kiírja, melyiket cseréli.
+- Missing common mod: if a mod is on 90%+ of top items of that item type (e.g. Movement Speed on boots) and yours lacks it, the score drops by 0.8 (max 1.6). Shown as its own row.
+  HU: Hiányzó általános mod büntetés (pl. Movement Speed csizmán), külön sorban látszik.
+- A third (or fourth) elemental resistance is worth only 40% of a normal mod.
+  HU: A 3. elemental res csak 40%-ot ér.
+- Gold Ring, Gold Amulet and Solar Amulet get +1 base bonus (belts and armour unchanged).
+  HU: Gold Ring, Gold Amulet, Solar Amulet +1 base bónuszt kap.
+- Every build has its own version number (shown in the footer, the installer name and the tray tooltip).
+  HU: Minden build saját verziószámot kap (lábléc, telepítő, tálca ikon).
+- Security hardening and a data-source footer line (PR #2).
+  HU: Biztonsági javítások és adatforrás sor a láblécben.
+- Targeted crafts: Perfect Essence and Alloy suggestions (average and lucky outcome, random mod is removed).
+  HU: Célzott craft ajánlás (Perfect Essence, Alloy): átlag és szerencsés eset.
+- Rare jewels (Ruby, Emerald, Sapphire) are scored.
+  HU: Rare jewelek pontozva vannak.
+- New data set (1204 characters, 42 builds).
+  HU: Új adatbázis (1204 karakter, 42 build).
+- Linux build (X11 auto copy; on Wayland copy by hand, then hotkey or tray "Score clipboard").
+  HU: Linux build (X11 alatt automatikus másolás, Waylanden kézi másolás).
