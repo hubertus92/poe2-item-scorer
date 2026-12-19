@@ -142,6 +142,21 @@ export function render(r) {
     $body.append(ts);
   }
 
+  if (r.desecrate) {
+    const ds = section(t("desTitle"));
+    for (const c of r.desecrate) {
+      const row = el("div", "trow");
+      const top = el("div", "tline"); top.append(el("b", "", c.parts.join(" + ")));
+      const nums = el("span", "n dim"); nums.append(`${t("targAvg")} `, el("b", "", c.avg.toFixed(1)), ` · ${t("targBest")} `, el("b", "g", c.best.toFixed(1)));
+      top.append(nums);
+      row.append(top, el("div", "dim", t("desBest") + cleanText(c.text) + "  " + t(c.gen === "p" ? "prefix" : "suffix")));
+      row.append(el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")));
+      if (c.builds.length && r.topBuilds.length > 1) row.append(el("div", "dim bl", c.builds.length === r.topBuilds.length ? t("allTop") : c.builds.map((x) => x.build).join(", ")));
+      ds.append(row);
+    }
+    $body.append(ds);
+  }
+
   const b = section(t("bestBuilds"));
   for (const x of r.topBuilds) b.append(el("span", "tag", `${x.build} ${x.score.toFixed(1)}`));
   $body.append(b);

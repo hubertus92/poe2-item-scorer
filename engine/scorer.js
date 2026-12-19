@@ -399,6 +399,102 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     return out.length ? out : null;
   }
 
+  // Desecration (Abyssal Bone): a desecrated mod goes to an open slot, otherwise a random mod of that type is removed
+  // first. Omens: Sinistral / Dextral Necromancy force prefix / suffix; Liege / Sovereign / Blackblooded guarantee one
+  // Amanamu / Ulaman / Kurgal mod among the offered options (weapons and jewellery only). The reveal offers OPTIONS = 3 mods; the best is taken.
+  const LORD_OMEN = { Amanamu: "Omen of the Liege", Ulaman: "Omen of the Sovereign", Kurgal: "Omen of the Blackblooded" };
+  const LORD_CLASSES = new Set(["Ring", "Amulet", "Belt", "Bow", "Crossbow", "Dagger", "Staff", "Wand", "Sceptre", "Spear", "Talisman", "One Hand Mace", "One Hand Sword", "Two Hand Mace", "Two Hand Sword"]);
+  const desList = Object.entries(mods).filter(([, m]) => m.d === "desecrated" && m.tx && (m.g === "p" || m.g === "s"))
+    .map(([id, m]) => ({ id, m, lord: (id.match(/Amanamu|Kurgal|Ulaman/) || [])[0] || null }));
+  const OPTIONS = 3;
+  // expected best of k random picks (without replacement) from values (any order)
+  const eMaxK = (vals, k) => {
+    const v = vals.slice().sort((a, b) => b - a), n = v.length;
+    k = Math.min(k, n);
+    if (!k) return -Infinity;
+    let tot = 0, c = 1; // P(max is i-th best) = C(n-i, k-1) / C(n, k)
+    const comb = (a, b) => { let r = 1; for (let i = 0; i < b; i++) r = (r * (a - i)) / (i + 1); return r; };
+    for (let i = 1; i <= n - k + 1; i++) tot += v[i - 1] * comb(n - i, k - 1) / comb(n, k);
+    return tot + 0 * c;
+  };
+  function desecrateFor(item, variants, pool, curScore) {
+    const cls = item.baseClass;
+    if (item.corrupted || item.rarity !== "Rare" || cls === "Jewel" || item.unrevealed.p + item.unrevealed.s > 0 || item.mods.some((m) => m.desecrated)) return null;
+    const lordOk = LORD_CLASSES.has(cls);
+    const wp = weightPage(item);
+    const cands = desList.filter(({ m }) => spawnable(m, pool.tags) && item.ilvl >= m.lv);
+    if (!cands.length) return null;
+    const usedGen = { p: item.unrevealed.p, s: item.unrevealed.s };
+    for (const pm of item.mods) usedGen[pm.gen]++;
+    const rows = new Map();
+    variants.forEach((v) => {
+      const { disp, groups, finalOf } = v.ctx;
+      const base = v.ctx.score;
+      // score of adding candidate c in place of removed mod x (x = null: open slot)
+      const scoreOf = (c, x) => {
+        const m = c.m;
+        const vE = new Map(groups.map((rg) => { const w = wOf(m, rg.g); return [rg, w < CFG.offBuildW ? CFG.offBuildV : w * CFG.targetQ]; }));
+        const at = (rg) => (x ? rg.modsV.find((y) => y.pm === x.pm) : null);
+        const hm = (rg) => Math.min(1, (rg.sumV - (x ? at(rg).v : rg.vOpen) + vE.get(rg)) / rg.ideal);
+        const hc = (rg) => coreBonusOf(wOf(m, rg.g), vE.get(rg), wp[c.id]) - (x ? at(rg).core || 0 : 0);
+        const hp = (rg) => rg.penWith(x ? [x.pm.match?.s] : [], [m.s]) - rg.missPen;
+        return Math.min(10, finalOf(hm, hc, hp));
+      };
+      const removable = (g) => disp.modsV.filter((x) => !x.pm.fractured && x.pm.gen === g);
+      for (const lord of [null, ...(lordOk ? ["Amanamu", "Ulaman", "Kurgal"] : [])]) {
+        for (const force of [null, "p", "s"]) {
+          const gens = (force ? [force] : ["p", "s"]).filter((g) => cands.some((c) => c.m.g === g && (!lord || c.lord === lord)));
+          if (!gens.length) continue;
+          // forcing a type is pointless when only that type is possible anyway
+          if (force && ["p", "s"].filter((g) => cands.some((c) => c.m.g === g && (!lord || c.lord === lord))).length === 1) continue;
+          let sumAvg = 0, best = -Infinity, bestC = null, removes = "";
+          for (const g of gens) {
+            const rem = item.open[g] > 0 ? [null] : removable(g);
+            if (!rem.length) continue;
+            let gAvg = 0;
+            for (const x of rem) {
+              const taken = new Set(item.mods.filter((m) => m.match && m !== x?.pm).flatMap((m) => m.match.gr));
+              const opts = cands.filter((c) => c.m.g === g && !c.m.gr.some((q) => taken.has(q)));
+              if (!opts.length) continue;
+              const val = new Map(opts.map((c) => [c, scoreOf(c, x)]));
+              let e;
+              if (!lord) e = eMaxK(opts.map((c) => val.get(c)), OPTIONS);
+              else {
+                const L = opts.filter((c) => c.lord === lord);
+                if (!L.length) continue;
+                e = 0;
+                for (const c of L) {
+                  const rest = opts.filter((o) => o !== c).map((o) => val.get(o)).sort((a, b) => b - a);
+                  const n = rest.length, k = Math.min(OPTIONS - 1, n), x0 = val.get(c);
+                  let t = 0;
+                  if (!k) t = x0;
+                  else if (k === 1) t = rest.reduce((a, w) => a + Math.max(w, x0), 0) / n;
+                  else for (let j = 1; j <= n - 1; j++) t += Math.max(rest[j - 1], x0) * (n - j) / ((n * (n - 1)) / 2);
+                  e += t;
+                }
+                e /= L.length;
+              }
+              gAvg += e / rem.length;
+              for (const c of opts) if ((!lord || c.lord === lord) && val.get(c) > best) { best = val.get(c); bestC = c; removes = x ? x.pm.lines.join(" / ") : ""; }
+            }
+            sumAvg += gAvg / gens.length;
+          }
+          if (best === -Infinity) continue;
+          const key = (lord || "") + "|" + (force || "");
+          const entry = { build: v.label, gAvg: sumAvg - base, gBest: best - base, text: clean(bestC.m.tx), gen: bestC.m.g, removes, force, lord };
+          const old = rows.get(key);
+          if (!old) rows.set(key, { ...entry, builds: [entry] });
+          else { old.builds.push(entry); if (entry.gAvg > old.gAvg) Object.assign(old, { ...entry, builds: old.builds }); }
+        }
+      }
+    });
+    const label = (r) => ["Abyssal Bone", r.lord && LORD_OMEN[r.lord], r.force === "p" ? "Omen of Sinistral Necromancy" : r.force === "s" ? "Omen of Dextral Necromancy" : null].filter(Boolean);
+    const out = [...rows.values()].filter((x) => x.gBest >= 0.3).sort((a, b) => b.gAvg - a.gAvg).slice(0, 3)
+      .map((x) => ({ parts: label(x), avg: round1(curScore + x.gAvg), best: round1(curScore + x.gBest), text: x.text, gen: x.gen, removes: x.removes, lord: x.lord,
+        builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: round1(curScore + b.gAvg) })) }));
+    return out.length ? out : null;
+  }
+
   // opts.allowAll: also score non-rare items (used by tests); the app scores rares only for now.
   function score(text, opts = {}) {
     const item = parseItem(text, bases);
@@ -523,6 +619,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       return out;
     })();
     const targeted = targetedFor(item, variants, pool, finalScore);
+    const desecrate = desecrateFor(item, variants, pool, finalScore);
     return {
       item,
       score: round1(finalScore),
@@ -556,6 +653,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       shrinkAdj: +shrinkAdj.toFixed(2),
       suggestion,
       targeted,
+      desecrate,
     };
   }
 
