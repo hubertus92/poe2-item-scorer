@@ -137,7 +137,7 @@ export function render(r) {
     const ds = section(t("desTitle"));
     for (const c of r.desecrate) {
       const row = el("div", "trow");
-      const top = el("div", "tline"); top.append(el("b", "", c.parts.join(" + ")));
+      const top = el("div", "tline"); const bt = el("b", "", c.parts.slice(1).join(" + ") || "Desecrate"); bt.title = t("boneTip", { bone: c.parts[0] }); top.append(bt);
       const nums = el("span", "n dim"); nums.append(`${t("targAvg")} `, el("b", "", c.avg.toFixed(1)), ` · ${t("targBest")} `, el("b", "g", c.best.toFixed(1)));
       top.append(nums);
       row.append(top, el("div", "dim", t("desBest") + cleanText(c.text) + "  " + t(c.gen === "p" ? "prefix" : "suffix")));
@@ -205,7 +205,7 @@ export function render(r) {
       mv.push({ chip: c.kind === "alloy" ? "chipAlloy" : c.kind === "liquid" ? "chipLiquid" : "chipEss", title: c.name + " → " + cleanText(c.text), sub: `${t("targBest")} ${c.best.toFixed(1)}`, score: c.avg, avg: true,
         det: [el("div", "dim bl", t("targIf") + cleanText(c.removes) + " · " + t("targP", { p: Math.round(c.pImprove * 100) })), buildLine(c.builds)] });
     for (const c of r.desecrate || [])
-      mv.push({ chip: "chipDes", lord: c.lord, title: c.parts.join(" + "), sub: `${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
+      mv.push({ chip: "chipDes", lord: c.lord, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
         det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), buildLine(c.builds)] });
     for (const c of r.catalyst?.rows || []) {
       const [l1, l2] = catLine(c);
@@ -222,6 +222,7 @@ export function render(r) {
       const top = el("div", "mtop");
       const mid = el("div", "mmid"); mid.append(el("div", "", m.title)); if (m.sub) mid.append(el("div", "dim bl", m.sub));
       top.append(el("span", "chip c-" + m.chip, m.lord ? t("chipDesLord", { l: m.lord }) : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
+      if (m.bone) top.children[0].title = t("boneTip", { bone: m.bone });
       if (m.chip === "chipRandom") top.children[0].title = t("randomTip", { bone: boneName(it.baseClass) });
       top.lastChild.className = "n " + (m.score > r.score + 0.05 ? "g" : "dim");
       const det = el("div", "mdet"); for (const d of m.det) if (d) det.append(d);

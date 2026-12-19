@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Random replace and Desecrate rows: hover the chip to see the currency/bone needed; Desecrate titles now list only the omens.
+  HU: Random csere és Desecrate sorok: a chipre víve látszik a szükséges currency/bone; a Desecrate címben csak az omenek szerepelnek.
 - Best moves list is grouped by category (Exalt yellow, Desecrate green with the lord's name, Essence/Alloy/Liquid blue, Catalyst, Random replace grey).
   HU: A "Legjobb lépések" kategóriák szerint rendezett (Exalt sárga, Desecrate zöld az úr nevével, Essence/Alloy/Liquid kék, Catalyst, Random csere szürke).
 - Fix: Desecrate with a plain bone (Rib/Jawbone/Collarbone) can reveal any mod that normally rolls on the item (prefix and suffix), so Sinistral/Dextral Necromancy omens are suggested again, with the average gain versus no omen.
