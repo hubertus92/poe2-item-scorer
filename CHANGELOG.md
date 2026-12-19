@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Fix: Desecrate with a plain bone (Rib/Jawbone/Collarbone) can reveal any mod that normally rolls on the item (prefix and suffix), so Sinistral/Dextral Necromancy omens are suggested again, with the average gain versus no omen.
+  HU: Javítás: a sima bone-os Desecrate bármilyen, normálisan rollolható modot adhat (prefix és suffix is), ezért a Sinistral/Dextral omen újra megjelenik, az omen nélkülihez mért átlagnyereséggel.
 - Panel redesign: new "Best moves" list (all options in one list, best first, tap a row for details). Alternative tab layout available in Settings → Panel layout.
   HU: Új panel: "Legjobb lépések" lista (minden opció egy listában, legjobb elöl, kattintásra részletek). Fülekes elrendezés is választható a Beállításokban.
 - Catalyst + Omen of Catalysing Exaltation suggestion for rings and amulets (estimate: the omen's exact boost is not documented).

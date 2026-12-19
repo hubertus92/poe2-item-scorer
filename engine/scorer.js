@@ -458,7 +458,14 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     if (item.corrupted || item.rarity !== "Rare" || cls === "Jewel" || item.unrevealed.p + item.unrevealed.s > 0 || item.mods.some((m) => m.desecrated)) return null;
     const lordOk = LORD_CLASSES.has(cls);
     const wp = weightPage(item);
-    const cands = desList.filter(({ m }) => spawnable(m, pool.tags) && item.ilvl >= m.lv);
+    // Plain bones can reveal ANY mod that could normally roll on the item (both types, best reachable tier) as well as the
+    // desecrated-only mods; only the Amanamu / Kurgal / Ulaman mods are suffix-only.
+    const normal = [];
+    for (const list of pool.types.values()) {
+      const m = list.find((x) => x.lv <= item.ilvl);
+      if (m && (m.g === "p" || m.g === "s")) normal.push({ id: m.id, m, lord: null });
+    }
+    const cands = [...desList.filter(({ m }) => spawnable(m, pool.tags) && item.ilvl >= m.lv), ...normal];
     if (!cands.length) return null;
     const usedGen = { p: item.unrevealed.p, s: item.unrevealed.s };
     for (const pm of item.mods) usedGen[pm.gen]++;
@@ -528,6 +535,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const label = (r) => [boneOf(cls), r.lord && LORD_OMEN[r.lord], r.force === "p" ? "Omen of Sinistral Necromancy" : r.force === "s" ? "Omen of Dextral Necromancy" : null].filter(Boolean);
     const out = [...rows.values()].filter((x) => x.gBest >= 0.3).sort((a, b) => b.gAvg - a.gAvg).slice(0, 3)
       .map((x) => ({ parts: label(x), avg: cap10(curScore + x.gAvg), best: cap10(curScore + x.gBest), text: x.text, gen: x.gen, removes: x.removes, lord: x.lord,
+        omenGain: x.force && rows.get((x.lord || "") + "|") ? +(x.gAvg - rows.get((x.lord || "") + "|").gAvg).toFixed(2) : null,
         builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(curScore + b.gAvg) })) }));
     return out.length ? out : null;
   }

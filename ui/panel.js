@@ -138,6 +138,7 @@ export function render(r) {
       const nums = el("span", "n dim"); nums.append(`${t("targAvg")} `, el("b", "", c.avg.toFixed(1)), ` · ${t("targBest")} `, el("b", "g", c.best.toFixed(1)));
       top.append(nums);
       row.append(top, el("div", "dim", t("desBest") + cleanText(c.text) + "  " + t(c.gen === "p" ? "prefix" : "suffix")));
+      if (c.omenGain != null) row.append(el("div", "dim bl", t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })));
       row.append(el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")));
       if (c.builds.length && r.topBuilds.length > 1) row.append(el("div", "dim bl", c.builds.length === r.topBuilds.length ? t("allTop") : c.builds.map((x) => x.build).join(", ")));
       ds.append(row);
@@ -201,7 +202,7 @@ export function render(r) {
       mv.push({ chip: c.kind === "alloy" ? "chipAlloy" : c.kind === "liquid" ? "chipLiquid" : "chipEss", title: c.name + " → " + cleanText(c.text), sub: `${t("targBest")} ${c.best.toFixed(1)}`, score: c.avg, avg: true,
         det: [el("div", "dim bl", t("targIf") + cleanText(c.removes) + " · " + t("targP", { p: Math.round(c.pImprove * 100) })), buildLine(c.builds)] });
     for (const c of r.desecrate || [])
-      mv.push({ chip: "chipDes", title: c.parts.join(" + "), sub: `${t("targBest")} ${c.best.toFixed(1)}`, score: c.avg, avg: true,
+      mv.push({ chip: "chipDes", title: c.parts.join(" + "), sub: `${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
         det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), buildLine(c.builds)] });
     for (const c of r.catalyst?.rows || []) {
       const [l1, l2] = catLine(c);
