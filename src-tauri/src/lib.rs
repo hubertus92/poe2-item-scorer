@@ -199,7 +199,7 @@ fn run_flow(app: &AppHandle, s: &Settings, manual: bool) {
         sys::set_foreground(g);
         std::thread::sleep(Duration::from_millis(60));
     } else if s.require_game && fg != 0 && !title.contains("Path of Exile 2") {
-        log(&format!("ignored: foreground window is '{title}'"));
+        log("ignored: foreground window is not Path of Exile 2");
         return;
     } else if fg != 0 {
         st.game_hwnd.store(fg, Ordering::Relaxed);
