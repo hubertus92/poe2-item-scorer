@@ -394,8 +394,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     }
     const out = [...map.values()].filter((x) => x.gBest >= 0.3)
       .sort((a, b) => b.gAvg - a.gAvg).slice(0, 3)
-      .map((x) => ({ name: x.name, kind: x.kind, text: x.text, gen: x.gen, avg: round1(curScore + x.gAvg), best: round1(curScore + x.gBest), removes: x.removes,
-        pImprove: +x.pImprove.toFixed(2), n: x.n, builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: round1(curScore + b.gAvg), best: round1(curScore + b.gBest) })) }));
+      .map((x) => ({ name: x.name, kind: x.kind, text: x.text, gen: x.gen, avg: cap10(curScore + x.gAvg), best: cap10(curScore + x.gBest), removes: x.removes,
+        pImprove: +x.pImprove.toFixed(2), n: x.n, builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(curScore + b.gAvg), best: cap10(curScore + b.gBest) })) }));
     return out.length ? out : null;
   }
 
@@ -490,8 +490,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     });
     const label = (r) => ["Abyssal Bone", r.lord && LORD_OMEN[r.lord], r.force === "p" ? "Omen of Sinistral Necromancy" : r.force === "s" ? "Omen of Dextral Necromancy" : null].filter(Boolean);
     const out = [...rows.values()].filter((x) => x.gBest >= 0.3).sort((a, b) => b.gAvg - a.gAvg).slice(0, 3)
-      .map((x) => ({ parts: label(x), avg: round1(curScore + x.gAvg), best: round1(curScore + x.gBest), text: x.text, gen: x.gen, removes: x.removes, lord: x.lord,
-        builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: round1(curScore + b.gAvg) })) }));
+      .map((x) => ({ parts: label(x), avg: cap10(curScore + x.gAvg), best: cap10(curScore + x.gBest), text: x.text, gen: x.gen, removes: x.removes, lord: x.lord,
+        builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(curScore + b.gAvg) })) }));
     return out.length ? out : null;
   }
 
@@ -692,3 +692,4 @@ function push(map, k, v) {
 }
 const clean = (tx) => tx.replace(/\[([^\]|]*\|)?([^\]]*)\]/g, "$2").replace(/\n/g, " / ");
 const round1 = (x) => Math.round(x * 10) / 10;
+const cap10 = (x) => round1(Math.max(0, Math.min(10, x)));
