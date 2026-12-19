@@ -8,6 +8,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 - "What's new" window after an update (language follows the app setting; also in the tray menu).
   HU: Frissítés után "Újdonságok" ablak (a tálca menüből is elérhető).
+- Fix: the Settings "Close" button left a blank window behind.
+  HU: Javítás: a Settings "Close" gombja üres ablakot hagyott maga után.
 - Fix: an item copied right after starting the app (while data was still loading) could leave the panel empty; it is now shown as soon as the data is ready, and the panel background is dark from the start.
   HU: Javítás: ha az indítás után azonnal másoltál itemet (még töltött az adat), üres maradt a panel; most az adat betöltése után megjelenik, és a háttér végig sötét.
 - Desecrate suggestions (Rib for armour, Jawbone for weapons and quivers, Collarbone for rings, amulets and belts; with Omen of Sinistral / Dextral Necromancy and the Liege / Sovereign / Blackblooded lord omens): average and lucky outcome, the best of 3 offered mods counted. Open slot is filled, otherwise a random mod of that type is removed.

@@ -54,7 +54,7 @@ hk.addEventListener("keydown", (e) => {
   cur.hotkey = c; hk.value = c; hk.blur(); $("msg").textContent = "";
 });
 $("opacity").addEventListener("input", () => { $("opv").textContent = $("opacity").value + "%"; });
-$("cancel").addEventListener("click", () => window.close());
+$("cancel").addEventListener("click", () => tauri.core.invoke("close_window"));
 $("save").addEventListener("click", async () => {
   const s = {
     hotkey: cur.hotkey,

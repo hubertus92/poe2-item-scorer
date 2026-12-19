@@ -185,6 +185,12 @@ fn show_settings(app: &AppHandle) {
         .build();
 }
 
+/// Close button of the Settings / What's new windows (window.close() leaves a blank webview behind).
+#[tauri::command]
+fn close_window(window: tauri::WebviewWindow) {
+    let _ = window.close();
+}
+
 /// The panel asks once it is ready: an item copied while the page was still loading.
 #[tauri::command]
 fn take_pending(app: AppHandle) -> Option<String> {
@@ -343,7 +349,7 @@ pub fn run() {
             last_h: AtomicI32::new(400),
             pending: Mutex::new(None),
         })
-        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, save_settings, open_settings, ack_changelog, take_pending])
+        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, save_settings, open_settings, ack_changelog, take_pending, close_window])
         .setup(|app| {
             if let Some(p) = settings_path(app.handle()) {
                 if let Ok(txt) = std::fs::read_to_string(p) {
