@@ -40,3 +40,5 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .c-chipRandom{background:#232326;color:#8a8a90;text-decoration:line-through;text-decoration-color:#555}
 .c-chipDes{background:#1d3a24;color:#8fe39b}.c-chipEss,.c-chipAlloy,.c-chipLiquid{background:#14283f;color:#7fb5ff}
 .c-chipExalt,.c-chipExalt2{background:#3a3414;color:#ffd24d}.mtop{grid-template-columns:78px 1fr auto}.mdet{padding-left:84px}
+.c-chipLiquid{background:#d8d8de;color:#1b1b1f}
+.c-chipRandom{background:transparent;color:#6c6c72;border:1px dashed #44444a}
