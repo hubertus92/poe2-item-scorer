@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+## v0.8.59 (2026-12-19)
+
 - Fix: replacing a resistance with a better-tier resistance was undervalued when the item already had three resistances (the suggestion always applied the third-resistance discount to the new mod, though a better mod pushes another one down instead). Suggestions now match the real re-score (Cold T4 → T1 on the Gale Suit: +0.8).
   HU: Javítás: egy resi jobb tierűre cserélése alulpontozott volt, ha az itemen már három resi volt (a javaslat mindig az új modra alkalmazta a harmadik resi levonását, pedig a jobb mod valójában egy másikat tol lejjebb). A javaslatok most egyeznek a valódi újrapontozással (Gale Suit Cold T4 → T1: +0,8).
 - Already desecrated item: the Random replace tooltip no longer mentions a bone (only Chaos Orb). When the weakest mod has no better replacement the list says so.
