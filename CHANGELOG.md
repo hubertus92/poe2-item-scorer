@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Best moves are grouped by the real action: "Fill" (Exalt, bone into an open slot, Catalyst) and "Replace" (desecrate with an omen on the full side, Essence/Alloy/Liquid, Random replace). Up to 3 fill and 3 replace Desecrate rows. Random replace tooltip: only Chaos Orb while a slot is open.
+  HU: A Best moves a tényleges művelet szerint csoportosít: "Fill" (Exalt, bone üres slotba, Catalyst) és "Replace" (desecrate omennel a teli oldalon, Essence/Alloy/Liquid, Random replace). Fillből és replace-ből is max. 3-3 Desecrate sor. A Random replace buborék üres slotnál csak Chaos Orb-ot ír.
 - Essence/Alloy/Liquid rows: the main number is the outcome if the marked mod is removed (lucky), the average is shown small, and the row says it removes a random mod.
   HU: Essence/Alloy/Liquid sorok: a fő szám az, ami a megjelölt mod törlésekor lesz (szerencsés eset), az átlag kicsiben látszik, és kiírja, hogy véletlen modot töröl.
 - Desecrate follows the real bone rules: an open slot takes the mod (no omen needed); with no open slot a random mod is replaced; Sinistral/Dextral omens are shown only when they change the outcome.

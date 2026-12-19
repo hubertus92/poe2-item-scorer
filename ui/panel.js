@@ -221,7 +221,7 @@ export function render(r) {
       mv.push({ chip: c.kind === "alloy" ? "chipAlloy" : c.kind === "liquid" ? "chipLiquid" : "chipEss", title: c.name + " → " + cleanText(c.text), sub: `${t("targAvg")} ${c.avg.toFixed(1)} · ${t("randRem")}`, score: c.best, rnd: true,
         det: [el("div", "dim bl", t("targIf") + cleanText(c.removes) + " · " + t("targP", { p: Math.round(c.pImprove * 100) })), buildLine(c.builds)] });
     for (const c of r.desecrate || [])
-      mv.push({ chip: "chipDes", lord: c.lord, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${t("targBest")} ${c.best.toFixed(1)} · ${t("best3")}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
+      mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lord: c.lord, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${t("targBest")} ${c.best.toFixed(1)} · ${t("best3")}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
         det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), buildLine(c.builds)] });
     for (const c of r.catalyst?.rows || []) {
       const [l1, l2] = catLine(c);
@@ -229,20 +229,17 @@ export function render(r) {
     }
     if (!mv.length) return null;
     // fixed category order, best first inside each category
+    const GRP = { chipExalt: "fill", chipExalt2: "fill", chipCat: "fill" };
+    for (const m of mv) m.grp = m.grp || GRP[m.chip] || "rep";
     const ORDER = ["chipExalt", "chipExalt2", "chipDes", "chipEss", "chipAlloy", "chipLiquid", "chipCat", "chipRandom"];
-    mv.sort((x, y) => ORDER.indexOf(x.chip) - ORDER.indexOf(y.chip) || y.score - x.score);
+    mv.sort((x, y) => (x.grp === "fill" ? 0 : 1) - (y.grp === "fill" ? 0 : 1) || ORDER.indexOf(x.chip) - ORDER.indexOf(y.chip) || y.score - x.score);
     const sec = section(t("movesTitle"));
-    const shown = mv.filter((m) => m.chip !== "chipRandom" || mv.filter((q) => q.chip === "chipRandom").indexOf(m) < 2).slice(0, 10);
+    const shown = mv.filter((m) => m.chip !== "chipRandom" || mv.filter((q) => q.chip === "chipRandom").indexOf(m) < 2);
     let lastG = null;
-    const groupOf = (c) => (c === "chipExalt" || c === "chipExalt2" ? "fill" : c === "chipRandom" ? "rep" : null);
     const openTypes = ["p", "s"].filter((g) => (r.open?.[g] || 0) > 0).map((g) => t(g === "p" ? "prefix" : "suffix")).join(" / ");
     for (const m of shown) {
-      const g = groupOf(m.chip);
-      if (g && g !== lastG) {
-        const hd = g === "fill" ? t("hdFill", { s: openTypes })
-          : sg && !sg.anyTarget ? t("hdWeakest", { m: cleanText(sg.replace?.weakest ?? sg.weakest) }) : t("hdAny");
-        sec.append(el("div", "dim hd", hd));
-      }
+      const g = m.grp;
+      if (g !== lastG) sec.append(el("div", "dim hd", g === "fill" ? t("hdFill", { s: openTypes }) : t("hdReplace")));
       lastG = g;
       const row = el("div", "move");
       const top = el("div", "mtop");
@@ -250,7 +247,7 @@ export function render(r) {
       top.append(el("span", "chip c-" + m.chip, m.lord ? t("chipDesLord", { l: m.lord }) : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
       if (m.rnd) top.children[0].classList.add("rnd");
       if (m.bone) top.children[0].title = t("boneTip", { bone: m.bone });
-      if (m.chip === "chipRandom") top.children[0].title = t("randomTip", { bone: boneName(it.baseClass) });
+      if (m.chip === "chipRandom") top.children[0].title = (r.open?.p || 0) + (r.open?.s || 0) > 0 ? t("randomTipOpen") : t("randomTip", { bone: boneName(it.baseClass) });
       top.lastChild.className = "n " + (m.score > r.score + 0.05 ? "g" : "dim");
       const det = el("div", "mdet"); for (const d of m.det) if (d) det.append(d);
       row.append(top, det);
