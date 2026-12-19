@@ -210,18 +210,18 @@ export function render(r) {
     const slot = (g) => t(g === "p" ? "prefix" : "suffix");
     if (sg) {
       for (const c of sg.replacements.slice(0, 3))
-        mv.push({ chip: isFill ? "chipExalt" : "chipRandom", title: cleanText(c.text), sub: c.target ? "↻ " + t("replaces") + cleanText(c.target) : slot(c.gen), score: c.newScore, det: [tierLine(c), buildLine(c.builds)] });
+        mv.push({ chip: isFill ? "chipExalt" : "chipRandom", title: cleanText(c.text), sub: c.target ? `${slot(c.gen)} · ↻ ` + t("replaces") + cleanText(c.target) : slot(c.gen), score: c.newScore, det: [tierLine(c), buildLine(c.builds)] });
       if (sg.both) mv.push({ chip: "chipExalt2", title: sg.both.picks.map((p) => cleanText(p.text)).join(" + "), sub: "", score: sg.both.score, det: [] });
       if (sg.replace) {
         const c = sg.replace.replacements[0];
-        mv.push({ chip: "chipRandom", title: cleanText(c.text), sub: "↻ " + t("replaces") + cleanText(sg.replace.weakest), score: c.newScore, det: [tierLine(c), buildLine(c.builds)] });
+        mv.push({ chip: "chipRandom", title: cleanText(c.text), sub: `${slot(c.gen)} · ↻ ` + t("replaces") + cleanText(sg.replace.weakest), score: c.newScore, det: [tierLine(c), buildLine(c.builds)] });
       }
     }
     for (const c of r.targeted || [])
       mv.push({ chip: c.kind === "alloy" ? "chipAlloy" : c.kind === "liquid" ? "chipLiquid" : "chipEss", title: c.name + " → " + cleanText(c.text), sub: `${t("targAvg")} ${c.avg.toFixed(1)} · ${t("randRem")}`, score: c.best, rnd: true,
         det: [el("div", "dim bl", t("targIf") + cleanText(c.removes) + " · " + t("targP", { p: Math.round(c.pImprove * 100) })), buildLine(c.builds)] });
     for (const c of r.desecrate || [])
-      mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lord: c.lord, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${t("targBest")} ${c.best.toFixed(1)} · ${t("best3")}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
+      mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lords: c.lords, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${t("targBest")} ${c.best.toFixed(1)} · ${t("best3")}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
         det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), buildLine(c.builds)] });
     for (const c of r.catalyst?.rows || []) {
       const [l1, l2] = catLine(c);
@@ -244,7 +244,7 @@ export function render(r) {
       const row = el("div", "move");
       const top = el("div", "mtop");
       const mid = el("div", "mmid"); mid.append(el("div", "", m.title)); if (m.sub) mid.append(el("div", "dim bl", m.sub));
-      top.append(el("span", "chip c-" + m.chip, m.lord ? t("chipDesLord", { l: m.lord }) : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
+      top.append(el("span", "chip c-" + m.chip, m.lords?.length > 1 ? t("chipDesLords") : m.lords?.length ? t("chipDesLord", { l: m.lords[0] }) : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
       if (m.rnd) top.children[0].classList.add("rnd");
       if (m.bone) top.children[0].title = t("boneTip", { bone: m.bone });
       if (m.chip === "chipRandom") top.children[0].title = (r.open?.p || 0) + (r.open?.s || 0) > 0 ? t("randomTipOpen") : t("randomTip", { bone: boneName(it.baseClass) });

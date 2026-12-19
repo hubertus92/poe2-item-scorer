@@ -515,7 +515,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       const removable = (g) => disp.modsV.filter((x) => !x.pm.fractured && x.pm.gen === g);
       for (const lord of [null, ...(lordOk ? ["Amanamu", "Ulaman", "Kurgal"] : [])]) {
         // outcome types this bone (+ lord omen) can produce
-        const possible = ["p", "s"].filter((g) => cands.some((c) => c.m.g === g && (!lord || c.lord === lord)));
+        const possible = ["p", "s"].filter((g) => cands.some((c) => c.m.g === g && (lord ? c.lord === lord : !c.lord)));
         // no forcing omen: an open slot of a possible type takes the mod; otherwise a random mod of a possible type is removed
         const openPossible = possible.filter((g) => item.open[g] > 0);
         const plainGens = openPossible.length ? openPossible : possible;
@@ -531,7 +531,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
             let gAvg = 0;
             for (const x of rem) {
               const taken = new Set(item.mods.filter((m) => m.match && m !== x?.pm).flatMap((m) => m.match.gr));
-              const opts = cands.filter((c) => c.m.g === g && !c.m.gr.some((q) => taken.has(q)));
+              const opts = cands.filter((c) => c.m.g === g && (!c.lord || c.lord === lord) && !c.m.gr.some((q) => taken.has(q))); // a plain bone never offers lord mods
               if (!opts.length) continue;
               const val = new Map(opts.map((c) => [c, scoreOf(c, x)]));
               let e;
@@ -566,10 +566,18 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       }
     });
     const boneOf = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : c === "Quiver" || LORD_CLASSES.has(c) ? "Jawbone" : "Rib");
-    const label = (r) => [boneOf(cls), r.lord && LORD_OMEN[r.lord], r.force === "p" ? "Omen of Sinistral Necromancy" : r.force === "s" ? "Omen of Dextral Necromancy" : null].filter(Boolean);
-    const out = [...rows.values()].filter((x) => x.main && x.gBest >= 0.3).sort((a, b) => b.base + b.gAvg - (a.base + a.gAvg))
+    const label = (r) => [boneOf(cls), r.lord && (r.lords || [r.lord]).map((l) => LORD_OMEN[l].replace("Omen of the ", "")).join(" / ").replace(/^/, "Omen of the "), r.force === "p" ? "Omen of Sinistral Necromancy" : r.force === "s" ? "Omen of Dextral Necromancy" : null].filter(Boolean);
+    // Lord omens whose best outcome is a resistance mod of about the same value are one row (the element does not matter)
+    const all0 = [...rows.values()].filter((x) => x.main && x.gBest >= 0.3).sort((a, b) => b.base + b.gAvg - (a.base + a.gAvg));
+    const merged = [];
+    for (const x of all0) {
+      const twin = x.lord && merged.find((y) => y.lord && y.force === x.force && /Resist/.test(y.text) && /Resist/.test(x.text) && Math.abs(y.gAvg - x.gAvg) < 0.3);
+      if (twin) twin.lords = [...(twin.lords || [twin.lord]), x.lord];
+      else merged.push(x);
+    }
+    const out = merged
       .filter((x, _, all) => all.filter((y) => !y.removes === !x.removes).indexOf(x) < 3) // 3 fills + 3 replacements
-      .map((x) => ({ fill: !x.removes, parts: label(x), build: x.build, avg: cap10(x.base + x.gAvg), best: cap10(x.base + x.gBest), text: x.text, gen: x.gen, removes: x.removes, lord: x.lord,
+      .map((x) => ({ fill: !x.removes, parts: label(x), build: x.build, avg: cap10(x.base + x.gAvg), best: cap10(x.base + x.gBest), text: x.text, gen: x.gen, removes: x.removes, lord: x.lord, lords: x.lords || (x.lord ? [x.lord] : []),
         omenGain: x.force && rows.get((x.lord || "") + "|") ? +(x.gAvg - rows.get((x.lord || "") + "|").gAvg).toFixed(2) : null,
         builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(b.base + b.gAvg) })) }));
     return out.length ? out : null;
