@@ -398,6 +398,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     for (const pm of item.mods) usedGen[pm.gen]++;
     const wp = weightPage(item);
     const map = new Map();
+    // headline numbers are for the best build (the one the score belongs to); another build only wins if the best build gains nothing
+    const prio = (e) => (e.main && e.gBest >= 0.3 ? 100 : 0) + e.gAvg;
     for (const e of targetedList) {
       const m = mods[e.id];
       if (!m || !e.cls.includes(cls) || (e.base && e.base !== item.base) || (item.ilvl > 0 && item.ilvl < e.lv) || m.gr.some((x) => taken.has(x))) continue;
@@ -421,17 +423,17 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         const avg = outs.reduce((a, o) => a + o.sc, 0) / outs.length;
         const bestO = outs.reduce((a, o) => (o.sc > a.sc ? o : a));
         const base = v.ctx.score;
-        const entry = { build: v.label, gAvg: avg - base, gBest: bestO.sc - base, best: bestO.sc, removes: bestO.pm.lines.join(" / "), pImprove: outs.filter((o) => o.sc > base + 0.05).length / outs.length, n: outs.length };
+        const entry = { build: v.label, base, main: vi === 0, gAvg: avg - base, gBest: bestO.sc - base, best: bestO.sc, removes: bestO.pm.lines.join(" / "), pImprove: outs.filter((o) => o.sc > base + 0.05).length / outs.length, n: outs.length };
         const k = e.name + "|" + e.id;
         const old = map.get(k);
         if (!old) map.set(k, { name: e.name, kind: e.kind, text: clean(m.tx), gen: m.g, builds: [entry], ...entry });
-        else { old.builds.push(entry); if (entry.gAvg > old.gAvg) Object.assign(old, entry); }
+        else { old.builds.push(entry); if (prio(entry) > prio(old)) Object.assign(old, entry, { builds: old.builds }); }
       });
     }
-    const out = [...map.values()].filter((x) => x.gBest >= 0.3)
-      .sort((a, b) => b.gAvg - a.gAvg).slice(0, 3)
-      .map((x) => ({ name: x.name, kind: x.kind, text: x.text, gen: x.gen, avg: cap10(curScore + x.gAvg), best: cap10(curScore + x.gBest), removes: x.removes,
-        pImprove: +x.pImprove.toFixed(2), n: x.n, builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(curScore + b.gAvg), best: cap10(curScore + b.gBest) })) }));
+    const out = [...map.values()].filter((x) => x.main && x.gBest >= 0.3)
+      .sort((a, b) => b.base + b.gAvg - (a.base + a.gAvg)).slice(0, 3)
+      .map((x) => ({ name: x.name, kind: x.kind, text: x.text, gen: x.gen, avg: cap10(x.base + x.gAvg), best: cap10(x.base + x.gBest), build: x.build, removes: x.removes,
+        pImprove: +x.pImprove.toFixed(2), n: x.n, builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(b.base + b.gAvg), best: cap10(b.base + b.gBest) })) }));
     return out.length ? out : null;
   }
 
@@ -470,7 +472,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const usedGen = { p: item.unrevealed.p, s: item.unrevealed.s };
     for (const pm of item.mods) usedGen[pm.gen]++;
     const rows = new Map();
-    variants.forEach((v) => {
+    const prio = (e) => (e.main && e.gBest >= 0.3 ? 100 : 0) + e.gAvg;
+    variants.forEach((v, vi) => {
       const { disp, groups, finalOf } = v.ctx;
       const base = v.ctx.score;
       // score of adding candidate c in place of removed mod x (x = null: open slot)
@@ -524,19 +527,19 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
           }
           if (best === -Infinity) continue;
           const key = (lord || "") + "|" + (force || "");
-          const entry = { build: v.label, gAvg: sumAvg - base, gBest: best - base, text: clean(bestC.m.tx), gen: bestC.m.g, removes, force, lord };
+          const entry = { build: v.label, base, main: vi === 0, gAvg: sumAvg - base, gBest: best - base, text: clean(bestC.m.tx), gen: bestC.m.g, removes, force, lord };
           const old = rows.get(key);
           if (!old) rows.set(key, { ...entry, builds: [entry] });
-          else { old.builds.push(entry); if (entry.gAvg > old.gAvg) Object.assign(old, { ...entry, builds: old.builds }); }
+          else { old.builds.push(entry); if (prio(entry) > prio(old)) Object.assign(old, { ...entry, builds: old.builds }); }
         }
       }
     });
     const boneOf = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : c === "Quiver" || LORD_CLASSES.has(c) ? "Jawbone" : "Rib");
     const label = (r) => [boneOf(cls), r.lord && LORD_OMEN[r.lord], r.force === "p" ? "Omen of Sinistral Necromancy" : r.force === "s" ? "Omen of Dextral Necromancy" : null].filter(Boolean);
-    const out = [...rows.values()].filter((x) => x.gBest >= 0.3).sort((a, b) => b.gAvg - a.gAvg).slice(0, 3)
-      .map((x) => ({ parts: label(x), avg: cap10(curScore + x.gAvg), best: cap10(curScore + x.gBest), text: x.text, gen: x.gen, removes: x.removes, lord: x.lord,
+    const out = [...rows.values()].filter((x) => x.main && x.gBest >= 0.3).sort((a, b) => b.base + b.gAvg - (a.base + a.gAvg)).slice(0, 3)
+      .map((x) => ({ parts: label(x), build: x.build, avg: cap10(x.base + x.gAvg), best: cap10(x.base + x.gBest), text: x.text, gen: x.gen, removes: x.removes, lord: x.lord,
         omenGain: x.force && rows.get((x.lord || "") + "|") ? +(x.gAvg - rows.get((x.lord || "") + "|").gAvg).toFixed(2) : null,
-        builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(curScore + b.gAvg) })) }));
+        builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(b.base + b.gAvg) })) }));
     return out.length ? out : null;
   }
 

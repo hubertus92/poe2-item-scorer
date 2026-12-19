@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Fix: Desecrate and targeted-craft (Essence/Alloy/Liquid) numbers now always belong to the best build; before, a gain computed for another build (e.g. "all Projectile Skills" for a projectile build) was added to this build's score and showed inflated results.
+  HU: Javítás: a Desecrate és a célzott craft (Essence/Alloy/Liquid) számai mindig a legjobb build szerint számolódnak; korábban egy másik build nyeresége (pl. "all Projectile Skills") hozzáadódott ennek a buildnek a pontjához, és eltúlzott eredményt mutatott.
 - Random replace and Desecrate rows: hover the chip to see the currency/bone needed; Desecrate titles now list only the omens.
   HU: Random csere és Desecrate sorok: a chipre víve látszik a szükséges currency/bone; a Desecrate címben csak az omenek szerepelnek.
 - Best moves list is grouped by category (Exalt yellow, Desecrate green with the lord's name, Essence/Alloy/Liquid blue, Catalyst, Random replace grey).
