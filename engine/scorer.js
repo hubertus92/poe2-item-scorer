@@ -198,6 +198,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     });
     // a third (or more) elemental resistance is worth much less: top items rarely have three
     const isEleMod = (m) => m.s.some((q) => aliasList(q[0]).includes("pseudo_elemental_resistance"));
+    for (const x of modsV) x.v0 = x.v;
     modsV.filter((x) => x.pm.match && isEleMod(x.pm.match)).sort((a, b) => b.v - a.v).slice(2).forEach((x) => { x.v *= CFG.res3; });
     // essential stats: on (nearly) every top item of the group, so missing one is a penalty
     const essList = [];
@@ -287,9 +288,20 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
           return wg < CFG.offBuildW ? CFG.offBuildV : wg * tierQ(i + 1, list.length) * eleF;
         };
         const tiers = [];
+        // elemental resistances: only the third and later one is discounted, so a better candidate may push another mod down
+        const isEleC = isEle(list[0]);
+        const eleOthersOf = (rg) => rg.modsV.filter((x) => x.pm !== target.pm && x.pm.match && isEle(x.pm.match));
+        const eleCalc = (rg, i) => {
+          const vc = ws.get(rg) < CFG.offBuildW ? CFG.offBuildV : ws.get(rg) * tierQ(i + 1, list.length);
+          const o = eleOthersOf(rg);
+          if (!isEleC || vc <= 0) return { adj: vAt(rg, i) - tvs.get(rg), vEff: vAt(rg, i) };
+          const all2 = [...o.map((x) => x.v0 ?? x.v), vc].sort((a, b) => b - a);
+          const tot = all2.slice(0, 2).reduce((a, b) => a + b, 0) + all2.slice(2).reduce((a, b) => a + b, 0) * CFG.res3;
+          return { adj: tot - o.reduce((a, x) => a + x.v, 0) - tvs.get(rg), vEff: all2.indexOf(vc) >= 2 ? vc * CFG.res3 : vc };
+        };
         for (let i = idx; i < list.length && (all || tiers.length < 4); i++) {
-          const hm = (rg) => (ws.has(rg) ? Math.min(1, (rg.sumV - tvs.get(rg) + vAt(rg, i)) / rg.ideal) : rg.M);
-          const hc = (rg) => coreBonusOf(ws.get(rg), vAt(rg, i), wp[list[i].id]) - tcore(rg);
+          const hm = (rg) => (ws.has(rg) ? Math.min(1, (rg.sumV + eleCalc(rg, i).adj) / rg.ideal) : rg.M);
+          const hc = (rg) => coreBonusOf(ws.get(rg), eleCalc(rg, i).vEff, wp[list[i].id]) - tcore(rg);
           const hp = (rg) => rg.penWith(rem, [list[i].s]) - rg.missPen;
           const newScore = Math.min(10, finalOf(hm, hc, hp));
           tiers.push({ id: list[i].id, tier: i + 1, text: clean(list[i].tx), gain: newScore - ctx.score, newScore });
