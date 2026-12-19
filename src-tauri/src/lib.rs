@@ -39,6 +39,7 @@ pub struct Settings {
     pub x_offset: i32,       // logical px
     pub opacity: u8,         // 40..=100
     pub language: String,    // "en" | "hu"
+    pub seen_changelog: String, // id of the last "What's new" section the user has seen
 }
 
 impl Default for Settings {
@@ -53,6 +54,7 @@ impl Default for Settings {
             x_offset: 0,
             opacity: 100,
             language: "en".into(),
+            seen_changelog: String::new(),
         }
     }
 }
@@ -95,6 +97,7 @@ fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
     let st = app.state::<AppState>();
     let old = st.settings.lock().unwrap().clone();
     let mut s = settings;
+    s.seen_changelog = old.seen_changelog.clone();
     s.panel_width = s.panel_width.clamp(260.0, 700.0);
     s.opacity = s.opacity.clamp(40, 100);
     s.x_offset = s.x_offset.clamp(-3000, 3000);
@@ -122,6 +125,46 @@ fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
 #[tauri::command]
 async fn open_settings(app: AppHandle) {
     show_settings(&app);
+}
+
+const CHANGELOG: &str = include_str!("../../CHANGELOG.md");
+
+/// Heading of the newest published (numbered) CHANGELOG section, e.g. "v0.8.31 (2026-12-20)".
+fn published_id() -> Option<String> {
+    CHANGELOG.lines().find(|l| l.starts_with("## ") && !l.contains("Unreleased")).map(|l| l[3..].trim().to_string())
+}
+
+fn show_whatsnew(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("whatsnew") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    let _ = tauri::WebviewWindowBuilder::new(app, "whatsnew", tauri::WebviewUrl::App("whatsnew.html".into()))
+        .title("PoE2 Item Scorer - What's new")
+        .inner_size(460.0, 520.0)
+        .center()
+        .always_on_top(true)
+        .focused(true)
+        .build();
+}
+
+/// The What's new window marks the newest published section as seen.
+#[tauri::command]
+fn ack_changelog(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("whatsnew") {
+        let _ = w.close();
+    }
+    let Some(id) = published_id() else { return };
+    let st = app.state::<AppState>();
+    let mut cur = st.settings.lock().unwrap();
+    cur.seen_changelog = id;
+    if let Some(p) = settings_path(&app) {
+        if let Ok(j) = serde_json::to_string_pretty(&*cur) {
+            let _ = std::fs::write(p, j);
+        }
+    }
 }
 
 fn show_settings(app: &AppHandle) {
@@ -290,7 +333,7 @@ pub fn run() {
             max_h: AtomicI32::new(900),
             last_h: AtomicI32::new(400),
         })
-        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, save_settings, open_settings])
+        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, save_settings, open_settings, ack_changelog])
         .setup(|app| {
             if let Some(p) = settings_path(app.handle()) {
                 if let Ok(txt) = std::fs::read_to_string(p) {
@@ -299,15 +342,22 @@ pub fn run() {
                     }
                 }
             }
-            let hotkey = app.state::<AppState>().settings.lock().unwrap().hotkey.clone();
+            let (hotkey, seen) = {
+                let g = app.state::<AppState>().settings.lock().unwrap().clone();
+                (g.hotkey, g.seen_changelog)
+            };
+            if published_id().map(|id| id != seen).unwrap_or(false) {
+                show_whatsnew(app.handle());
+            }
             if let Err(e) = app.global_shortcut().register(hotkey.as_str()) {
                 log(&format!("could not register hotkey {hotkey}: {e}"));
             }
 
             let settings = MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
             let clip = MenuItem::with_id(app, "clip", "Score clipboard", true, None::<&str>)?;
+            let news = MenuItem::with_id(app, "news", "What's new", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&clip, &settings, &quit])?;
+            let menu = Menu::with_items(app, &[&clip, &settings, &news, &quit])?;
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip(concat!("PoE2 Item Scorer v", env!("CARGO_PKG_VERSION")))
@@ -315,6 +365,7 @@ pub fn run() {
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "quit" => app.exit(0),
                     "settings" => show_settings(app),
+                    "news" => show_whatsnew(app),
                     "clip" => {
                         let app = app.clone();
                         std::thread::spawn(move || trigger(&app, true));

@@ -2,9 +2,12 @@
 
 Only published versions get a number section. Everything since the last published beta is collected under **Unreleased**.
 Format: English line, then Hungarian line (`HU:`).
+Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a fresh `## Unreleased` above it. The app shows the newest numbered section once after install (and from the tray menu, "What's new").
 
 ## Unreleased
 
+- "What's new" window after an update (language follows the app setting; also in the tray menu).
+  HU: Frissítés után "Újdonságok" ablak (a tálca menüből is elérhető).
 - Replace suggestions now try every mod, not only the weakest one (e.g. "T7 %Evasion → Movement Speed").
   HU: A csere-javaslat minden modra kiszámolódik, nem csak a leggyengébbre, és kiírja, melyiket cseréli.
 - Missing common mod: if a mod is on 90%+ of top items of that item type (e.g. Movement Speed on boots) and yours lacks it, the score drops by 0.8 (max 1.6). Shown as its own row.
