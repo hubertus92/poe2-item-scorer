@@ -514,11 +514,16 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       };
       const removable = (g) => disp.modsV.filter((x) => !x.pm.fractured && x.pm.gen === g);
       for (const lord of [null, ...(lordOk ? ["Amanamu", "Ulaman", "Kurgal"] : [])]) {
+        // outcome types this bone (+ lord omen) can produce
+        const possible = ["p", "s"].filter((g) => cands.some((c) => c.m.g === g && (!lord || c.lord === lord)));
+        // no forcing omen: an open slot of a possible type takes the mod; otherwise a random mod of a possible type is removed
+        const openPossible = possible.filter((g) => item.open[g] > 0);
+        const plainGens = openPossible.length ? openPossible : possible;
         for (const force of [null, "p", "s"]) {
-          const gens = (force ? [force] : ["p", "s"]).filter((g) => cands.some((c) => c.m.g === g && (!lord || c.lord === lord)));
+          const gens = force ? possible.filter((g) => g === force) : plainGens;
           if (!gens.length) continue;
-          // forcing a type is pointless when only that type is possible anyway
-          if (force && ["p", "s"].filter((g) => cands.some((c) => c.m.g === g && (!lord || c.lord === lord))).length === 1) continue;
+          // a forcing omen that changes nothing is not shown
+          if (force && plainGens.length === 1 && plainGens[0] === force) continue;
           let sumAvg = 0, best = -Infinity, bestC = null, removes = "";
           for (const g of gens) {
             const rem = item.open[g] > 0 ? [null] : removable(g);

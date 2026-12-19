@@ -73,7 +73,7 @@ export function render(r) {
   for (const m of r.mods) {
     const isWeak = m.text === weakest;
     const row = el("div", "mod" + (isWeak ? " weak" : m.desecrated ? " des" : m.crafted ? " cra" : m.fractured ? " fra" : "") + (m.core > 0 ? " key" : ""));
-    row.append(el("span", "t", m.tier ? `T${m.tier}` : "—"));
+    row.append(el("span", "t", (m.tier ? `T${m.tier}` : "—") + (m.gen ? ` ${m.gen === "p" ? "P" : "S"}` : "")));
     const mid = el("div");
     const label = el("span", "", (m.core > 0 ? "" : "") + cleanText(m.text) + (m.fractured ? ` (${t("fractured")})` : m.desecrated ? ` (${t("desecrated")})` : m.crafted ? ` (${t("crafted")})` : ""));
     if (m.core > 0) mid.append(el("span", "star", "★"));
@@ -90,7 +90,7 @@ export function render(r) {
   for (const m of r.special || []) {
     const row = el("div", "mod sp");
     row.title = t("spTip");
-    row.append(el("span", "t", m.tier ? `T${m.tier}` : "—"));
+    row.append(el("span", "t", (m.tier ? `T${m.tier}` : "—") + (m.gen ? ` ${m.gen === "p" ? "P" : "S"}` : "")));
     const mid = el("div");
     mid.append(el("span", "spstar", "★"), el("span", "", cleanText(m.text) + ` (${t("spKind_" + m.kind)}${m.fractured ? ", " + t("fractured") : ""})`));
     row.append(mid, el("span", "n", "0.00"));
@@ -233,7 +233,17 @@ export function render(r) {
     mv.sort((x, y) => ORDER.indexOf(x.chip) - ORDER.indexOf(y.chip) || y.score - x.score);
     const sec = section(t("movesTitle"));
     const shown = mv.filter((m) => m.chip !== "chipRandom" || mv.filter((q) => q.chip === "chipRandom").indexOf(m) < 2).slice(0, 10);
+    let lastG = null;
+    const groupOf = (c) => (c === "chipExalt" || c === "chipExalt2" ? "fill" : c === "chipRandom" ? "rep" : null);
+    const openTypes = ["p", "s"].filter((g) => (r.open?.[g] || 0) > 0).map((g) => t(g === "p" ? "prefix" : "suffix")).join(" / ");
     for (const m of shown) {
+      const g = groupOf(m.chip);
+      if (g && g !== lastG) {
+        const hd = g === "fill" ? t("hdFill", { s: openTypes })
+          : sg && !sg.anyTarget ? t("hdWeakest", { m: cleanText(sg.replace?.weakest ?? sg.weakest) }) : t("hdAny");
+        sec.append(el("div", "dim hd", hd));
+      }
+      lastG = g;
       const row = el("div", "move");
       const top = el("div", "mtop");
       const mid = el("div", "mmid"); mid.append(el("div", "", m.title)); if (m.sub) mid.append(el("div", "dim bl", m.sub));
