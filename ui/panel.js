@@ -23,6 +23,9 @@ async function load() {
   $body.replaceChildren(el("div", "msg", t("ready")));
 }
 
+const LORD_CLS = new Set(["Bow", "Crossbow", "Dagger", "Staff", "Wand", "Sceptre", "Spear", "Talisman", "One Hand Mace", "One Hand Sword", "Two Hand Mace", "Two Hand Sword", "Quiver"]);
+const boneName = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : LORD_CLS.has(c) ? "Jawbone" : "Rib");
+
 function section(title, right) {
   const s = el("div", "sec");
   if (title) { const h = el("h4"); h.append(el("span", "", title)); if (right) h.append(el("span", "", right)); s.append(h); }
@@ -219,6 +222,7 @@ export function render(r) {
       const top = el("div", "mtop");
       const mid = el("div", "mmid"); mid.append(el("div", "", m.title)); if (m.sub) mid.append(el("div", "dim bl", m.sub));
       top.append(el("span", "chip c-" + m.chip, m.lord ? t("chipDesLord", { l: m.lord }) : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
+      if (m.chip === "chipRandom") top.children[0].title = t("randomTip", { bone: boneName(it.baseClass) });
       top.lastChild.className = "n " + (m.score > r.score + 0.05 ? "g" : "dim");
       const det = el("div", "mdet"); for (const d of m.det) if (d) det.append(d);
       row.append(top, det);
