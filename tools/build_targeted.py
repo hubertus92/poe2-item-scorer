@@ -6,7 +6,7 @@ Each row becomes {name, kind, id, cls[], lv}: id is the mod in mods_slim.json (m
 """
 import glob, html, json, os, re, sys
 
-PLURAL = {"Staves": "Staff", "Quarterstaves": "Staff", "Foci": "Focus", "Crest Shields": "CrestShield",
+PLURAL = {"Staves": "Staff", "Quarterstaves": "Warstaff", "Foci": "Focus", "Crest Shields": "CrestShield",
           "Tower Shields": "TowerShield", "Traps": "TrapTool", "Body Armours": "Body Armour"}
 
 
