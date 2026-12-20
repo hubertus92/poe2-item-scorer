@@ -235,16 +235,17 @@ export function render(r) {
     mv.sort((x, y) => (x.grp === "fill" ? 0 : 1) - (y.grp === "fill" ? 0 : 1) || ORDER.indexOf(x.chip) - ORDER.indexOf(y.chip) || y.score - x.score);
     const sec = section(t("movesTitle"));
     const shown = mv.filter((m) => m.chip !== "chipRandom" || mv.filter((q) => q.chip === "chipRandom").indexOf(m) < 2);
-    let lastG = null;
+    let lastG = null, box = sec;
     const openTypes = ["p", "s"].filter((g) => (r.open?.[g] || 0) > 0).map((g) => t(g === "p" ? "prefix" : "suffix")).join(" / ");
     for (const m of shown) {
       const g = m.grp;
-      if (g !== lastG) sec.append(el("div", "dim hd", g === "fill" ? t("hdFill", { s: openTypes }) : t("hdReplace")));
+      // fill and replace moves each get their own framed box, so the two kinds don't blur together
+      if (g !== lastG) { box = el("div", "mgrp mgrp-" + g); box.append(el("div", "dim hd", g === "fill" ? t("hdFill", { s: openTypes }) : t("hdReplace"))); sec.append(box); }
       lastG = g;
       const row = el("div", "move");
       const top = el("div", "mtop");
       const mid = el("div", "mmid"); mid.append(el("div", "", m.title)); if (m.sub) mid.append(el("div", "dim bl", m.sub));
-      top.append(el("span", "chip c-" + m.chip, m.lords?.length > 1 ? t("chipDesLords") : m.lords?.length ? t("chipDesLord", { l: m.lords[0] }) : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
+      top.append(el("span", "chip c-" + m.chip, m.lords?.length > 1 ? t("chipDesLords") : m.lords?.length ? t("chipDesLord", { l: m.lords[0] }) : m.chip === "chipDes" && g === "rep" ? t("chipDesRep") : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
       if (m.rnd) top.children[0].classList.add("rnd");
       if (m.bone) top.children[0].title = t("boneTip", { bone: m.bone });
       if (m.chip === "chipRandom") top.children[0].title = r.mods.some((x) => x.desecrated) ? t("randomTipDes") : (r.open?.p || 0) + (r.open?.s || 0) > 0 ? t("randomTipOpen") : t("randomTip", { bone: boneName(it.baseClass) });
@@ -252,7 +253,7 @@ export function render(r) {
       const det = el("div", "mdet"); for (const d of m.det) if (d) det.append(d);
       row.append(top, det);
       if (m.det.some(Boolean)) top.addEventListener("click", () => { row.classList.toggle("open"); fitAndShow(); });
-      sec.append(row);
+      box.append(row);
     }
     if (sg?.noBetter) sec.append(el("div", "dim bl", t("noBetter", { m: cleanText(sg.noBetter) })));
     return sec;
