@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Fix: clicking suggestion rows repeatedly made the panel a little wider each time (the resize used the outer window width as the inner width). Fixed.
+  HU: Javítás: a javaslat sorokra kattintgatva a panel minden kattintásnál kicsit szélesebb lett (az átméretezés a külső ablakszélességet használta belsőnek). Javítva.
 - Best moves: Essence / Alloy / Liquid rows have their own box ("Targeted craft"), between Fill and Replace. When the new mod's side is full they say "removes a random prefix/suffix", because the removed mod is always on the same side as the new one (the numbers already worked this way).
   HU: Best moves: az Essence / Alloy / Liquid sorok saját keretet kaptak ("Célzott craft"), a Kitöltés és a Csere között. Ha az új mod oldala tele van, azt írják, hogy "véletlen prefix/suffix modot töröl", mert a törölt mod mindig az újjal azonos oldalú (a számítás eddig is így működött).
 

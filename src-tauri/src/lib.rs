@@ -79,7 +79,7 @@ fn show_fitted(app: AppHandle, height: f64) {
     let max_h = app.state::<AppState>().max_h.load(Ordering::Relaxed).max(200);
     let h = ((height * scale).ceil() as i32 + 2).clamp(80, max_h);
     app.state::<AppState>().last_h.store(h, Ordering::Relaxed);
-    if let Ok(cur) = w.outer_size() {
+    if let Ok(cur) = w.inner_size() {
         let _ = w.set_size(PhysicalSize::new(cur.width, h as u32));
     }
     let _ = w.show();
