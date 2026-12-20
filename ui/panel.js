@@ -231,7 +231,9 @@ export function render(r) {
     // fixed category order, best first inside each category
     const GRP = { chipExalt: "fill", chipExalt2: "fill", chipCat: "fill" };
     for (const m of mv) m.grp = m.grp || GRP[m.chip] || "rep";
-    const ORDER = ["chipExalt", "chipExalt2", "chipDes", "chipEss", "chipAlloy", "chipLiquid", "chipCat", "chipRandom"];
+    // with 2+ open slots on one side, desecrate (best of 3) is the better first step, so it leads the fill box
+    const desFirst = (r.open?.p || 0) >= 2 || (r.open?.s || 0) >= 2;
+    const ORDER = [...(desFirst ? ["chipDes"] : []), "chipExalt", "chipExalt2", "chipDes", "chipEss", "chipAlloy", "chipLiquid", "chipCat", "chipRandom"];
     mv.sort((x, y) => (x.grp === "fill" ? 0 : 1) - (y.grp === "fill" ? 0 : 1) || ORDER.indexOf(x.chip) - ORDER.indexOf(y.chip) || y.score - x.score);
     const sec = section(t("movesTitle"));
     const shown = mv.filter((m) => m.chip !== "chipRandom" || mv.filter((q) => q.chip === "chipRandom").indexOf(m) < 2);

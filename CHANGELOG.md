@@ -11,6 +11,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 - Best moves: "fill the open slot" and "replace a mod" options are now in two separate framed boxes, and a desecrate in the replace box is labelled "Desecrate replace", so it is not confused with the desecrate that fills an open slot.
   HU: Best moves: a "nyitott hely kitöltése" és a "mod cseréje" lehetőségek most két külön keretben vannak, a csere keretben lévő desecrate neve "Desecrate replace", így nem keverhető össze a nyitott helyet kitöltő desecrate-tel.
+- Best moves: when one side has 2 or more open slots, Desecrate (best of 3) leads the fill box as the recommended first step.
+  HU: Best moves: ha egy oldalon legalább 2 nyitott hely van, a Desecrate (best of 3) kerül a kitöltés keret élére, mint ajánlott első lépés.
 
 ## v0.8.59 (2026-12-19)
 
