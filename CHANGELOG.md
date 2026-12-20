@@ -6,6 +6,13 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Best moves: Essence / Alloy / Liquid rows have their own box ("Targeted craft"), between Fill and Replace. When the new mod's side is full they say "removes a random prefix/suffix", because the removed mod is always on the same side as the new one (the numbers already worked this way).
+  HU: Best moves: az Essence / Alloy / Liquid sorok saját keretet kaptak ("Célzott craft"), a Kitöltés és a Csere között. Ha az új mod oldala tele van, azt írják, hogy "véletlen prefix/suffix modot töröl", mert a törölt mod mindig az újjal azonos oldalú (a számítás eddig is így működött).
+
+- Fix: the Diluted Liquid Emotions (Ire, Guilt, Greed) and Liquid Paranoia / Envy were missing from the jewel suggestions (e.g. Diluted Liquid Ire → % increased maximum Energy Shield on a Sapphire). Concentrated liquids now show their full name.
+  HU: Javítás: a Diluted Liquid Emotionök (Ire, Guilt, Greed), valamint a Liquid Paranoia és Envy hiányoztak a jewel javaslatokból (pl. Diluted Liquid Ire → % increased maximum Energy Shield Sapphire-en). A Concentrated liquidok most teljes nevükkel látszanak.
+- Fix: on jewels the bone is a Cranium (not a Rib); on quivers the Random replace tooltip says Jawbone.
+  HU: Javítás: jewelen a bone Cranium (nem Rib); quivernél a Random replace buborék Jawbone-t ír.
 - Best moves: hovering a suggestion marks in the Mods list what that craft can remove (red dashed frame, the others dim, the "lucky" mod struck through); fill moves highlight the open slot instead. The long "removes a random…" / "replaces: …" lines under the rows are gone (details still open on click), group headers are shorter, and Essence/Alloy/Liquid crafts have their own "Targeted craft" box.
   HU: Best moves: ha egy javaslat fölé viszed az egeret, a Modok listában megjelöli, mit törölhet az a craft (piros szaggatott keret, a többi halványul, a "szerencsés" mod áthúzva); a kitöltő lépéseknél a nyitott helyet emeli ki. A sorok alatti hosszú "véletlen modot töröl…" / "cseréli: …" sorok eltűntek (részletek kattintásra), rövidebb csoportfejlécek, az Essence/Alloy/Liquid craftoknak külön "Célzott craft" keret.
 - Open prefix/suffix is now conspicuous on every item type: green dashed row "+ open prefix" in the Mods list and a green tag under the item name (e.g. "2 open prefix").

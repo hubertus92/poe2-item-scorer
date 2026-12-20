@@ -26,7 +26,7 @@ async function load() {
 }
 
 const LORD_CLS = new Set(["Bow", "Crossbow", "Dagger", "Staff", "Wand", "Sceptre", "Spear", "Talisman", "One Hand Mace", "One Hand Sword", "Two Hand Mace", "Two Hand Sword", "Quiver"]);
-const boneName = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : LORD_CLS.has(c) ? "Jawbone" : "Rib");
+const boneName = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : c === "Jewel" ? "Cranium" : c === "Quiver" || LORD_CLS.has(c) ? "Jawbone" : "Rib");
 
 // poe.ninja build page for a "Class / Skill" label; spirit-gem (minion) skills use the spiritgems filter
 const SPIRIT_GEMS = new Set(["Ravenous Swarm", "Skeletal Storm Mage", "Wild Protector"]);
@@ -283,7 +283,7 @@ export function render(r) {
     // fixed category order, best first inside each category
     const GRP = { chipExalt: "fill", chipExalt2: "fill", chipCat: "fill", chipEss: "targ", chipAlloy: "targ", chipLiquid: "targ" };
     for (const m of mv) m.grp = m.grp === "targ" ? "targ" : m.grp || GRP[m.chip] || "rep";
-    const GO = { fill: 0, rep: 1, targ: 2 };
+    const GO = { fill: 0, targ: 1, rep: 2 };
     // with 2+ open slots on one side, desecrate (best of 3) is the better first step, so it leads the fill box
     const desFirst = (r.open?.p || 0) >= 2 || (r.open?.s || 0) >= 2;
     const ORDER = [...(desFirst ? ["chipDes"] : []), "chipExalt", "chipExalt2", "chipDes", "chipEss", "chipAlloy", "chipLiquid", "chipCat", "chipRandom"];
