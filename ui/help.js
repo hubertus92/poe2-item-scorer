@@ -1,0 +1,55 @@
+// Legend ("?" in the panel footer): every colour, frame and label of the panel, explained.
+// Each entry: [sample class(es), sample text, EN text, HU text]; "H" = section heading.
+const L = [
+  ["H", "Score", "Pontszám"],
+  [["score g"], "7.2", "0–10 scale, score of the item for its best-fitting top build. Green = 6 or more (good), yellow = 4–6 (average), red = under 4 (weak). Bigger = better.", "0–10 skála, az item pontszáma a hozzá legjobban illő top buildre. Zöld = 6 vagy több (jó), sárga = 4–6 (közepes), piros = 4 alatt (gyenge)."],
+  [["score r"], "3.1", "Red score: weak item for every top build.", "Piros pontszám: egyik top buildnek sem jó item."],
+  [["spstar"], "★", "Red star next to the score: the item has a special mod (Genesis Tree, Bloodmark, corrupted implicit…). It counts 0 points; check its value by hand, it may be expensive.", "Piros csillag a pontszám mellett: az itemen különleges mod van (Genesis Tree, Bloodmark, corrupted implicit…). 0 pontot ér, nézd meg kézzel az értékét, drága lehet."],
+  [["tag"], "Base +2.0", "Bonus/penalty for the item base (how popular this base is among top builds).", "Az item base-ének bónusza/büntetése (mennyire népszerű ez a base a top buildeknél)."],
+  [["tag opn"], "2 open prefix", "Free prefix/suffix slots: you can still craft a mod there.", "Szabad prefix/suffix helyek: még craftolhatsz oda modot."],
+  [["keyline"], "★ 2 key mods", "Yellow banner: the best mods of the item (key mods); \"held back by weak mods\" = the other mods drag it down.", "Sárga sáv: az item legjobb modjai (kulcsmodok); a \"held back\" azt jelenti, hogy a gyengébb modok lehúzzák."],
+  ["H", "Mods list", "Modok listája"],
+  [["t"], "T1 S", "Tier (T1 = best) and slot: P = prefix, S = suffix.", "Tier (T1 = legjobb) és hely: P = prefix, S = suffix."],
+  [["n r"], "−0.13", "Points of the mod. Red = at most 0.2 (useless or hurting), green = 1.2 or more (strong). The bar shows the same.", "A mod pontja. Piros = legfeljebb 0,2 (haszontalan vagy árt), zöld = 1,2 vagy több (erős). A sáv ugyanezt mutatja."],
+  [["mod key"], "★ Key mod", "Gold frame and star: key mod, it gives an extra bonus.", "Arany keret és csillag: kulcsmod, extra bónuszt ad."],
+  [["mod weak"], "Weakest", "Red background: the weakest mod, the best one to replace.", "Piros háttér: a leggyengébb mod, ezt érdemes legjobban lecserélni."],
+  [["mod des"], "Desecrated", "Green background: desecrated mod.", "Zöld háttér: desecrated mod."],
+  [["mod cra"], "Crafted", "Blue background: crafted mod (essence, alloy…).", "Kék háttér: crafted mod (essence, alloy…)."],
+  [["mod fra"], "Fractured", "Yellow background: fractured mod, it can never be removed.", "Sárga háttér: fractured mod, soha nem törölhető."],
+  [["mod sp"], "Special", "White row, bold red text: special mod, 0 points (see the red star).", "Fehér sor, vastag piros szöveg: különleges mod, 0 pont (lásd a piros csillagot)."],
+  [["mod openslot"], "+ open suffix", "Green dashed row: free slot, with the points an average new mod would add.", "Zöld szaggatott sor: szabad hely, mellette hány pontot ad egy átlagos új mod."],
+  [["dim"], "Key mod bonus, Base, …", "Grey rows without a tier are corrections that make the sum: key mod bonus, missing common mod, base, small-build correction.", "A tier nélküli szürke sorok a végösszeg korrekciói: kulcsmod bónusz, hiányzó gyakori mod, base, kis build korrekció."],
+  ["H", "Best moves", "Legjobb lépések"],
+  [["mgrp mgrp-fill"], "Fill open …", "Olive-framed box: moves that fill a free slot. Blue box: targeted craft (essence, alloy, liquid). Grey box: replace a mod.", "Olajzöldes keret: szabad hely kitöltése. Kék keret: célzott craft (essence, alloy, liquid). Szürke keret: mod cseréje."],
+  [["chip c-chipExalt"], "Exalt", "Exalted Orb: adds a random mod to a free slot.", "Exalted Orb: véletlen modot ad egy szabad helyre."],
+  [["chip c-chipDes"], "Desecrate", "Bone (and omens): offers 3 mods, you pick the best. \"Lord\" = guaranteed lord mod with the matching omen.", "Bone (és omenek): 3 modot kínál, a legjobbat választod. \"Lord\" = a megfelelő omennel garantált lord mod."],
+  [["chip c-chipEss"], "Essence", "Targeted craft: removes a random mod and adds a guaranteed one (Essence, Alloy, Liquid).", "Célzott craft: töröl egy véletlen modot és garantáltan hozzáad egyet (Essence, Alloy, Liquid)."],
+  [["chip c-chipRandom"], "Random replace", "Dashed grey: Chaos Orb or bone, a random mod is removed.", "Szaggatott szürke: Chaos Orb vagy bone, véletlen mod törlődik."],
+  [["n g"], "8.7", "New score after the move. Green = better than now. ø = average over all outcomes, \"lucky\" = best outcome.", "Új pontszám a lépés után. Zöld = jobb, mint most. ø = az összes kimenetel átlaga, \"lucky\" = a legjobb kimenetel."],
+  [["mod rm-cand"], "Hover", "Hover a move: the Mods list shows what it can remove (red dashed frame, the rest dimmed). The struck-through mod is the lucky one the shown number assumes. Fill moves light up the free slot.", "Egérrel egy lépés fölé állva a Modok listában látod, mit törölhet (piros szaggatott keret, a többi halvány). Az áthúzott mod a szerencsés eset, erre számol a szám. A kitöltő lépések a szabad helyet világítják."],
+  [["dim"], "Click", "Click a move for the details (tiers, removed mod, builds).", "Kattints egy lépésre a részletekért (tierek, törölt mod, buildek)."],
+  ["H", "Best builds", "Legjobb buildek"],
+  [["tag blink"], "Class / Skill 6.1 ↗", "Top builds this item fits, with the score for each. Click: opens the build on poe.ninja in your browser.", "A top buildek, amikhez az item illik, a hozzájuk tartozó ponttal. Kattintásra megnyitja a buildet a poe.ninján a böngésződben."],
+  ["H", "Notes", "Megjegyzések"],
+  [["warn w-bad"], "Corrupted", "Red: bad news (corrupted, low item level…).", "Piros: rossz hír (corrupted, alacsony item szint…)."],
+  [["warn w-fra"], "Fractured", "Yellow: fractured mods.", "Sárga: fractured modok."],
+  [["warn w-good"], "Desecrated", "Green: desecrated / crafted / unrevealed mods.", "Zöld: desecrated / crafted / felfedetlen modok."],
+];
+
+export function renderHelp(lang, el, backText, onBack) {
+  const hu = lang === "hu";
+  const root = el("div", "help");
+  const bar = el("div", "hhead");
+  const b = el("a", "hback", "← " + backText);
+  b.href = "#"; b.addEventListener("click", (e) => { e.preventDefault(); onBack(); });
+  bar.append(b, el("b", "", hu ? "Jelmagyarázat" : "Legend"));
+  root.append(bar);
+  for (const e of L) {
+    if (e[0] === "H") { root.append(el("div", "hsec", hu ? e[2] : e[1])); continue; }
+    const row = el("div", "hrow"), smp = el("div", "hsmp"), s = el("span", e[0].join(" "), e[1]);
+    smp.append(s);
+    row.append(smp, el("div", "htxt", hu ? e[3] : e[2]));
+    root.append(row);
+  }
+  return root;
+}

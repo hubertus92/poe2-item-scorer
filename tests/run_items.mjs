@@ -9,7 +9,6 @@ const scorer = createScorer(JSON.parse(fs.readFileSync(path.join(dataDir, "scori
                             JSON.parse(fs.readFileSync(path.join(dataDir, "power_ref.json"))),
                             JSON.parse(fs.readFileSync(path.join(dataDir, "mod_weights.json"))),
                             JSON.parse(fs.readFileSync(path.join(dataDir, "targeted.json"))),
-                            JSON.parse(fs.readFileSync(path.join(dataDir, "catalyst.json"))),
                             JSON.parse(fs.readFileSync(path.join(dataDir, "special_mods.json"))));
 console.log(`load ${Date.now() - t0} ms`);
 const verbose = process.env.VERBOSE;

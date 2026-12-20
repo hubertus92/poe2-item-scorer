@@ -6,6 +6,28 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+## v0.8.75 (2026-12-20)
+
+- Removed: the Catalyst + Omen of Catalysing Exaltation suggestion is gone from the app everywhere (it is an expensive, advanced craft that only confuses new players).
+  HU: Eltávolítva: a Catalyst + Omen of Catalysing Exaltation javaslat mindenhonnan kikerült az appból (drága, haladó craft, ami csak összezavarja az új játékosokat).
+- New "? Help" link in the panel footer: a legend that explains every colour, frame, chip and label of the panel (English / Hungarian).
+  HU: Új "? Súgó" link a panel láblécében: jelmagyarázat, ami elmagyarázza a panel minden színét, keretét, chipjét és feliratát (angolul / magyarul).
+- Fix: clicking suggestion rows repeatedly made the panel a little wider each time (the resize used the outer window width as the inner width). Fixed.
+  HU: Javítás: a javaslat sorokra kattintgatva a panel minden kattintásnál kicsit szélesebb lett (az átméretezés a külső ablakszélességet használta belsőnek). Javítva.
+- Best moves: Essence / Alloy / Liquid rows have their own box ("Targeted craft"), between Fill and Replace. When the new mod's side is full they say "removes a random prefix/suffix", because the removed mod is always on the same side as the new one (the numbers already worked this way).
+  HU: Best moves: az Essence / Alloy / Liquid sorok saját keretet kaptak ("Célzott craft"), a Kitöltés és a Csere között. Ha az új mod oldala tele van, azt írják, hogy "véletlen prefix/suffix modot töröl", mert a törölt mod mindig az újjal azonos oldalú (a számítás eddig is így működött).
+
+- Fix: the Diluted Liquid Emotions (Ire, Guilt, Greed) and Liquid Paranoia / Envy were missing from the jewel suggestions (e.g. Diluted Liquid Ire → % increased maximum Energy Shield on a Sapphire). Concentrated liquids now show their full name.
+  HU: Javítás: a Diluted Liquid Emotionök (Ire, Guilt, Greed), valamint a Liquid Paranoia és Envy hiányoztak a jewel javaslatokból (pl. Diluted Liquid Ire → % increased maximum Energy Shield Sapphire-en). A Concentrated liquidok most teljes nevükkel látszanak.
+- Fix: on jewels the bone is a Cranium (not a Rib); on quivers the Random replace tooltip says Jawbone.
+  HU: Javítás: jewelen a bone Cranium (nem Rib); quivernél a Random replace buborék Jawbone-t ír.
+- Best moves: hovering a suggestion marks in the Mods list what that craft can remove (red dashed frame, the others dim, the "lucky" mod struck through); fill moves highlight the open slot instead. The long "removes a random…" / "replaces: …" lines under the rows are gone (details still open on click), group headers are shorter, and Essence/Alloy/Liquid crafts have their own "Targeted craft" box.
+  HU: Best moves: ha egy javaslat fölé viszed az egeret, a Modok listában megjelöli, mit törölhet az a craft (piros szaggatott keret, a többi halványul, a "szerencsés" mod áthúzva); a kitöltő lépéseknél a nyitott helyet emeli ki. A sorok alatti hosszú "véletlen modot töröl…" / "cseréli: …" sorok eltűntek (részletek kattintásra), rövidebb csoportfejlécek, az Essence/Alloy/Liquid craftoknak külön "Célzott craft" keret.
+- Open prefix/suffix is now conspicuous on every item type: green dashed row "+ open prefix" in the Mods list and a green tag under the item name (e.g. "2 open prefix").
+  HU: A nyitott prefix/suffix minden itemtípusnál feltűnő: zöld szaggatott sor "+ üres prefix" a Modok listában, és zöld címke az itemnév alatt (pl. "2 nyitott prefix").
+- Best builds are clickable: opens that build on poe.ninja in the default browser (the app itself still makes no network requests).
+  HU: A Legjobb buildek kattinthatók: az alapértelmezett böngészőben megnyitják az adott buildet a poe.ninján (maga az app továbbra sem használ hálózatot).
+
 ## v0.8.64 (2026-12-20)
 
 - Fix: rare armour is measured against its base type (all builds), so build-defining mods that are rare on the type as a whole (e.g. +2 Minion Skills on an int helmet: 11% of int helmets, 91–100% of minion builds) scored as off-build. Now a mod that one of the item's top 3 builds has on at least 75% of its items counts at that build's weight (shrunk by build size). Honour Veil (Sorcerous Tiara, +2 minion, life, 2× T1 res): 4.1 → 5.9.

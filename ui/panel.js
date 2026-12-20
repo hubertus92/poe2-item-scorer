@@ -1,11 +1,13 @@
 import { createScorer } from "./engine/scorer.js";
-import { t, setLang } from "./i18n.js";
+import { t, setLang, getLang } from "./i18n.js";
+import { renderHelp } from "./help.js";
 
 const tauri = window.__TAURI__;
 const $body = document.getElementById("body");
 const $footL = document.getElementById("foot-l");
 let scorer = null;
 let layout = "merged";
+let leagueId = "conquerorsofwraeclast";
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -18,13 +20,27 @@ const cleanText = (s) => s.replace(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)/g, "").repla
 
 async function load() {
   const j = async (f) => (await fetch(`data/${f}`)).json();
-  const [data, slim, power, weights, targeted, catalyst, special] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json"), j("mod_weights.json"), j("targeted.json"), j("catalyst.json"), j("special_mods.json")]);
-  scorer = createScorer(data, slim, power, weights, targeted, catalyst, special);
+  const [data, slim, power, weights, targeted, special] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json"), j("mod_weights.json"), j("targeted.json"), j("special_mods.json")]);
+  leagueId = data.league || leagueId;
+  scorer = createScorer(data, slim, power, weights, targeted, special);
   $body.replaceChildren(el("div", "msg", t("ready")));
 }
 
 const LORD_CLS = new Set(["Bow", "Crossbow", "Dagger", "Staff", "Wand", "Sceptre", "Spear", "Talisman", "One Hand Mace", "One Hand Sword", "Two Hand Mace", "Two Hand Sword", "Quiver"]);
-const boneName = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : LORD_CLS.has(c) ? "Jawbone" : "Rib");
+const boneName = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : c === "Jewel" ? "Cranium" : c === "Quiver" || LORD_CLS.has(c) ? "Jawbone" : "Rib");
+
+// poe.ninja build page for a "Class / Skill" label; spirit-gem (minion) skills use the spiritgems filter
+const SPIRIT_GEMS = new Set(["Ravenous Swarm", "Skeletal Storm Mage", "Wild Protector"]);
+function ninjaUrl(build) {
+  const [cls, skill] = build.split(" / ");
+  const q = (x) => encodeURIComponent(x).replace(/%20/g, "+");
+  return `https://poe.ninja/poe2/builds/${leagueId}?class=${q(cls)}&${SPIRIT_GEMS.has(skill) ? "spiritgems" : "skills"}=${q(skill || "")}`;
+}
+function openUrl(url) {
+  const o = tauri?.opener;
+  if (o?.openUrl) o.openUrl(url).catch(() => {});
+  else window.open(url, "_blank", "noopener");
+}
 
 function section(title, right) {
   const s = el("div", "sec");
@@ -32,7 +48,15 @@ function section(title, right) {
   return s;
 }
 
+let lastResult = null;
+function showHelp() {
+  $body.replaceChildren(renderHelp(getLang(), el, t("helpBack"), () => { if (lastResult) render(lastResult); else $body.replaceChildren(el("div", "msg", t("ready"))); fitAndShow(); }));
+  $footL.textContent = "";
+  fitAndShow();
+}
+
 export function render(r) {
+  lastResult = r;
   $body.replaceChildren();
   $footL.textContent = "";
   if (r.error) {
@@ -49,6 +73,7 @@ export function render(r) {
   left.lastChild.style.fontWeight = "600";
   const sub = el("div", "dim", [it.name ? it.base : "", it.baseClass, it.ilvl ? `ilvl ${it.ilvl}` : ""].filter(Boolean).join(" · ") + "  ");
   if (it.baseClass !== "Jewel") sub.append(el("span", "tag", `${t("base")} ${r.baseBonus > 0 ? "+" : ""}${r.baseBonus.toFixed(1)}`));
+  for (const g of ["p", "s"]) if (r.open?.[g] > 0) sub.append(el("span", "tag opn", t(g === "p" ? "tagOpenP" : "tagOpenS", { n: r.open[g] })));
   left.append(sub);
   const scoreEl = el("div", `score ${scoreCls(r.score)}`, r.score.toFixed(1));
   if (r.special?.length) {
@@ -70,6 +95,7 @@ export function render(r) {
 
   const weakest = r.reveal ? null : r.suggestion?.replace?.weakest ?? (r.suggestion?.weakest.startsWith("(open") ? null : r.suggestion?.weakest);
   const mods = section(t("mods"), t("pts"));
+  const modRows = [], openRows = { p: [], s: [] };
   for (const m of r.mods) {
     const isWeak = m.text === weakest;
     const row = el("div", "mod" + (isWeak ? " weak" : m.desecrated ? " des" : m.crafted ? " cra" : m.fractured ? " fra" : "") + (m.core > 0 ? " key" : ""));
@@ -85,6 +111,7 @@ export function render(r) {
     bar.append(fill); mid.append(bar);
     row.append(mid, el("span", "n " + (m.points >= 1.2 ? "g" : m.points <= 0.2 ? "r" : ""), m.points.toFixed(2)));
     mods.append(row);
+    modRows.push({ row, m });
   }
   // Special mods (Genesis Tree, Bloodmarks, special desecrated, corrupted implicit): flagged, 0 points
   for (const m of r.special || []) {
@@ -101,9 +128,14 @@ export function render(r) {
     const row = el("div", "mod");
     row.append(el("span", "t", "—"), el("span", dimCls, label), el("span", "n " + dimCls, val));
     mods.append(row);
+    return row;
   };
   for (const [g, n] of Object.entries(r.open || {}))
-    for (let i = 0; i < n; i++) extra(t(g === "p" ? "openPrefix" : "openSuffix"), sign(r.openPts));
+    for (let i = 0; i < n; i++) {
+      const row = extra(t(g === "p" ? "openPrefix" : "openSuffix"), sign(r.openPts), "g");
+      row.classList.add("openslot");
+      openRows[g]?.push(row);
+    }
   const unrev = (it.unrevealed?.p || 0) + (it.unrevealed?.s || 0);
   for (let i = 0; i < unrev; i++) extra(t("unrevealed"), sign(r.unrevealedPts));
   if (r.coreBonus > 0) extra(t("coreRow"), sign(r.coreBonus), "");
@@ -132,7 +164,12 @@ export function render(r) {
   };
   const buildsSec = () => {
     const b = section(t("bestBuilds"));
-    for (const x of r.topBuilds) b.append(el("span", "tag", `${x.build} ${x.score.toFixed(1)}`));
+    for (const x of r.topBuilds) {
+      const a = el("span", "tag blink", `${x.build} ${x.score.toFixed(1)} ↗`);
+      a.title = t("buildTip");
+      a.addEventListener("click", () => openUrl(ninjaUrl(x.build)));
+      b.append(a);
+    }
     return b;
   };
   const targetedSec = () => {
@@ -164,26 +201,6 @@ export function render(r) {
     }
     return ds;
   };
-  const catLine = (c) => {
-    const pct = (x) => Math.round(x * 100);
-    return [`${c.name} + Omen of Catalysing Exaltation`, t("catChance", { p: pct(c.p), p0: pct(c.p0), tag: c.tag })];
-  };
-  const catSec = () => {
-    const cs = section(t("catTitle"));
-    cs.append(el("div", "dim", t("catPlain", { a: r.catalyst.rows[0].plain.toFixed(1) })));
-    for (const c of r.catalyst.rows) {
-      const row = el("div", "trow"), [l1, l2] = catLine(c);
-      const top = el("div", "tline"); top.append(el("b", "", l1));
-      const nums = el("span", "n dim"); nums.append(`${t("targAvg")} `, el("b", "g", c.avg.toFixed(1)));
-      top.append(nums);
-      row.append(top, el("div", "dim bl", l2));
-      if (r.topBuilds.length > 1) row.append(el("div", "dim bl", c.build));
-      cs.append(row);
-    }
-    cs.append(el("div", "dim bl", t("catNote", { q: r.catalyst.quality })));
-    return cs;
-  };
-
   const isFill = !!sg && sg.weakest.startsWith("(open");
   const fillSecs = () => {
     const out = [];
@@ -202,6 +219,28 @@ export function render(r) {
     return out;
   };
 
+  // hovering a move marks what it removes (red dashed, lucky one struck through) or the open slot it fills
+  const clearHl = () => {
+    mods.classList.remove("hov");
+    for (const { row } of modRows) row.classList.remove("rm-cand", "rm-lucky");
+    for (const g of ["p", "s"]) for (const row of openRows[g]) row.classList.remove("op-hl");
+  };
+  const showHl = (hl) => {
+    clearHl();
+    if (!hl) return;
+    if (hl.fillGens) {
+      for (const g of hl.fillGens) openRows[g]?.[0]?.classList.add("op-hl");
+    } else {
+      for (const { row, m } of modRows) {
+        if (m.fractured || !hl.cand(m)) continue;
+        row.classList.add("rm-cand");
+        if (hl.lucky && cleanText(m.text) === cleanText(hl.lucky)) row.classList.add("rm-lucky");
+      }
+    }
+    mods.classList.add("hov");
+  };
+  const anyMod = () => true;
+
   // ---- "best moves": every option in one list, best first; tap a row for the details ----
   const movesSec = () => {
     const mv = [];
@@ -210,31 +249,30 @@ export function render(r) {
     const slot = (g) => t(g === "p" ? "prefix" : "suffix");
     if (sg) {
       for (const c of sg.replacements.slice(0, 3))
-        mv.push({ chip: isFill ? "chipExalt" : "chipRandom", title: cleanText(c.text), sub: c.target ? `${slot(c.gen)} · ↻ ` + t("replaces") + cleanText(c.target) : slot(c.gen), score: c.newScore, det: [tierLine(c), buildLine(c.builds)] });
-      if (sg.both) mv.push({ chip: "chipExalt2", title: sg.both.picks.map((p) => cleanText(p.text)).join(" + "), sub: "", score: sg.both.score, det: [] });
+        mv.push({ chip: isFill ? "chipExalt" : "chipRandom", title: cleanText(c.text), sub: slot(c.gen), score: c.newScore, hl: isFill ? { fillGens: [c.gen] } : { cand: anyMod, lucky: c.target }, det: [c.target ? el("div", "dim bl", t("replaces") + cleanText(c.target)) : null, tierLine(c), buildLine(c.builds)] });
+      if (sg.both) mv.push({ chip: "chipExalt2", title: sg.both.picks.map((p) => cleanText(p.text)).join(" + "), sub: "", score: sg.both.score, hl: { fillGens: [...new Set(sg.both.picks.map((p) => p.gen))] }, det: [] });
       if (sg.replace) {
         const c = sg.replace.replacements[0];
-        mv.push({ chip: "chipRandom", title: cleanText(c.text), sub: `${slot(c.gen)} · ↻ ` + t("replaces") + cleanText(sg.replace.weakest), score: c.newScore, det: [tierLine(c), buildLine(c.builds)] });
+        mv.push({ chip: "chipRandom", title: cleanText(c.text), sub: slot(c.gen), score: c.newScore, hl: { cand: anyMod, lucky: sg.replace.weakest }, det: [el("div", "dim bl", t("replaces") + cleanText(sg.replace.weakest)), tierLine(c), buildLine(c.builds)] });
       }
     }
     for (const c of r.targeted || [])
-      mv.push({ chip: c.kind === "alloy" ? "chipAlloy" : c.kind === "liquid" ? "chipLiquid" : "chipEss", title: c.name + " → " + cleanText(c.text), sub: `${t("targAvg")} ${c.avg.toFixed(1)} · ${t("randRem")}`, score: c.best, rnd: true,
+      mv.push({ chip: c.kind === "alloy" ? "chipAlloy" : c.kind === "liquid" ? "chipLiquid" : "chipEss", title: c.name + " → " + cleanText(c.text), grp: "targ", sub: `${slot(c.gen)} · ${t("targAvg")} ${c.avg.toFixed(1)}`, score: c.best, rnd: true,
+        hl: { cand: (m) => (r.open?.[c.gen] || 0) === 0 ? m.gen === c.gen : true, lucky: c.removes },
         det: [el("div", "dim bl", t("targIf") + cleanText(c.removes) + " · " + t("targP", { p: Math.round(c.pImprove * 100) })), buildLine(c.builds)] });
     for (const c of r.desecrate || [])
-      mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lords: c.lords, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${t("targBest")} ${c.best.toFixed(1)} · ${t("best3")}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
+      mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lords: c.lords, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${slot(c.gen)} · ${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
+        hl: c.fill ? { fillGens: [c.gen] } : { cand: (m) => m.gen === c.gen, lucky: c.removes },
         det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), buildLine(c.builds)] });
-    for (const c of r.catalyst?.rows || []) {
-      const [l1, l2] = catLine(c);
-      mv.push({ chip: "chipCat", title: l1, sub: l2, score: c.avg, avg: true, det: [el("div", "dim bl", t("catPlain", { a: c.plain.toFixed(1) })), el("div", "dim bl", t("catNote", { q: r.catalyst.quality }))] });
-    }
     if (!mv.length) return null;
     // fixed category order, best first inside each category
-    const GRP = { chipExalt: "fill", chipExalt2: "fill", chipCat: "fill" };
-    for (const m of mv) m.grp = m.grp || GRP[m.chip] || "rep";
+    const GRP = { chipExalt: "fill", chipExalt2: "fill", chipEss: "targ", chipAlloy: "targ", chipLiquid: "targ" };
+    for (const m of mv) m.grp = m.grp === "targ" ? "targ" : m.grp || GRP[m.chip] || "rep";
+    const GO = { fill: 0, targ: 1, rep: 2 };
     // with 2+ open slots on one side, desecrate (best of 3) is the better first step, so it leads the fill box
     const desFirst = (r.open?.p || 0) >= 2 || (r.open?.s || 0) >= 2;
-    const ORDER = [...(desFirst ? ["chipDes"] : []), "chipExalt", "chipExalt2", "chipDes", "chipEss", "chipAlloy", "chipLiquid", "chipCat", "chipRandom"];
-    mv.sort((x, y) => (x.grp === "fill" ? 0 : 1) - (y.grp === "fill" ? 0 : 1) || ORDER.indexOf(x.chip) - ORDER.indexOf(y.chip) || y.score - x.score);
+    const ORDER = [...(desFirst ? ["chipDes"] : []), "chipExalt", "chipExalt2", "chipDes", "chipEss", "chipAlloy", "chipLiquid", "chipRandom"];
+    mv.sort((x, y) => GO[x.grp] - GO[y.grp] || ORDER.indexOf(x.chip) - ORDER.indexOf(y.chip) || y.score - x.score);
     const sec = section(t("movesTitle"));
     const shown = mv.filter((m) => m.chip !== "chipRandom" || mv.filter((q) => q.chip === "chipRandom").indexOf(m) < 2);
     let lastG = null, box = sec;
@@ -242,7 +280,7 @@ export function render(r) {
     for (const m of shown) {
       const g = m.grp;
       // fill and replace moves each get their own framed box, so the two kinds don't blur together
-      if (g !== lastG) { box = el("div", "mgrp mgrp-" + g); box.append(el("div", "dim hd", g === "fill" ? t("hdFill", { s: openTypes }) : t("hdReplace"))); sec.append(box); }
+      if (g !== lastG) { box = el("div", "mgrp mgrp-" + g); box.append(el("div", "dim hd", g === "fill" ? t("hdFill", { s: openTypes }) : g === "targ" ? t("hdTarg") : t("hdReplace"))); sec.append(box); }
       lastG = g;
       const row = el("div", "move");
       const top = el("div", "mtop");
@@ -254,6 +292,7 @@ export function render(r) {
       top.lastChild.className = "n " + (m.score > r.score + 0.05 ? "g" : "dim");
       const det = el("div", "mdet"); for (const d of m.det) if (d) det.append(d);
       row.append(top, det);
+      if (m.hl) { top.addEventListener("mouseenter", () => showHl(m.hl)); top.addEventListener("mouseleave", clearHl); }
       if (m.det.some(Boolean)) top.addEventListener("click", () => { row.classList.toggle("open"); fitAndShow(); });
       box.append(row);
     }
@@ -301,7 +340,6 @@ export function render(r) {
       ["tabMods", () => [mods, notesSec()], 0],
       [isFill ? "tabFill" : "tabReplace", () => fillList, fillList.length ? (sg.replacements.length + (sg.both ? 1 : 0) + (sg.replace ? 1 : 0)) : 0],
       ["tabCrafts", () => [r.targeted && targetedSec(), r.desecrate && desSec()], (r.targeted?.length || 0) + (r.desecrate?.length || 0)],
-      ["tabCatalyst", () => [r.catalyst && catSec()], r.catalyst?.rows.length || 0],
       ["tabBuilds", () => [buildsSec()], 0],
     ].filter((x, i, a) => i === 0 || i === a.length - 1 || x[2] > 0);
     const bar = el("div", "tabs"), pane = el("div");
@@ -349,10 +387,12 @@ function applyOpacity(st) {
   setLang(st?.language);
   layout = st?.layout === "tabs" ? "tabs" : "merged";
   const g = document.getElementById("gear"); if (g) g.textContent = t("settings");
+  const h = document.getElementById("help"); if (h) h.textContent = t("helpLink");
   document.getElementById("esc").textContent = t("esc");
 }
 tauri?.core.invoke("get_settings").then(applyOpacity).catch(() => {});
 tauri?.event.listen("settings-changed", (e) => applyOpacity(e.payload));
+document.getElementById("help")?.addEventListener("click", (e) => { e.preventDefault(); showHelp(); });
 document.getElementById("gear")?.addEventListener("click", () => tauri?.core.invoke("open_settings"));
 const hide = () => tauri?.core.invoke("hide_panel");
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
