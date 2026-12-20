@@ -56,3 +56,8 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .mod.op-hl{border-style:solid;background:#1d3a24;box-shadow:0 0 0 1px #5fd06b}
 .tag.blink{cursor:pointer}.tag.blink:hover{background:#3a3a44;color:#fff}
 .mgrp-targ{border-color:#2f4a6a}
+/* every mod row has the same box, so key / weak / removable frames line up exactly */
+.mod{margin:1px -4px;padding:2px 4px;border-radius:3px}
+.mod.openslot{margin:2px -4px}
+.mod.rm-cand{outline:1px dashed #e05555;outline-offset:0}
+.mod.key{outline-offset:0}
