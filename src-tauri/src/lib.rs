@@ -332,6 +332,7 @@ fn run_flow(app: &AppHandle, s: &Settings, manual: bool) {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _sc, ev| {

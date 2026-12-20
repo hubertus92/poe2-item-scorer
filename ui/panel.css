@@ -47,3 +47,12 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .hd{font-size:11px;margin:6px 0 2px;font-style:italic}
 .chip.rnd{outline:1px dashed #666;outline-offset:1px}
 .mgrp{border:1px solid #33333a;border-radius:4px;padding:2px 7px 4px;margin:6px 0}.mgrp .hd{margin-top:3px}.mgrp-fill{border-color:#4a4420}.mgrp .move:nth-child(2){border-top:0}
+
+.mod.openslot{border:1px dashed #3f9a4a;border-radius:3px;padding:2px 4px;margin:2px -4px;background:#10240f}
+.tag.opn{background:#16301c;color:#8fe39b;border:1px solid #3f9a4a;margin-left:4px}
+.hov .mod{opacity:.45;transition:opacity .08s}.hov .mod.rm-cand,.hov .mod.op-hl{opacity:1}
+.mod.rm-cand{outline:1px dashed #e05555;outline-offset:1px;border-radius:3px}
+.mod.rm-lucky>div>span:not(.star):not(.r){text-decoration:line-through;text-decoration-color:#ff6b6b}
+.mod.op-hl{border-style:solid;background:#1d3a24;box-shadow:0 0 0 1px #5fd06b}
+.tag.blink{cursor:pointer}.tag.blink:hover{background:#3a3a44;color:#fff}
+.mgrp-targ{border-color:#2f4a6a}

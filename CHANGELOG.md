@@ -6,6 +6,13 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Best moves: hovering a suggestion marks in the Mods list what that craft can remove (red dashed frame, the others dim, the "lucky" mod struck through); fill moves highlight the open slot instead. The long "removes a random…" / "replaces: …" lines under the rows are gone (details still open on click), group headers are shorter, and Essence/Alloy/Liquid crafts have their own "Targeted craft" box.
+  HU: Best moves: ha egy javaslat fölé viszed az egeret, a Modok listában megjelöli, mit törölhet az a craft (piros szaggatott keret, a többi halványul, a "szerencsés" mod áthúzva); a kitöltő lépéseknél a nyitott helyet emeli ki. A sorok alatti hosszú "véletlen modot töröl…" / "cseréli: …" sorok eltűntek (részletek kattintásra), rövidebb csoportfejlécek, az Essence/Alloy/Liquid craftoknak külön "Célzott craft" keret.
+- Open prefix/suffix is now conspicuous on every item type: green dashed row "+ open prefix" in the Mods list and a green tag under the item name (e.g. "2 open prefix").
+  HU: A nyitott prefix/suffix minden itemtípusnál feltűnő: zöld szaggatott sor "+ üres prefix" a Modok listában, és zöld címke az itemnév alatt (pl. "2 nyitott prefix").
+- Best builds are clickable: opens that build on poe.ninja in the default browser (the app itself still makes no network requests).
+  HU: A Legjobb buildek kattinthatók: az alapértelmezett böngészőben megnyitják az adott buildet a poe.ninján (maga az app továbbra sem használ hálózatot).
+
 ## v0.8.64 (2026-12-20)
 
 - Fix: rare armour is measured against its base type (all builds), so build-defining mods that are rare on the type as a whole (e.g. +2 Minion Skills on an int helmet: 11% of int helmets, 91–100% of minion builds) scored as off-build. Now a mod that one of the item's top 3 builds has on at least 75% of its items counts at that build's weight (shrunk by build size). Honour Veil (Sorcerous Tiara, +2 minion, life, 2× T1 res): 4.1 → 5.9.
