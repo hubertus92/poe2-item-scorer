@@ -4,7 +4,7 @@ import { parseItem, normLine } from "./parser.js";
 import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
-  lowIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
+  lowIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildCoreW: 0.75, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
   unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, targetQ: 0.95, catClasses: ["Ring", "Amulet"], catQ: 20, catK: 4, catMinGain: 0.05, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
@@ -188,12 +188,12 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     return v;
   }
 
-  function scoreInGroup(item, g, pool) {
+  function scoreInGroup(item, g, pool, wBoost) {
     const isMagic = item.rarity !== "Rare";
     const [nP, nS] = item.slots;
     const vOpen = item.corrupted ? 0 : isMagic ? CFG.vOpenMagic : CFG.vOpenRare;
     const modsV = item.mods.map((pm) => {
-      const w = pm.match ? wOf(pm.match, g) : 0;
+      const w = pm.match ? Math.max(wOf(pm.match, g), wBoost ? wBoost(pm.match) : 0) : 0;
       return { pm, w, v: modValue(pm, w, pool) };
     });
     // a third (or more) elemental resistance is worth much less: top items rarely have three
@@ -706,7 +706,13 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const attr = attrOf(item.base);
     const tg = item.rarity === "Rare" && attr && groupsAll.find((g) => g.build === "TYPE:" + attr);
     if (tg && tg.n >= CFG.typeMinN) {
-      const rt = scoreInGroup(item, tg, pool);
+      // Build-defining mods (e.g. +minion levels for minion builds) are rare on the type as a whole:
+      // a mod that a top build has on nearly every item counts at that build's weight (shrunk by its size).
+      const coreW = (m) => Math.max(0, ...builds.slice(0, 3).map((r) => {
+        const wb = wOf(m, r.g);
+        return wb >= CFG.buildCoreW ? wb * (r.g.n / (r.g.n + CFG.shrinkK)) : 0;
+      }));
+      const rt = scoreInGroup(item, tg, pool, coreW);
       const bonusOf = (Mt, Mb) => Math.min(CFG.buildBonusMax, CFG.buildBonusK * Math.max(0, Mb - Mt));
       finalOf = (hm, hc, hp) => clamp(blend(raw(rt, hm(rt), hc?.(rt), hp?.(rt))) + bonusOf(hm(rt), builds.length ? Math.max(...builds.map(hm)) : hm(rt)));
       hGroups = [rt, ...builds];

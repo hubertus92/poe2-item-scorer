@@ -6,6 +6,9 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Fix: rare armour is measured against its base type (all builds), so build-defining mods that are rare on the type as a whole (e.g. +2 Minion Skills on an int helmet: 11% of int helmets, 91–100% of minion builds) scored as off-build. Now a mod that one of the item's top 3 builds has on at least 75% of its items counts at that build's weight (shrunk by build size). Honour Veil (Sorcerous Tiara, +2 minion, life, 2× T1 res): 4.1 → 5.9.
+  HU: Javítás: a rare páncélt a base típusához (összes build) mérjük, ezért a buildet meghatározó, de a típuson ritka modok (pl. +2 Minion Skills int sisakon: az int sisakok 11%-a, minion buildek 91–100%-a) build-idegennek számítottak. Most ha az item top 3 buildje közül valamelyiknél a mod az itemek legalább 75%-án rajta van, annak a buildnek a súlyával számít (build méretével arányosan csökkentve). Honour Veil (Sorcerous Tiara, +2 minion, life, 2× T1 resi): 4,1 → 5,9.
+
 ## v0.8.59 (2026-12-19)
 
 - Fix: replacing a resistance with a better-tier resistance was undervalued when the item already had three resistances (the suggestion always applied the third-resistance discount to the new mod, though a better mod pushes another one down instead). Suggestions now match the real re-score (Cold T4 → T1 on the Gale Suit: +0.8).
