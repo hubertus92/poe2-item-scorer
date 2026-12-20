@@ -1,0 +1,23 @@
+Item Class: Rings
+Rarity: Rare
+Storm Whorl
+Iron Ring
+--------
+Requires: Level 64
+--------
+Item Level: 82
+--------
+{ Implicit Modifier — Damage, Physical, Attack }
+Adds 1 to 4 Physical Damage to Attacks
+--------
+{ Prefix Modifier "Tempered" (Tier: 2) — Damage, Physical, Attack }
+Adds 14(10-15) to 22(18-26) Physical Damage to Attacks
+{ Prefix Modifier "Collector's" (Tier: 2) }
+13(12-15)% increased Rarity of Items found
+{ Fractured Suffix Modifier "of Bliss" (Tier: 3) — Mana }
+43(40-49)% increased Mana Regeneration Rate
+{ Suffix Modifier "of Magma" (Tier: 2) — Elemental, Fire, Resistance }
++38(36-40)% to Fire Resistance
+{ Suffix Modifier "of Bameth" (Tier: 1) — Chaos, Resistance }
++24(24-27)% to Chaos Resistance
+

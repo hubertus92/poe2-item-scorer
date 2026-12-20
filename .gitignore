@@ -4,3 +4,10 @@ data/base_items.min.json
 items/
 node_modules/
 __pycache__/
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+ui/engine/
+ui/data/
+ui/version.json
+dist/

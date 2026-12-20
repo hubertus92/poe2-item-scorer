@@ -1,0 +1,127 @@
+//! Thin Windows helpers: foreground window, window rect, key state, and one atomic Ctrl+Alt+C key sequence.
+
+#[cfg(windows)]
+mod imp {
+    use windows::Win32::Foundation::{HWND, RECT};
+    use windows::Win32::UI::Input::KeyboardAndMouse::*;
+    use windows::Win32::UI::WindowsAndMessaging::*;
+
+    fn hwnd(h: isize) -> HWND {
+        HWND(h as *mut core::ffi::c_void)
+    }
+
+    /// (handle, title) of the foreground window.
+    pub fn foreground() -> Option<(isize, String)> {
+        unsafe {
+            let h = GetForegroundWindow();
+            if h.0.is_null() {
+                return None;
+            }
+            let mut buf = [0u16; 256];
+            let n = GetWindowTextW(h, &mut buf);
+            Some((h.0 as isize, String::from_utf16_lossy(&buf[..n.max(0) as usize])))
+        }
+    }
+
+    pub fn set_foreground(h: isize) {
+        unsafe {
+            let _ = SetForegroundWindow(hwnd(h));
+        }
+    }
+
+    /// (left, top, width, height) in physical pixels.
+    pub fn window_rect(h: isize) -> Option<(i32, i32, i32, i32)> {
+        unsafe {
+            let mut r = RECT::default();
+            GetWindowRect(hwnd(h), &mut r).ok()?;
+            Some((r.left, r.top, r.right - r.left, r.bottom - r.top))
+        }
+    }
+
+    pub fn modifiers_down() -> bool {
+        unsafe {
+            [VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN]
+                .iter()
+                .any(|k| (GetAsyncKeyState(k.0 as i32) as u16 & 0x8000) != 0)
+        }
+    }
+
+    /// Sends Ctrl(+Alt)+C as ONE SendInput call (one action as far as the game is concerned).
+    pub fn send_copy(with_alt: bool) {
+        let key = |vk: VIRTUAL_KEY, up: bool| INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: vk,
+                    wScan: 0,
+                    dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) },
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        };
+        let mut v = vec![key(VK_CONTROL, false)];
+        if with_alt {
+            v.push(key(VK_MENU, false));
+        }
+        v.push(key(VK_C, false));
+        v.push(key(VK_C, true));
+        if with_alt {
+            v.push(key(VK_MENU, true));
+        }
+        v.push(key(VK_CONTROL, true));
+        unsafe {
+            SendInput(&v, std::mem::size_of::<INPUT>() as i32);
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod imp {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::*;
+    use x11rb::protocol::xtest::fake_input;
+
+    pub fn foreground() -> Option<(isize, String)> { None }
+    pub fn set_foreground(_h: isize) {}
+    pub fn window_rect(_h: isize) -> Option<(i32, i32, i32, i32)> { None }
+    pub fn modifiers_down() -> bool { false }
+
+    /// Wayland does not allow fake key events: the user copies by hand there.
+    pub fn is_wayland() -> bool {
+        std::env::var("WAYLAND_DISPLAY").is_ok() && std::env::var("DISPLAY").is_err()
+    }
+
+    /// X11: Ctrl(+Alt)+C through the XTEST extension, all requests flushed together (evdev keycodes: Ctrl 37, Alt 64, C 54).
+    pub fn send_copy(with_alt: bool) {
+        let Ok((conn, screen)) = x11rb::connect(None) else { return };
+        let root = conn.setup().roots[screen].root;
+        let mut keys = vec![37u8];
+        if with_alt {
+            keys.push(64);
+        }
+        keys.push(54);
+        for k in &keys {
+            let _ = fake_input(&conn, KEY_PRESS_EVENT, *k, 0, root, 0, 0, 0);
+        }
+        for k in keys.iter().rev() {
+            let _ = fake_input(&conn, KEY_RELEASE_EVENT, *k, 0, root, 0, 0, 0);
+        }
+        let _ = conn.flush();
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+mod imp {
+    pub fn foreground() -> Option<(isize, String)> { None }
+    pub fn set_foreground(_h: isize) {}
+    pub fn window_rect(_h: isize) -> Option<(i32, i32, i32, i32)> { None }
+    pub fn modifiers_down() -> bool { false }
+    pub fn is_wayland() -> bool { false }
+    pub fn send_copy(_with_alt: bool) {}
+}
+
+#[cfg(windows)]
+pub fn is_wayland() -> bool { false }
+
+pub use imp::*;

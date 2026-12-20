@@ -1,0 +1,24 @@
+Item Class: Amulets
+Rarity: Rare
+Vengeance Pendant
+Jade Amulet
+--------
+Requires: Level 60
+--------
+Item Level: 79
+--------
+{ Implicit Modifier — Attribute }
++15(10-15) to Dexterity
+--------
+{ Prefix Modifier "Precise" (Tier: 6) — Attack }
++71(61-84) to Accuracy Rating
+{ Prefix Modifier "Ethereal" (Tier: 1) }
++48(47-50) to Spirit
+{ Prefix Modifier "Healthy" (Tier: 5) — Life }
++65(60-79) to maximum Life
+{ Suffix Modifier "of the Lost" (Tier: 6) — Chaos, Resistance }
++6(4-7)% to Chaos Resistance
+{ Suffix Modifier "of the Furnace" (Tier: 4) — Elemental, Fire, Resistance }
++28(26-30)% to Fire Resistance
+{ Suffix Modifier "of the Sorcerer" (Tier: 1) — Caster, Gem }
++3 to Level of all Spell Skills
