@@ -6,6 +6,10 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+## v0.8.75 (2026-12-20)
+
+- Removed: the Catalyst + Omen of Catalysing Exaltation suggestion is gone from the app everywhere (it is an expensive, advanced craft that only confuses new players).
+  HU: Eltávolítva: a Catalyst + Omen of Catalysing Exaltation javaslat mindenhonnan kikerült az appból (drága, haladó craft, ami csak összezavarja az új játékosokat).
 - New "? Help" link in the panel footer: a legend that explains every colour, frame, chip and label of the panel (English / Hungarian).
   HU: Új "? Súgó" link a panel láblécében: jelmagyarázat, ami elmagyarázza a panel minden színét, keretét, chipjét és feliratát (angolul / magyarul).
 - Fix: clicking suggestion rows repeatedly made the panel a little wider each time (the resize used the outer window width as the inner width). Fixed.

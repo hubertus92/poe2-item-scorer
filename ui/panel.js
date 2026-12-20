@@ -20,9 +20,9 @@ const cleanText = (s) => s.replace(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)/g, "").repla
 
 async function load() {
   const j = async (f) => (await fetch(`data/${f}`)).json();
-  const [data, slim, power, weights, targeted, catalyst, special] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json"), j("mod_weights.json"), j("targeted.json"), j("catalyst.json"), j("special_mods.json")]);
+  const [data, slim, power, weights, targeted, special] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json"), j("mod_weights.json"), j("targeted.json"), j("special_mods.json")]);
   leagueId = data.league || leagueId;
-  scorer = createScorer(data, slim, power, weights, targeted, catalyst, special);
+  scorer = createScorer(data, slim, power, weights, targeted, special);
   $body.replaceChildren(el("div", "msg", t("ready")));
 }
 
@@ -201,26 +201,6 @@ export function render(r) {
     }
     return ds;
   };
-  const catLine = (c) => {
-    const pct = (x) => Math.round(x * 100);
-    return [`${c.name} + Omen of Catalysing Exaltation`, t("catChance", { p: pct(c.p), p0: pct(c.p0), tag: c.tag })];
-  };
-  const catSec = () => {
-    const cs = section(t("catTitle"));
-    cs.append(el("div", "dim", t("catPlain", { a: r.catalyst.rows[0].plain.toFixed(1) })));
-    for (const c of r.catalyst.rows) {
-      const row = el("div", "trow"), [l1, l2] = catLine(c);
-      const top = el("div", "tline"); top.append(el("b", "", l1));
-      const nums = el("span", "n dim"); nums.append(`${t("targAvg")} `, el("b", "g", c.avg.toFixed(1)));
-      top.append(nums);
-      row.append(top, el("div", "dim bl", l2));
-      if (r.topBuilds.length > 1) row.append(el("div", "dim bl", c.build));
-      cs.append(row);
-    }
-    cs.append(el("div", "dim bl", t("catNote", { q: r.catalyst.quality })));
-    return cs;
-  };
-
   const isFill = !!sg && sg.weakest.startsWith("(open");
   const fillSecs = () => {
     const out = [];
@@ -284,18 +264,14 @@ export function render(r) {
       mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lords: c.lords, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${slot(c.gen)} · ${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
         hl: c.fill ? { fillGens: [c.gen] } : { cand: (m) => m.gen === c.gen, lucky: c.removes },
         det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), buildLine(c.builds)] });
-    for (const c of r.catalyst?.rows || []) {
-      const [l1, l2] = catLine(c);
-      mv.push({ chip: "chipCat", title: l1, sub: l2, score: c.avg, avg: true, det: [el("div", "dim bl", t("catPlain", { a: c.plain.toFixed(1) })), el("div", "dim bl", t("catNote", { q: r.catalyst.quality }))] });
-    }
     if (!mv.length) return null;
     // fixed category order, best first inside each category
-    const GRP = { chipExalt: "fill", chipExalt2: "fill", chipCat: "fill", chipEss: "targ", chipAlloy: "targ", chipLiquid: "targ" };
+    const GRP = { chipExalt: "fill", chipExalt2: "fill", chipEss: "targ", chipAlloy: "targ", chipLiquid: "targ" };
     for (const m of mv) m.grp = m.grp === "targ" ? "targ" : m.grp || GRP[m.chip] || "rep";
     const GO = { fill: 0, targ: 1, rep: 2 };
     // with 2+ open slots on one side, desecrate (best of 3) is the better first step, so it leads the fill box
     const desFirst = (r.open?.p || 0) >= 2 || (r.open?.s || 0) >= 2;
-    const ORDER = [...(desFirst ? ["chipDes"] : []), "chipExalt", "chipExalt2", "chipDes", "chipEss", "chipAlloy", "chipLiquid", "chipCat", "chipRandom"];
+    const ORDER = [...(desFirst ? ["chipDes"] : []), "chipExalt", "chipExalt2", "chipDes", "chipEss", "chipAlloy", "chipLiquid", "chipRandom"];
     mv.sort((x, y) => GO[x.grp] - GO[y.grp] || ORDER.indexOf(x.chip) - ORDER.indexOf(y.chip) || y.score - x.score);
     const sec = section(t("movesTitle"));
     const shown = mv.filter((m) => m.chip !== "chipRandom" || mv.filter((q) => q.chip === "chipRandom").indexOf(m) < 2);
@@ -364,7 +340,6 @@ export function render(r) {
       ["tabMods", () => [mods, notesSec()], 0],
       [isFill ? "tabFill" : "tabReplace", () => fillList, fillList.length ? (sg.replacements.length + (sg.both ? 1 : 0) + (sg.replace ? 1 : 0)) : 0],
       ["tabCrafts", () => [r.targeted && targetedSec(), r.desecrate && desSec()], (r.targeted?.length || 0) + (r.desecrate?.length || 0)],
-      ["tabCatalyst", () => [r.catalyst && catSec()], r.catalyst?.rows.length || 0],
       ["tabBuilds", () => [buildsSec()], 0],
     ].filter((x, i, a) => i === 0 || i === a.length - 1 || x[2] > 0);
     const bar = el("div", "tabs"), pane = el("div");

@@ -5,7 +5,7 @@ import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
   lowIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildCoreW: 0.75, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
-  unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, targetQ: 0.95, catClasses: ["Ring", "Amulet"], catQ: 20, catK: 4, catMinGain: 0.05, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
+  unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
 const JEWEL_SLOTS = [2, 2];
@@ -22,7 +22,7 @@ export function tierQ(t, n) {
 
 const rangesOf = (s) => (s.match(/\(-?[\d.]+--?[\d.]+\)/g) || []).sort().join("");
 
-export function createScorer(data, slim, powerRef = {}, modWeights = {}, targetedList = [], catalystData = null, specialData = {}) {
+export function createScorer(data, slim, powerRef = {}, modWeights = {}, targetedList = [], specialData = {}) {
   const mods = slim.mods, bases = slim.bases;
   // Special mods (Genesis Tree, Bloodmarks, jewel desecrated "Lightless"): not targetable, often very expensive.
   // They give 0 points and take no slot from the score; the panel flags them for a manual price check.
@@ -393,41 +393,6 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     return { weakest: "(open slot)", weakestPoints: pts(r.vOpen), replacements: fill, replace, both };
   }
 
-  // Catalyst quality (rings / amulets) + Omen of Catalysing Exaltation: the next Exalted Orb consumes the quality and
-  // favours modifiers carrying the catalyst's tag. Expected score after the Exalt, compared with a plain Exalt.
-  // ASSUMPTION (not documented on poe2db): tagged mod weight x (1 + catK * quality / 100).
-  function catalystFor(item, variants, pool) {
-    if (!catalystData || item.corrupted || item.rarity !== "Rare" || !CFG.catClasses.includes(item.baseClass)) return null;
-    if (!item.open.p && !item.open.s) return null;
-    const wp = weightPage(item), mult = 1 + (CFG.catK * CFG.catQ) / 100, tagsOf = catalystData.modTags;
-    const rows = new Map();
-    variants.forEach((v) => {
-      const cands = suggest(item, { ...v.ctx, rawCands: true }, pool) || [];
-      const rolls = [];
-      for (const c of cands) for (const t of c.tiers) {
-        const w = wp[t.id];
-        if (w > 0) rolls.push({ w, s: t.newScore, tg: tagsOf[t.id] || [] });
-      }
-      if (!rolls.length) return;
-      const exp = (tag) => {
-        let sw = 0, sv = 0, st = 0;
-        for (const r of rolls) { const w = r.w * (tag && r.tg.includes(tag) ? mult : 1); sw += w; sv += w * r.s; if (tag && r.tg.includes(tag)) st += w; }
-        return { avg: sv / sw, p: st / sw };
-      };
-      const plain = exp(null), pTag = (tag) => rolls.reduce((a, r) => a + (r.tg.includes(tag) ? r.w : 0), 0) / rolls.reduce((a, r) => a + r.w, 0);
-      for (const cat of catalystData.catalysts) {
-        const e = exp(cat.tag), p0 = pTag(cat.tag);
-        if (p0 === 0) continue;
-        const entry = { build: v.label, avg: e.avg, plain: plain.avg, p: e.p, p0, gain: e.avg - plain.avg };
-        const old = rows.get(cat.name);
-        if (!old || entry.gain > old.gain) rows.set(cat.name, { name: cat.name, tag: cat.tag, ...entry });
-      }
-    });
-    const out = [...rows.values()].filter((r) => r.gain >= CFG.catMinGain).sort((a, b) => b.gain - a.gain).slice(0, 3)
-      .map((r) => ({ name: r.name, tag: r.tag, build: r.build, avg: cap10(r.avg), plain: cap10(r.plain), p: +r.p.toFixed(2), p0: +r.p0.toFixed(2) }));
-    return out.length ? { quality: CFG.catQ, rows: out } : null;
-  }
-
   // Perfect Essences / Alloys: a random modifier is removed and a guaranteed one added. For each applicable craft the
   // outcome is averaged over every modifier that could be removed ("avg"); "best" is the lucky case.
   function targetedFor(item, variants, pool, curScore) {
@@ -769,7 +734,6 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     })();
     const targeted = targetedFor(item, variants, pool, finalScore);
     const desecrate = desecrateFor(item, variants, pool, finalScore);
-    const catalyst = catalystFor(item, variants, pool);
     const reveal = revealFor(item, variants, pool);
     return {
       item,
@@ -809,7 +773,6 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       suggestion,
       targeted,
       desecrate,
-      catalyst,
       reveal,
     };
   }
