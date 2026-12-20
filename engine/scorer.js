@@ -446,7 +446,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
   // first. Omens: Sinistral / Dextral Necromancy force prefix / suffix; Liege / Sovereign / Blackblooded guarantee one
   // Amanamu / Ulaman / Kurgal mod among the offered options (weapons and jewellery only). The reveal offers OPTIONS = 3 mods; the best is taken.
   const LORD_OMEN = { Amanamu: "Omen of the Liege", Ulaman: "Omen of the Sovereign", Kurgal: "Omen of the Blackblooded" };
-  const LORD_CLASSES = new Set(["Ring", "Amulet", "Belt", "Bow", "Crossbow", "Dagger", "Staff", "Wand", "Sceptre", "Spear", "Talisman", "One Hand Mace", "One Hand Sword", "Two Hand Mace", "Two Hand Sword"]);
+  const LORD_CLASSES = new Set(["Ring", "Amulet", "Belt", "Bow", "Crossbow", "Dagger", "Staff", "Warstaff", "TrapTool", "Wand", "Sceptre", "Spear", "Talisman", "One Hand Mace", "One Hand Sword", "Two Hand Mace", "Two Hand Sword"]);
   const desList = Object.entries(mods).filter(([, m]) => m.d === "desecrated" && m.tx && (m.g === "p" || m.g === "s"))
     .map(([id, m]) => ({ id, m, lord: (id.match(/Amanamu|Kurgal|Ulaman/) || [])[0] || null }));
   const OPTIONS = 3;

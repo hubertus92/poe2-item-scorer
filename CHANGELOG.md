@@ -6,6 +6,13 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+## v0.8.80 (2026-12-20)
+
+- Fixed: Essences/Alloys meant for Quarterstaves (e.g. Perfect Essence of Electricity) were suggested on caster Staves; now they only appear on Quarterstaves.
+  HU: Javítva: a Quarterstaff-ra szánt Essence/Alloy (pl. Perfect Essence of Electricity) casteres Staffra is feljött; mostantól csak Quarterstaffra ajánlja.
+- Fixed: Quarterstaves and Traps now count as lord-omen weapons (Liege/Sovereign/Blackblooded, Jawbone); the game data has Amanamu/Kurgal/Ulaman mods for them. (Quarterstaves have no scoring data yet, so nothing is shown for them in the app.)
+  HU: Javítva: a Quarterstaff és a Trap is lord-omenes fegyvernek számít (Liege/Sovereign/Blackblooded, Jawbone); a játékadatban van Amanamu/Kurgal/Ulaman modjuk. (Quarterstaffhoz még nincs pontozási adat, ezért az appban most nem jelenik meg.)
+
 ## v0.8.75 (2026-12-20)
 
 - Removed: the Catalyst + Omen of Catalysing Exaltation suggestion is gone from the app everywhere (it is an expensive, advanced craft that only confuses new players).
