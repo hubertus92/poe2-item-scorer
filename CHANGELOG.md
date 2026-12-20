@@ -6,6 +6,11 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Fix: the Diluted Liquid Emotions (Ire, Guilt, Greed) and Liquid Paranoia / Envy were missing from the jewel suggestions (e.g. Diluted Liquid Ire → % increased maximum Energy Shield on a Sapphire). Concentrated liquids now show their full name.
+  HU: Javítás: a Diluted Liquid Emotionök (Ire, Guilt, Greed), valamint a Liquid Paranoia és Envy hiányoztak a jewel javaslatokból (pl. Diluted Liquid Ire → % increased maximum Energy Shield Sapphire-en). A Concentrated liquidok most teljes nevükkel látszanak.
+- Fix: on jewels the bone is a Cranium (not a Rib); on quivers the Random replace tooltip says Jawbone.
+  HU: Javítás: jewelen a bone Cranium (nem Rib); quivernél a Random replace buborék Jawbone-t ír.
+
 ## v0.8.64 (2026-12-20)
 
 - Fix: rare armour is measured against its base type (all builds), so build-defining mods that are rare on the type as a whole (e.g. +2 Minion Skills on an int helmet: 11% of int helmets, 91–100% of minion builds) scored as off-build. Now a mod that one of the item's top 3 builds has on at least 75% of its items counts at that build's weight (shrunk by build size). Honour Veil (Sorcerous Tiara, +2 minion, life, 2× T1 res): 4.1 → 5.9.

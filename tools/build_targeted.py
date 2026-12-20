@@ -74,11 +74,11 @@ def main(pages, mods_p, slim_p, out_dir):
     lq = os.path.join(pages, "Liquid_Emotions.html")
     if os.path.exists(lq):
         t = txt(lq)
-        for e in re.split(r"(?=(?:Ancient |Concentrated )?Liquid \w+ Stack Size)", t[t.find("Liquid Disgust Stack Size"):]):
-            nm = re.match(r"((?:Ancient |Concentrated )?Liquid \w+) Stack Size", e)
+        for e in re.split(r"(?<!Ancient )(?<!Concentrated )(?<!Diluted )(?=(?:Ancient |Concentrated |Diluted )?Liquid \w+ Stack Size)", t[re.search(r"(?:Diluted )?Liquid \w+ Stack Size", t).start():]):
+            nm = re.match(r"((?:Ancient |Concentrated |Diluted )?Liquid \w+) Stack Size", e)
             if not nm or "Rare Basic Jewel" not in e:
                 continue
-            body = re.split(r"(?:Ancient |Concentrated )?Liquid \w+ Stack Size", e.split("Rare Basic Jewel with a new guaranteed Crafted modifier")[-1])[0]
+            body = re.split(r"(?:Ancient |Concentrated |Diluted )?Liquid \w+ Stack Size", e.split("Rare Basic Jewel with a new guaranteed Crafted modifier")[-1])[0]
             for r in re.finditer(r"(Ruby|Sapphire|Emerald) (Prefix|Suffix): (.+?)(?= (?:Ruby|Sapphire|Emerald|Diamond|Ancient|Diluted) |$)", body):
                 n, sig = norm(r.group(3))
                 lst = index_all.get((n, r.group(2)[0].lower()), [])

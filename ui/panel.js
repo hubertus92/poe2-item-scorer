@@ -24,7 +24,7 @@ async function load() {
 }
 
 const LORD_CLS = new Set(["Bow", "Crossbow", "Dagger", "Staff", "Wand", "Sceptre", "Spear", "Talisman", "One Hand Mace", "One Hand Sword", "Two Hand Mace", "Two Hand Sword", "Quiver"]);
-const boneName = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : LORD_CLS.has(c) ? "Jawbone" : "Rib");
+const boneName = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : c === "Jewel" ? "Cranium" : c === "Quiver" || LORD_CLS.has(c) ? "Jawbone" : "Rib");
 
 function section(title, right) {
   const s = el("div", "sec");

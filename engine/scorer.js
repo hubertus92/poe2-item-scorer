@@ -579,7 +579,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         }
       }
     });
-    const boneOf = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : c === "Quiver" || LORD_CLASSES.has(c) ? "Jawbone" : "Rib");
+    const boneOf = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : c === "Jewel" ? "Cranium" : c === "Quiver" || LORD_CLASSES.has(c) ? "Jawbone" : "Rib");
     const label = (r) => [boneOf(cls), r.lord && (r.lords || [r.lord]).map((l) => LORD_OMEN[l].replace("Omen of the ", "")).join(" / ").replace(/^/, "Omen of the "), r.force === "p" ? "Omen of Sinistral Necromancy" : r.force === "s" ? "Omen of Dextral Necromancy" : null].filter(Boolean);
     // Lord omens whose best outcome is a resistance mod of about the same value are one row (the element does not matter)
     const all0 = [...rows.values()].filter((x) => x.main && x.gBest >= 0.3).sort((a, b) => b.base + b.gAvg - (a.base + a.gAvg));
