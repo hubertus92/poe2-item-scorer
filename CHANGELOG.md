@@ -6,6 +6,9 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Best moves: Essence / Alloy / Liquid rows have their own box ("Targeted craft"), between Fill and Replace. When the new mod's side is full they say "removes a random prefix/suffix", because the removed mod is always on the same side as the new one (the numbers already worked this way).
+  HU: Best moves: az Essence / Alloy / Liquid sorok saját keretet kaptak ("Célzott craft"), a Kitöltés és a Csere között. Ha az új mod oldala tele van, azt írják, hogy "véletlen prefix/suffix modot töröl", mert a törölt mod mindig az újjal azonos oldalú (a számítás eddig is így működött).
+
 - Fix: the Diluted Liquid Emotions (Ire, Guilt, Greed) and Liquid Paranoia / Envy were missing from the jewel suggestions (e.g. Diluted Liquid Ire → % increased maximum Energy Shield on a Sapphire). Concentrated liquids now show their full name.
   HU: Javítás: a Diluted Liquid Emotionök (Ire, Guilt, Greed), valamint a Liquid Paranoia és Envy hiányoztak a jewel javaslatokból (pl. Diluted Liquid Ire → % increased maximum Energy Shield Sapphire-en). A Concentrated liquidok most teljes nevükkel látszanak.
 - Fix: on jewels the bone is a Cranium (not a Rib); on quivers the Random replace tooltip says Jawbone.

@@ -218,7 +218,7 @@ export function render(r) {
       }
     }
     for (const c of r.targeted || [])
-      mv.push({ chip: c.kind === "alloy" ? "chipAlloy" : c.kind === "liquid" ? "chipLiquid" : "chipEss", title: c.name + " → " + cleanText(c.text), sub: `${t("targAvg")} ${c.avg.toFixed(1)} · ${t("randRem")}`, score: c.best, rnd: true,
+      mv.push({ chip: c.kind === "alloy" ? "chipAlloy" : c.kind === "liquid" ? "chipLiquid" : "chipEss", title: c.name + " → " + cleanText(c.text), grp: "targ", sub: `${t("targAvg")} ${c.avg.toFixed(1)} · ` + ((r.open?.[c.gen] || 0) === 0 ? t("randRemSide", { s: slot(c.gen) }) : t("randRem")), score: c.best, rnd: true,
         det: [el("div", "dim bl", t("targIf") + cleanText(c.removes) + " · " + t("targP", { p: Math.round(c.pImprove * 100) })), buildLine(c.builds)] });
     for (const c of r.desecrate || [])
       mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lords: c.lords, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${t("targBest")} ${c.best.toFixed(1)} · ${t("best3")}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
@@ -234,7 +234,8 @@ export function render(r) {
     // with 2+ open slots on one side, desecrate (best of 3) is the better first step, so it leads the fill box
     const desFirst = (r.open?.p || 0) >= 2 || (r.open?.s || 0) >= 2;
     const ORDER = [...(desFirst ? ["chipDes"] : []), "chipExalt", "chipExalt2", "chipDes", "chipEss", "chipAlloy", "chipLiquid", "chipCat", "chipRandom"];
-    mv.sort((x, y) => (x.grp === "fill" ? 0 : 1) - (y.grp === "fill" ? 0 : 1) || ORDER.indexOf(x.chip) - ORDER.indexOf(y.chip) || y.score - x.score);
+    const GORD = { fill: 0, targ: 1, rep: 2 };
+    mv.sort((x, y) => GORD[x.grp] - GORD[y.grp] || ORDER.indexOf(x.chip) - ORDER.indexOf(y.chip) || y.score - x.score);
     const sec = section(t("movesTitle"));
     const shown = mv.filter((m) => m.chip !== "chipRandom" || mv.filter((q) => q.chip === "chipRandom").indexOf(m) < 2);
     let lastG = null, box = sec;
@@ -242,7 +243,7 @@ export function render(r) {
     for (const m of shown) {
       const g = m.grp;
       // fill and replace moves each get their own framed box, so the two kinds don't blur together
-      if (g !== lastG) { box = el("div", "mgrp mgrp-" + g); box.append(el("div", "dim hd", g === "fill" ? t("hdFill", { s: openTypes }) : t("hdReplace"))); sec.append(box); }
+      if (g !== lastG) { box = el("div", "mgrp mgrp-" + g); box.append(el("div", "dim hd", g === "fill" ? t("hdFill", { s: openTypes }) : g === "targ" ? t("hdTarg") : t("hdReplace"))); sec.append(box); }
       lastG = g;
       const row = el("div", "move");
       const top = el("div", "mtop");
