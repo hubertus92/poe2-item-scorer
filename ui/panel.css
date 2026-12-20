@@ -61,5 +61,5 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .mod.openslot{margin:2px -4px}
 .mod.rm-cand{outline:1px dashed #e05555;outline-offset:0}
 .mod.key{outline-offset:0}
-.mod.rm-cand{outline:2px dashed #e05555;outline-offset:-1px}
-.mod.rm-lucky>div>span:not(.star):not(.r){text-decoration-thickness:2px}
+.mod.rm-cand{outline:1px dashed #e05555;outline-offset:0}
+.mod.rm-lucky>div>span:not(.star):not(.r){text-decoration-thickness:3px}
