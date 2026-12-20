@@ -14,7 +14,7 @@ const ver = JSON.parse(fs.readFileSync(root + "ui/version.json", "utf8"));
 data["version.json"] = JSON.stringify({ build: "preview", version: ver.version });
 const safe = (s) => s.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--");
 const panelHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>${css}</style></head><body>
-<div id="app"><div id="body"><div class="msg">Loading data…</div></div><div class="foot"><span id="foot-l"></span><span><span id="ver"></span> · <a id="gear" href="#" style="color:#aaa;text-decoration:none">⚙ Settings</a> · <span id="esc">Esc</span></span></div><div class="credit">Data: poe.ninja · poe2db · RePoE</div></div>
+<div id="app"><div id="body"><div class="msg">Loading data…</div></div><div class="foot"><span id="foot-l"></span><span><span id="ver"></span> · <a id="help" href="#" style="color:#aaa;text-decoration:none">? Help</a> · <a id="gear" href="#" style="color:#aaa;text-decoration:none">⚙ Settings</a> · <span id="esc">Esc</span></span></div><div class="credit">Data: poe.ninja · poe2db · RePoE</div></div>
 <script>
 const FILES=${safe(JSON.stringify(data))};
 const S={hotkey:"Ctrl+Q",opacity:100,language:"en",layout:"merged"},L={};

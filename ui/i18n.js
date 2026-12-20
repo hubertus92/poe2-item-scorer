@@ -7,7 +7,7 @@ const T = {
     noData: "No data for this item class yet: ", readFail: "Could not read this item.",
     lowIlvl: "Low item level ({n}): top-tier mods can't roll at this level, so this is unlikely to be valuable.",
     lowData: "Few data for {cls} ({n} rares)", base: "Base", mods: "Mods", pts: "pts", weakestTag: "◄ weakest", spTip: "Potentially expensive mod – check manually. Not counted in the score.", spKind_genesis: "Genesis Tree", spKind_bloodmark: "Bloodmarks", spKind_desecrated: "special desecrated", spKind_corrupted: "corrupted implicit", fractured: "fractured", desecrated: "desecrated", crafted: "crafted",
-    openPrefix: "+ open prefix", openSuffix: "+ open suffix", tagOpenP: "{n} open prefix", tagOpenS: "{n} open suffix", hdTarg: "Targeted craft", buildTip: "Open on poe.ninja", unrevealed: "(unrevealed desecrated)", baseRow: "Base ({b})", buildBonus: "Build bonus (fits a top build)", shrink: "Small-build correction",
+    openPrefix: "+ open prefix", openSuffix: "+ open suffix", helpLink: "? Help", helpBack: "Back", tagOpenP: "{n} open prefix", tagOpenS: "{n} open suffix", hdTarg: "Targeted craft", buildTip: "Open on poe.ninja", unrevealed: "(unrevealed desecrated)", baseRow: "Base ({b})", buildBonus: "Build bonus (fits a top build)", shrink: "Small-build correction",
     newTitle: "What's new", desTitle: "Desecrate – bone + omens (best of 3 offered mods):", desBest: "best option: ", desRem: "lucky = it removes: ", desOpen: "fills the open slot", replaceAnyTitle: "Best replacements – any mod:", fillTitle: "Fill open slot – best results:", replaceTitle: "Replace the weakest mod – best results:", fillBoth: "Fill both: ", weakestLabel: "weakest: ",
     replaces: "replaces: ", prefix: "prefix", suffix: "suffix", allTop: "all top builds", bestBuilds: "Best builds", notes: "Notes",
     corrupted: "Corrupted – cannot be modified", fractN: "Has {n} fractured mod(s) – cannot be changed", desN: "Already desecrated ({n} mod(s))", unrevN: "{n} unrevealed desecrated mod(s)", craftN: "Forgemastered / crafted mod(s)",
@@ -30,7 +30,7 @@ const T = {
     noData: "Ehhez az itemtípushoz még nincs adat: ", readFail: "Ezt az itemet nem sikerült beolvasni.",
     lowIlvl: "Alacsony item level ({n}): ezen a szinten a legjobb tierű modok nem tudnak legördülni, ezért valószínűleg nem lesz értékes.",
     lowData: "Kevés adat: {cls} ({n} rare)", base: "Base", mods: "Modok", pts: "pont", weakestTag: "◄ leggyengébb", spTip: "Potenciálisan drága mod – kézzel ellenőrizd. A pontszámba nem számít bele.", spKind_genesis: "Genesis Tree", spKind_bloodmark: "Bloodmarks", spKind_desecrated: "speciális desecrated", spKind_corrupted: "corrupted implicit", fractured: "fractured", desecrated: "desecrated", crafted: "crafted",
-    openPrefix: "+ üres prefix", openSuffix: "+ üres suffix", tagOpenP: "{n} nyitott prefix", tagOpenS: "{n} nyitott suffix", hdTarg: "Célzott craft", buildTip: "Megnyitás a poe.ninja-n", unrevealed: "(felfedetlen desecrated)", baseRow: "Base ({b})", buildBonus: "Build bónusz (illik egy top buildhez)", shrink: "Kis build korrekció",
+    openPrefix: "+ üres prefix", openSuffix: "+ üres suffix", helpLink: "? Súgó", helpBack: "Vissza", tagOpenP: "{n} nyitott prefix", tagOpenS: "{n} nyitott suffix", hdTarg: "Célzott craft", buildTip: "Megnyitás a poe.ninja-n", unrevealed: "(felfedetlen desecrated)", baseRow: "Base ({b})", buildBonus: "Build bónusz (illik egy top buildhez)", shrink: "Kis build korrekció",
     desTitle: "Desecrate – bone + omenek (a 3 felkínált mod legjobbika):", desBest: "legjobb opció: ", desRem: "szerencsés = ezt törli: ", desOpen: "az üres helyre kerül", newTitle: "Újdonságok", replaceAnyTitle: "Legjobb cserék – bármelyik modra:", fillTitle: "Üres hely kitöltése – legjobb találatok:", replaceTitle: "A leggyengébb mod cseréje – legjobb találatok:", fillBoth: "Mindkettő kitöltve: ", weakestLabel: "leggyengébb: ",
     replaces: "cseréli: ", prefix: "prefix", suffix: "suffix", allTop: "mind a top build", bestBuilds: "Legjobb buildek", notes: "Megjegyzések",
     corrupted: "Corrupted – nem módosítható", fractN: "{n} fractured mod van rajta – nem változtatható", desN: "Már desecrated ({n} mod)", unrevN: "{n} felfedetlen desecrated mod", craftN: "Forgemastered / crafted mod",
@@ -52,6 +52,7 @@ export function setLang(l) {
   lang = l === "hu" ? "hu" : "en";
   return lang;
 }
+export const getLang = () => lang;
 export function t(k, v) {
   let s = (T[lang] && T[lang][k]) ?? T.en[k] ?? k;
   if (v) for (const [a, b] of Object.entries(v)) s = s.replaceAll(`{${a}}`, b);

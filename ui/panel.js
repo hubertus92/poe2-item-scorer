@@ -1,5 +1,6 @@
 import { createScorer } from "./engine/scorer.js";
-import { t, setLang } from "./i18n.js";
+import { t, setLang, getLang } from "./i18n.js";
+import { renderHelp } from "./help.js";
 
 const tauri = window.__TAURI__;
 const $body = document.getElementById("body");
@@ -47,7 +48,15 @@ function section(title, right) {
   return s;
 }
 
+let lastResult = null;
+function showHelp() {
+  $body.replaceChildren(renderHelp(getLang(), el, t("helpBack"), () => { if (lastResult) render(lastResult); else $body.replaceChildren(el("div", "msg", t("ready"))); fitAndShow(); }));
+  $footL.textContent = "";
+  fitAndShow();
+}
+
 export function render(r) {
+  lastResult = r;
   $body.replaceChildren();
   $footL.textContent = "";
   if (r.error) {
@@ -403,10 +412,12 @@ function applyOpacity(st) {
   setLang(st?.language);
   layout = st?.layout === "tabs" ? "tabs" : "merged";
   const g = document.getElementById("gear"); if (g) g.textContent = t("settings");
+  const h = document.getElementById("help"); if (h) h.textContent = t("helpLink");
   document.getElementById("esc").textContent = t("esc");
 }
 tauri?.core.invoke("get_settings").then(applyOpacity).catch(() => {});
 tauri?.event.listen("settings-changed", (e) => applyOpacity(e.payload));
+document.getElementById("help")?.addEventListener("click", (e) => { e.preventDefault(); showHelp(); });
 document.getElementById("gear")?.addEventListener("click", () => tauri?.core.invoke("open_settings"));
 const hide = () => tauri?.core.invoke("hide_panel");
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
