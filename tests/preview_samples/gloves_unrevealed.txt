@@ -1,0 +1,14 @@
+Item Class: Gloves
+Rarity: Rare
+Rune Mitts
+Vaal Gloves
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Heavy" (Tier: 2) — Damage, Physical, Attack }
+Adds 15(14-18) to 18(17-22) Physical Damage to Attacks
+{ Suffix Modifier "of Fury" (Tier: 1) — Attack, Speed }
+15(14-16)% increased Attack Speed
+{ Suffix Modifier "of the Penguin" (Tier: 3) — Elemental, Cold, Resistance }
++31(31-35)% to Cold Resistance
+{ Unrevealed Desecrated Prefix Modifier }

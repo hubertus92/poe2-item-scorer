@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- The tier lists (desecrate, veiled and other Best moves details) now show the value range of every tier, e.g. T6 (27-42)% increased Energy Shield, so you can tell which tier the Well of Souls is offering.
+  HU: A tierlisták (desecrate, veiled és a többi "Legjobb lépés" részletei) mostantól minden tiernél mutatják az értéktartományt is, pl. T6 (27-42)% increased Energy Shield, így látod, hogy a Well of Souls melyik tiert kínálja.
 - Fixed: Bloodmark mods with a fixed value (e.g. "Cannot be Frozen - Unscalable Value" on boots) were not recognized as special and even cost points. They now get 0 points and the red star like all other special mods.
   HU: Javítva: a fix értékű Bloodmark modokat (pl. cipőn "Cannot be Frozen - Unscalable Value") nem ismerte fel különlegesnek, sőt pontot vont le. Mostantól 0 pont és piros csillag jár nekik, mint a többi különleges modnak.
 - Special rings and amulets (Dusk, Gloam, Penumbra, Tenebrous, Twisted, Distorted, Lament, Portent, Absent) are now scored with their real prefix/suffix limits (e.g. Penumbra Ring: 5 prefixes / 1 suffix), so no fake open slots or impossible suggestions. Granted skills (Lament, Portent, Absent) are shown and marked as not scored. An open slot is now valued by its own side (prefix or suffix), which can move some scores by about 0.1.
