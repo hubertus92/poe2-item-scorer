@@ -1,17 +1,22 @@
 # PoE2 Item Scorer
 
-A small overlay tool for Path of Exile 2. Hover an item, press the hotkey (Ctrl+Alt+C), and it scores the item from 0 to 10 based on what the top builds on poe.ninja actually use. It shows the weakest mod, the best crafting moves (fill, replace, essence, desecrate, ...) and which builds the item fits.
+Found a rare item on the ground in Path of Exile 2 and not sure if it is worth your time? Hover it, press the hotkey (Ctrl+Alt+C), and this overlay tells you.
 
 ![The scoring panel](docs/screenshots/panel.png)
 
-- Works offline: the app has no network access and only reads the item text from the clipboard.
-- It sends one copy keystroke per hotkey press and never reads game memory.
+## How it works
+
+- **Score from 0 to 10.** The prefixes and suffixes of the item are compared with what the currently most popular builds actually wear. Good, build-relevant mods raise the score, useless ones pull it down.
+- **Builds.** A "build" here means ascendancy + main skill (for example *Infernalist / Ravenous Swarm*). Right now the data covers 35 builds and about 1,200 characters from [poe.ninja](https://poe.ninja). The panel shows which build fits the item best.
+- **Some crafting ideas.** Besides the score, the panel suggests a few basic crafting options (filling an open slot, replacing a weak mod, essences, desecration, ...) and shows how much each one could move the score.
+- **Rare items only** for now.
+- It reads the item text from the clipboard (one copy keystroke per hotkey press) and never touches game memory.
+- Scoring rules: [docs/SCORING.md](docs/SCORING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 - Press `? Help` in the panel footer for a legend that explains every colour, frame and label:
 
   ![The help legend](docs/screenshots/help.png)
 
 - The interface is available in English and Hungarian (Settings).
-- Scoring rules: [docs/SCORING.md](docs/SCORING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Download
 
