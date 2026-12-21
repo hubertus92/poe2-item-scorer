@@ -21,7 +21,7 @@ const L = [
   [["mod sp"], "Special", "White row, bold red text: special mod, 0 points (see the red star).", "Fehér sor, vastag piros szöveg: különleges mod, 0 pont (lásd a piros csillagot)."],
   [["mod openslot"], "+ open suffix", "Green dashed row: free slot, with the points an average new mod would add.", "Zöld szaggatott sor: szabad hely, mellette hány pontot ad egy átlagos új mod."],
   [["dim"], "Key mod bonus, Base, …", "Grey rows without a tier are corrections that make the sum: key mod bonus, missing common mod, base, small-build correction.", "A tier nélküli szürke sorok a végösszeg korrekciói: kulcsmod bónusz, hiányzó gyakori mod, base, kis build korrekció."],
-  ["H", "Best moves", "Legjobb lépések"],
+  ["H", "Crafting ideas", "Craft ötletek"],
   [["mgrp mgrp-fill"], "Fill open …", "Olive-framed box: moves that fill a free slot. Blue box: targeted craft (essence, alloy, liquid). Grey box: replace a mod.", "Olajzöldes keret: szabad hely kitöltése. Kék keret: célzott craft (essence, alloy, liquid). Szürke keret: mod cseréje."],
   [["luck"], "🎲 Random", "Orange strip: with this method the result is random. The rows show the best outcomes, not what you will surely get. Some mods can be targeted in other, usually much more expensive ways.", "Narancs sáv: ezzel a módszerrel véletlenszerű az eredmény. A sorok a legjobb eshetőségeket mutatják, nem azt, ami biztosan lesz. Egyes modok más, általában jóval drágább módszerrel targetelhetők."],
   [["chip c-chipExalt"], "Exalt", "Exalted Orb: adds a random mod to a free slot.", "Exalted Orb: véletlen modot ad egy szabad helyre."],

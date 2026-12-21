@@ -326,14 +326,14 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         for (const c of eleRows) if (!byGen[c.gen] || c.newScore > byGen[c.gen].newScore) byGen[c.gen] = c;
         m = cands.filter((c) => !isEleRow(c));
         for (const c of Object.values(byGen)) {
-          const k = eleRows.filter((x) => x.gen === c.gen).length;
-          m.push(k > 1 ? { ...c, text: anyEle(c.text), any: true } : c);
+          const which = elementsOf(eleRows.filter((x) => x.gen === c.gen));
+          m.push(which.length > 1 ? { ...c, text: eleText(c.text, which), which } : c);
         }
       }
       m.sort((a, b) => b.newScore - a.newScore);
-      return topWithRes(m, n).map(({ ele, any, _m, _rem, ...c }) => {
+      return topWithRes(m, n).map(({ ele, which, _m, _rem, ...c }) => {
         const tiers = tiersFor({ _m, _rem });
-        return { ...c, tiers: any ? tiers.map((x) => ({ ...x, text: anyEle(x.text) })) : tiers };
+        return { ...c, tiers: which ? tiers.map((x) => ({ ...x, text: eleText(x.text, which) })) : tiers };
       });
     };
     const weakestMod = () => {
@@ -395,7 +395,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       if (both && fill.length && both.score <= fill[0].newScore) both = null;
       // each mod of the pair per tier, with the other one at its best tier
       if (both) {
-        const { score, _c } = both, name = (c, tx) => (c.ele ? anyEle(tx) : tx);
+        const { score, _c } = both, name = (c, tx) => (c.ele ? eleText(tx, elementsOf(fillAll.filter((x) => x.gen === c.gen))) : tx);
         both = { score, picks: _c.map((c, i) => ({ text: name(c, c.text), gen: c.gen, tier: c.tier,
           tiers: tiersFor(c, [_c[1 - i]._m]).map((x) => ({ ...x, text: name(c, x.text) })) })) };
       }
@@ -552,9 +552,11 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     // Lord omens whose best outcome is a resistance mod of about the same value are one row (the element does not matter)
     // A lord omen takes one of the three offered mods, so with weak lord mods it lowers the average. It is only worth its price
     // when the average or the lucky case is better than without it.
-    const plainOf = (x) => rows.get("|" + (x.force || "")) || rows.get("|");
-    const lordHelps = (x) => !x.lord || !plainOf(x) || x.base + x.gAvg > plainOf(x).base + plainOf(x).gAvg + 0.05 || x.base + x.gBest > plainOf(x).base + plainOf(x).gBest + 0.05;
-    const all0 = [...rows.values()].filter((x) => x.main && x.gBest >= 0.3 && lordHelps(x)).sort((a, b) => b.base + b.gAvg - (a.base + a.gAvg));
+    // The same goes for Sinistral / Dextral Necromancy (e.g. it can push a mod off although the other side has a free slot):
+    // every omen row has to beat the rows that do the same with fewer omens.
+    const omenHelps = (x) => [x.lord && "|" + (x.force || ""), x.force && (x.lord || "") + "|", (x.lord || x.force) && "|"]
+      .map((k) => k && rows.get(k)).every((y) => !y || x.base + x.gAvg > y.base + y.gAvg + 0.05 || x.base + x.gBest > y.base + y.gBest + 0.05);
+    const all0 = [...rows.values()].filter((x) => x.main && x.gBest >= 0.3 && omenHelps(x)).sort((a, b) => b.base + b.gAvg - (a.base + a.gAvg));
     const merged = [];
     for (const x of all0) {
       const twin = x.lord && merged.find((y) => y.lord && y.force === x.force && /Resist/.test(y.lordBest.text) && /Resist/.test(x.lordBest.text) && Math.abs(y.gAvg - x.gAvg) < 0.3);
@@ -591,7 +593,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       const ele = l.filter((c) => /to (Fire|Cold|Lightning) Resistance$/.test(c.text));
       if (ele.length < 2) return l;
       const c = ele.reduce((a, b) => (b.score > a.score ? b : a));
-      return [...l.filter((x) => !ele.includes(x)), { ...c, text: anyEle(c.text), tiers: c.tiers && c.tiers.map((x) => ({ ...x, text: anyEle(x.text) })) }];
+      return [...l.filter((x) => !ele.includes(x)), { ...c, text: eleText(c.text, elementsOf(ele)), tiers: c.tiers && c.tiers.map((x) => ({ ...x, text: eleText(x.text, elementsOf(ele)) })) }];
     };
     const top = (l, n) => {
       const seen = new Set();
@@ -749,7 +751,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         });
         return [...map.values()].map((e) => ({ ...e, builds: e.builds.sort((a, b) => b.newScore - a.newScore) })).sort((a, b) => b.newScore - a.newScore);
       };
-      const dedupe = (l) => { const seen = new Set(); return l.filter((c) => !seen.has(c.gen + c.text) && seen.add(c.gen + c.text)); };
+      const dedupe = (l) => { const seen = new Set(); const key = (c) => c.gen + (isEleRes(c) ? "ele" : c.text); return l.filter((c) => !seen.has(key(c)) && seen.add(key(c))); };
       const out = { weakest: outs[0].weakest, weakestPoints: outs[0].weakestPoints, anyTarget: !!outs[0].anyTarget, replace: null, both: null, noBetter: outs.every((o) => o.noBetter) ? outs[0].noBetter : null };
       out.replacements = outs[0].anyTarget ? dedupe(comb((o) => o.replacements)).slice(0, 4) : topWithRes(comb((o) => o.replacements), 3);
       const isFill = out.weakest.startsWith("(open");
@@ -842,14 +844,17 @@ function push(map, k, v) {
   if (!map.has(k)) map.set(k, []);
   map.get(k).push(v);
 }
-// "+(41-45)% to Fire Resistance" -> "+(41-45)% to any Elemental Resistance" (the three elements share their ranges)
-const anyEle = (s) => (/to (Fire|Cold|Lightning) Resistance$/.test(s) ? s.replace(/(Fire|Cold|Lightning) Resistance$/, "any Elemental Resistance") : s);
+// Fire, cold and lightning resistance share their ranges, so they are one row. It names only the elements the item can
+// still get: "+(41-45)% to any Elemental Resistance", or "... Fire or Lightning Resistance" when cold is already there.
+const ELE = /(Fire|Cold|Lightning) Resistance$/;
+const elementsOf = (rows) => ["Fire", "Cold", "Lightning"].filter((e) => rows.some((c) => c.text.endsWith("% to " + e + " Resistance")));
+const eleText = (s, which) => (which.length < 2 ? s : s.replace(ELE, which.length > 2 ? "any Elemental Resistance" : which.join(" or ") + " Resistance"));
+const isEleRes = (c) => /^\+\(?[\d.-]+\)?% to (any Elemental Resistance|all Elemental Resistances|(Fire|Cold|Lightning)( or (Fire|Cold|Lightning))? Resistance)$/.test(c.text);
 // Best n rows of a sorted list, plus the best elemental resistance row when it did not make the cut: it helps nearly
 // every build and is by far the most likely good result, so it is always listed when it improves the item.
 const topWithRes = (l, n) => {
-  const isRes = (c) => /^\+\(?[\d.-]+\)?% to (any Elemental Resistance|all Elemental Resistances|(Fire|Cold|Lightning) Resistance)$/.test(c.text);
-  const out = l.slice(0, n), res = l.find(isRes);
-  return res && !out.some(isRes) ? [...out, res] : out;
+  const out = l.slice(0, n), res = l.find(isEleRes);
+  return res && !out.some(isEleRes) ? [...out, res] : out;
 };
 const clean = (tx) => tx.replace(/\[([^\]|]*\|)?([^\]]*)\]/g, "$2").replace(/\n/g, " / ");
 const round1 = (x) => Math.round(x * 10) / 10;

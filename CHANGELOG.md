@@ -6,6 +6,17 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+## v0.9.2 (2026-12-22)
+
+- "Check for updates" button in Settings and in the tray menu: it tells you whether you have the latest version. (The automatic check stays as it was.)
+  HU: "Frissítés keresése" gomb a Beállításokban és a tálcaikon menüjében: megmondja, hogy a legfrissebb verziód van-e. (Az automatikus ellenőrzés is megmaradt.)
+- "Best moves" is now called "Crafting ideas": the program shows a few simple crafting options, not the best possible ones.
+  HU: A "Legjobb lépések" új neve "Craft ötletek": a program néhány egyszerű crafting lehetőséget mutat, nem a lehető legjobbakat.
+- Omen of Sinistral / Dextral Necromancy is only suggested when it helps. Before, it could be listed even when Desecrate without the omen was better.
+  HU: Az Omen of Sinistral / Dextral Necromancy csak akkor szerepel, ha segít. Eddig akkor is megjelenhetett, ha omen nélkül jobb volt a Desecrate.
+- Elemental resistance is one row when replacing a mod, and it names only the elements the item can still get (e.g. "Fire or Lightning Resistance" when it already has cold).
+  HU: Mod cseréjénél az elemi rezi egyetlen sor, és csak azokat az elemeket nevezi meg, amelyek még rákerülhetnek az itemre (pl. "Fire or Lightning Resistance", ha cold már van rajta).
+
 ## v0.9.1 (2026-12-21)
 
 - Tier lists: a tier that would lower the score of the item is now red (green = better, plain = no change).

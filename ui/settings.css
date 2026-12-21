@@ -6,3 +6,4 @@ input[type=number]{width:90px}#hotkey{width:150px;text-align:center;cursor:point
 input[type=checkbox]{width:16px;height:16px}.hint{color:#777;font-size:11px}
 .foot{display:flex;gap:8px;align-items:center;margin-top:18px;justify-content:flex-end}#msg{flex:1;color:#ff9b9b;font-size:12px}#msg.ok{color:#8fe39b}
 button.p{border-color:#6fb36f;color:#cfe;cursor:pointer}button{cursor:pointer}
+#updmsg{min-height:17px;color:#9ab;font-size:12px}#updmsg.ok{color:#8fe39b}#updmsg.bad{color:#ff9b9b}button:disabled{opacity:.5;cursor:default}
