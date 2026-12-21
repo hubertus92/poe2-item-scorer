@@ -294,7 +294,7 @@ export function render(r) {
     for (const c of r.desecrate || [])
       mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lords: c.lords, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${slot(c.gen)} · ${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
         hl: c.fill ? { fillGens: [c.gen] } : { cand: (m) => m.gen === c.gen, lucky: c.removes },
-        det: [el("div", "dim bl", t("desBest") + rangeText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), c.tiers ? tierList(c.tiers, r.score) : null, buildLine(c.builds)] });
+        det: [c.lordMod ? el("div", "dim bl", t("lordMod", { m: rangeText(c.lordMod.text), s: c.lordMod.score.toFixed(1) })) : null, el("div", "dim bl", t("desBest") + rangeText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), c.tiers ? tierList(c.tiers, r.score) : null, buildLine(c.builds)] });
     if (!mv.length) return null;
     // fixed category order, best first inside each category
     const GRP = { chipExalt: "fill", chipExalt2: "fill", chipEss: "targ", chipAlloy: "targ", chipLiquid: "targ" };

@@ -504,7 +504,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
           if (!gens.length) continue;
           // a forcing omen that changes nothing is not shown
           if (force && plainGens.length === 1 && plainGens[0] === force) continue;
-          let sumAvg = 0, best = -Infinity, bestC = null, bestX = null, removes = "";
+          let sumAvg = 0, best = -Infinity, bestC = null, bestX = null, removes = "", lordBest = { score: -Infinity, text: "" };
           for (const g of gens) {
             const rem = item.open[g] > 0 ? [null] : removable(g);
             if (!rem.length) continue;
@@ -532,13 +532,15 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
                 e /= L.length;
               }
               gAvg += e / rem.length;
-              for (const c of opts) if ((!lord || c.lord === lord) && val.get(c) > best) { best = val.get(c); bestC = c; bestX = x; removes = x ? x.pm.lines.join(" / ") : ""; }
+              // lucky case: the best of all the mods that can be offered (with a lord omen two of the three are still ordinary ones)
+              for (const c of opts) if (c.lord && val.get(c) > lordBest.score) lordBest = { score: val.get(c), text: clean(c.m.tx) };
+              for (const c of opts) if (val.get(c) > best) { best = val.get(c); bestC = c; bestX = x; removes = x ? x.pm.lines.join(" / ") : ""; }
             }
             sumAvg += gAvg / gens.length;
           }
           if (best === -Infinity) continue;
           const key = (lord || "") + "|" + (force || "");
-          const entry = { build: v.label, base, main: vi === 0, tiers: vi === 0 ? tiersOf(bestC.m, (m) => sim(bestX && bestX.pm, [m]), item.ilvl, pool) : null, gAvg: sumAvg - base, gBest: best - base, text: clean(bestC.m.tx), gen: bestC.m.g, removes, force, lord };
+          const entry = { build: v.label, base, main: vi === 0, tiers: vi === 0 ? tiersOf(bestC.m, (m) => sim(bestX && bestX.pm, [m]), item.ilvl, pool) : null, gAvg: sumAvg - base, gBest: best - base, text: clean(bestC.m.tx), gen: bestC.m.g, removes, force, lord, lordBest };
           const old = rows.get(key);
           if (!old) rows.set(key, { ...entry, builds: [entry] });
           else { old.builds.push(entry); if (prio(entry) > prio(old)) Object.assign(old, { ...entry, builds: old.builds }); }
@@ -548,16 +550,20 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const boneOf = (c) => (["Ring", "Amulet", "Belt"].includes(c) ? "Collarbone" : c === "Jewel" ? "Cranium" : c === "Quiver" || LORD_CLASSES.has(c) ? "Jawbone" : "Rib");
     const label = (r) => [boneOf(cls), r.lord && (r.lords || [r.lord]).map((l) => LORD_OMEN[l].replace("Omen of the ", "")).join(" / ").replace(/^/, "Omen of the "), r.force === "p" ? "Omen of Sinistral Necromancy" : r.force === "s" ? "Omen of Dextral Necromancy" : null].filter(Boolean);
     // Lord omens whose best outcome is a resistance mod of about the same value are one row (the element does not matter)
-    const all0 = [...rows.values()].filter((x) => x.main && x.gBest >= 0.3).sort((a, b) => b.base + b.gAvg - (a.base + a.gAvg));
+    // A lord omen takes one of the three offered mods, so with weak lord mods it lowers the average. It is only worth its price
+    // when the average or the lucky case is better than without it.
+    const plainOf = (x) => rows.get("|" + (x.force || "")) || rows.get("|");
+    const lordHelps = (x) => !x.lord || !plainOf(x) || x.base + x.gAvg > plainOf(x).base + plainOf(x).gAvg + 0.05 || x.base + x.gBest > plainOf(x).base + plainOf(x).gBest + 0.05;
+    const all0 = [...rows.values()].filter((x) => x.main && x.gBest >= 0.3 && lordHelps(x)).sort((a, b) => b.base + b.gAvg - (a.base + a.gAvg));
     const merged = [];
     for (const x of all0) {
-      const twin = x.lord && merged.find((y) => y.lord && y.force === x.force && /Resist/.test(y.text) && /Resist/.test(x.text) && Math.abs(y.gAvg - x.gAvg) < 0.3);
+      const twin = x.lord && merged.find((y) => y.lord && y.force === x.force && /Resist/.test(y.lordBest.text) && /Resist/.test(x.lordBest.text) && Math.abs(y.gAvg - x.gAvg) < 0.3);
       if (twin) twin.lords = [...(twin.lords || [twin.lord]), x.lord];
       else merged.push(x);
     }
     const out = merged
       .filter((x, _, all) => all.filter((y) => !y.removes === !x.removes).indexOf(x) < 3) // 3 fills + 3 replacements
-      .map((x) => ({ fill: !x.removes, parts: label(x), build: x.build, avg: cap10(x.base + x.gAvg), best: cap10(x.base + x.gBest), text: x.lord ? x.text.replace(/(Fire|Cold|Lightning) and Chaos Resistances/, "any Elemental and Chaos Resistance") : x.text, gen: x.gen, removes: x.removes, lord: x.lord, lords: x.lords || (x.lord ? [x.lord] : []),
+      .map((x) => ({ fill: !x.removes, parts: label(x), build: x.build, avg: cap10(x.base + x.gAvg), best: cap10(x.base + x.gBest), text: x.lord ? x.text.replace(/(Fire|Cold|Lightning) and Chaos Resistances/, "any Elemental and Chaos Resistance") : x.text, gen: x.gen, removes: x.removes, lord: x.lord, lordMod: x.lord ? { text: x.lordBest.text.replace(/(Fire|Cold|Lightning) and Chaos Resistances/, "any Elemental and Chaos Resistance"), score: cap10(x.lordBest.score) } : null, lords: x.lords || (x.lord ? [x.lord] : []),
         omenGain: x.force && rows.get((x.lord || "") + "|") ? +(x.gAvg - rows.get((x.lord || "") + "|").gAvg).toFixed(2) : null,
         tiers: x.tiers, builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(b.base + b.gAvg) })) }));
     return out.length ? out : null;

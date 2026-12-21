@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Fixed: Desecrate with a lord omen could show an average higher than its "lucky" case. "Lucky" is now the best of everything the reveal can offer, the row also names the best lord mod, and a lord omen is only suggested when it beats Desecrate without the omen.
+  HU: Javítva: a lord omenes Desecrate-nél az átlag nagyobb lehetett, mint a "szerencsés" eset. A "szerencsés" most a felkínálható modok közül a legjobb, a sor a legjobb lord modot is kiírja, és lord oment csak akkor ajánl, ha jobb, mint omen nélkül a Desecrate.
 - "Exalt x2" can be opened too: it lists the score per tier for both mods.
   HU: Az "Exalt x2" is lenyitható: mindkét modnál mutatja a pontot tierenként.
 - Elemental resistance is always listed for an open or veiled slot when it improves the item, even if three other mods would score higher.
