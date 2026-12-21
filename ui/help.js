@@ -36,7 +36,7 @@ const L = [
   [["warn w-good"], "Desecrated", "Green: desecrated / crafted / unrevealed mods.", "Zöld: desecrated / crafted / felfedetlen modok."],
 ];
 
-export function renderHelp(lang, el, backText, onBack) {
+export function renderHelp(lang, el, backText, onBack, openUrl) {
   const hu = lang === "hu";
   const root = el("div", "help");
   const bar = el("div", "hhead");
@@ -44,6 +44,16 @@ export function renderHelp(lang, el, backText, onBack) {
   b.href = "#"; b.addEventListener("click", (e) => { e.preventDefault(); onBack(); });
   bar.append(b, el("b", "", hu ? "Jelmagyarázat" : "Colour guide"));
   root.append(bar);
+  const fb = el("div", "hfb");
+  fb.append(el("div", "hfbt", hu ? "Hibát találtál, vagy van javaslatod?" : "Found a bug or have a suggestion?"));
+  const btns = el("div", "hfbb");
+  for (const [txt, url] of [["GitHub Issues", "https://github.com/hubertus92/poe2-item-scorer/issues"], ["Discord", "https://discord.gg/TWQjbKbwtS"]]) {
+    const a = el("a", "hfbtn", txt + " ↗"); a.href = "#";
+    a.addEventListener("click", (e) => { e.preventDefault(); openUrl(url); });
+    btns.append(a);
+  }
+  fb.append(btns);
+  root.append(fb);
   for (const e of L) {
     if (e[0] === "H") { root.append(el("div", "hsec", hu ? e[2] : e[1])); continue; }
     const row = el("div", "hrow"), smp = el("div", "hsmp"), s = el("span", e[0].join(" "), e[1]);

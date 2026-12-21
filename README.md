@@ -58,6 +58,10 @@ Releases are built when a version tag (`v0.9.0`) is pushed. Bump the version fir
 
 Quick try without installing: `node tools/build_preview.mjs` builds `dist/preview/index.html`; paste an item text and score it.
 
+## Found a bug or have a suggestion?
+
+Please tell us! Open an issue on [GitHub Issues](https://github.com/hubertus92/poe2-item-scorer/issues) or join the [Discord server](https://discord.gg/TWQjbKbwtS). For a wrong score, paste the item text (Ctrl+C over the item) and say what you expected. The same two buttons are on the "? Help" screen in the app.
+
 ## Data credits
 
 - Character and build statistics: [poe.ninja](https://poe.ninja)
@@ -113,6 +117,10 @@ A legfrissebb verzió a [Releases oldalon](../../releases) található: Windowsh
 **Windows figyelmeztetés:** a telepítő nincs digitálisan aláírva (az pénzbe kerül), ezért a Windows SmartScreen "A Windows megvédte a számítógépét" üzenetet adhat. Kattints a "További információ", majd a "Futtatás mindenképpen" gombra. A teljes forráskód ebben a repóban van, a telepítőket a GitHub Actions építi belőle automatikusan.
 
 Ez egy nyílt béta (0.9.x): a pontozási súlyok még finomodnak, ezért ha furcsa pontszámot látsz, nyiss egy issue-t, és told be az item szövegét.
+
+### Hibát találtál, vagy van javaslatod?
+
+Írj nekünk! Nyiss egy hibajegyet a [GitHub Issues](https://github.com/hubertus92/poe2-item-scorer/issues) oldalon, vagy csatlakozz a [Discord szerverhez](https://discord.gg/TWQjbKbwtS). Rossz pontszámnál told be az item szövegét (Ctrl+C az item fölött), és írd le, mit vártál. Ugyanez a két gomb az appban a "? Súgó" képernyőn is megvan.
 
 ### Adatforrások, licenc
 

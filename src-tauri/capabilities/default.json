@@ -4,6 +4,6 @@
   "windows": ["panel", "settings", "whatsnew"],
   "permissions": [
     "core:default",
-    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://poe.ninja/*" }] }
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://poe.ninja/*" }, { "url": "https://github.com/hubertus92/poe2-item-scorer/issues" }, { "url": "https://discord.gg/TWQjbKbwtS" }] }
   ]
 }
