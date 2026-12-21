@@ -50,7 +50,7 @@ function section(title, right) {
 
 let lastResult = null;
 function showHelp() {
-  $body.replaceChildren(renderHelp(getLang(), el, t("helpBack"), () => { if (lastResult) render(lastResult); else $body.replaceChildren(el("div", "msg", t("ready"))); fitAndShow(); }));
+  $body.replaceChildren(renderHelp(getLang(), el, t("helpBack"), () => { if (lastResult) render(lastResult); else $body.replaceChildren(el("div", "msg", t("ready"))); fitAndShow(); }, openUrl));
   $footL.textContent = "";
   fitAndShow();
 }
