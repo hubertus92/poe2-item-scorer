@@ -55,6 +55,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
   for (const [key, g] of Object.entries(data.groups)) {
     const [build, cls] = key.split("|");
     g.build = build;
+    g.wCache = new Map();
     g.maxStat = Math.max(...Object.values(g.stat), 1e-9);
     g.maxBase = Math.max(...Object.values(g.base), 1e-9);
     g.pairSet = new Set(g.pairs.map((p) => p[0] + "|" + p[1]));
@@ -100,7 +101,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       types.get(m.t).push(m);
     }
     for (const l of types.values()) l.sort((a, b) => b.lv - a.lv);
-    const pool = { tags, types };
+    const pool = { tags, types, ideal: new Map(), ess: new Map() };
     poolCache.set(base, pool);
     return pool;
   }
@@ -150,10 +151,21 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     }
     return curLift?.[m.t] === undefined ? m.lt : m.t;
   };
-  const wOf = (m, g) => Math.min(1, liftF(liftType(m)) * Math.max(0, ...m.s.map((s) => Math.min(CFG.statCap[s[0]] ?? 1, aliasList(s[0]).reduce((a, t) => a + (g.stat[t] || 0), 0) / g.maxStat))));
+  // weight of mod m in group g (groups are per class, so the class lift is fixed per group and the value can be kept)
+  const wOf = (m, g) => {
+    let w = g.wCache.get(m);
+    if (w === undefined) g.wCache.set(m, (w = weightOf(m, g)));
+    return w;
+  };
+  const weightOf = (m, g) => Math.min(1, liftF(liftType(m)) * Math.max(0, ...m.s.map((s) => Math.min(CFG.statCap[s[0]] ?? 1, aliasList(s[0]).reduce((a, t) => a + (g.stat[t] || 0), 0) / g.maxStat))));
 
   // Ideal sum: top-N prefix + top-N suffix weights, one per mod group.
   function idealFor(g, pool, nP, nS) {
+    const key = `${g.build}|${nP}|${nS}`;
+    if (!pool.ideal.has(key)) pool.ideal.set(key, calcIdeal(g, pool, nP, nS));
+    return pool.ideal.get(key);
+  }
+  function calcIdeal(g, pool, nP, nS) {
     const best = { p: [], s: [] };
     for (const list of pool.types.values()) {
       const m = list[0];
@@ -201,6 +213,14 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
   }
   const vOpenOf = (rg, g) => (g === "p" ? rg.vOpenP : rg.vOpenS);
 
+  function essentialsOf(g, pool) {
+    if (!pool.ess.has(g.build)) {
+      const canRoll = (k) => [...pool.types.values()].some((l) => l[0].s.some((q) => aliasList(q[0]).includes(k)));
+      pool.ess.set(g.build, Object.entries(g.stat).filter(([k, v]) => v / g.maxStat >= CFG.essTh && canRoll(k)).map(([k]) => k));
+    }
+    return pool.ess.get(g.build);
+  }
+
   function scoreInGroup(item, g, pool, wBoost) {
     const isMagic = item.rarity !== "Rare";
     const [nP, nS] = item.slots;
@@ -216,25 +236,11 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     for (const x of modsV) x.v0 = x.v;
     modsV.filter((x) => x.pm.match && isEleMod(x.pm.match)).sort((a, b) => b.v - a.v).slice(2).forEach((x) => { x.v *= CFG.res3; });
     // essential stats: on (nearly) every top item of the group, so missing one is a penalty
-    const essList = [];
-    if (!isMagic && item.baseClass !== "Jewel") {
-      for (const [k, v] of Object.entries(g.stat)) {
-        if (v / g.maxStat < CFG.essTh) continue;
-        if ([...pool.types.values()].some((l) => l[0].s.some((q) => aliasList(q[0]).includes(k)))) essList.push(k);
-      }
-    }
+    const essList = isMagic || item.baseClass === "Jewel" ? [] : essentialsOf(g, pool);
     const haveCnt = new Map();
     for (const pm of item.mods) if (pm.match) for (const q of pm.match.s) for (const t of aliasList(q[0])) haveCnt.set(t, (haveCnt.get(t) || 0) + 1);
-    // penalty after removing the stats of `rem` mods and adding those of `add` mods
-    const penWith = (rem, add) => {
-      const h = new Map(haveCnt);
-      for (const sl of rem) for (const q of sl || []) for (const t of aliasList(q[0])) h.set(t, (h.get(t) || 0) - 1);
-      for (const sl of add) for (const q of sl || []) for (const t of aliasList(q[0])) h.set(t, (h.get(t) || 0) + 1);
-      const miss = essList.filter((k) => !(h.get(k) > 0));
-      const own = miss.filter((k) => CFG.essPenStat[k]).reduce((a, k) => a + CFG.essPenStat[k], 0);
-      return own + Math.min(CFG.essCap, CFG.essPen * miss.filter((k) => !CFG.essPenStat[k]).length);
-    };
-    const missPen = penWith([], []);
+    const miss = essList.filter((k) => !(haveCnt.get(k) > 0));
+    const missPen = miss.reduce((a, k) => a + (CFG.essPenStat[k] || 0), 0) + Math.min(CFG.essCap, CFG.essPen * miss.filter((k) => !CFG.essPenStat[k]).length);
     let coreSum = 0;
     if (!isMagic && item.baseClass !== "Jewel") {
       const wp = weightPage(item);
@@ -276,68 +282,40 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       mw = 9; fixed = bb + C + coreBonus - missPen; modW = 0.9;
     }
     const score = Math.max(0, Math.min(10, mw * M + fixed));
-    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, vOpenP, vOpenS, unit, mw, fixed, modW, bb, coreSum, coreBonus, missPen, penWith, missList: essList.filter((k) => !(haveCnt.get(k) > 0)).map((k) => { for (const l of pool.types.values()) if (l[0].s.some((q) => aliasList(q[0]).includes(k))) return clean(l[0].tx); return k; }) };
+    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, vOpenP, vOpenS, unit, mw, fixed, modW, bb, coreSum, coreBonus, missPen, missList: miss.map((k) => { for (const l of pool.types.values()) if (l[0].s.some((q) => aliasList(q[0]).includes(k))) return clean(l[0].tx); return k; }) };
   }
 
   const ELE_RES = new Set(["base_fire_damage_resistance_%", "base_cold_damage_resistance_%", "base_lightning_damage_resistance_%"]);
   const clamp10 = (x) => Math.max(0, Math.min(10, x));
 
-  // ctx: { disp, groups, finalOf, score, pts } - hypothetical scores run through the same pipeline as the real one.
-  // finalOf(hm) gives the final score when hm(group) is the group's (hypothetical) mod share M.
+  // ctx: { disp, score, pts, sim, real, now }: score / sim are for one build, now / real for the item. sim and real(removed mod or null, [added mods]) is the score the changed item would really get:
+  // the hypothetical item goes through the very same evaluate() as a real one, so a prediction cannot drift from the result.
   function suggest(item, ctx, pool) {
     if (item.corrupted) return null;
-    const { disp: r, groups, finalOf, pts } = ctx;
-    const tv = (t, rg) => (t.open ? vOpenOf(rg, t.gen) : rg.modsV.find((x) => x.pm === t.pm).v);
+    const { disp: r, pts, sim } = ctx;
 
-    const wp = weightPage(item);
-    const isEle = (m) => m.s.some((q) => aliasList(q[0]).includes("pseudo_elemental_resistance"));
-    // Candidate mods (every reachable tier, best first) for one target slot / mod.
-    const collect = (target, all = false) => {
+    // Candidate mods (best tier the item level allows) for one target slot / mod.
+    const collect = (target) => {
       const out = [];
-      const eleOthers = item.mods.filter((m) => m !== target.pm && m.match && isEle(m.match)).length;
-      const tcore = (rg) => (target.open ? 0 : rg.modsV.find((x) => x.pm === target.pm).core || 0);
+      const rem = target.open ? null : target.pm;
       const taken = new Set(item.mods.filter((m) => m.match && m !== target.pm).flatMap((m) => m.match.gr));
-      const tvs = new Map(groups.map((rg) => [rg, tv(target, rg)]));
       for (const list of pool.types.values()) {
         if (list[0].g !== target.gen || list[0].gr.some((x) => taken.has(x))) continue;
         const idx = list.findIndex((m) => m.lv <= item.ilvl);
         if (idx < 0) continue;
-        if (!all && wOf(list[idx], r.g) < CFG.offBuildW) continue;
-        const ws = new Map(groups.map((rg) => [rg, wOf(list[idx], rg.g)]));
-        const cm = CFG.resMulByClass[item.baseClass] ? resMulOf(CFG.resMulByClass[item.baseClass], list[0].s) : 1;
-        const eleF = isEle(list[0]) && eleOthers >= 2 ? CFG.res3 : 1;
-        const rem = target.open ? [] : [target.pm.match?.s];
-        const vAt = (rg, i) => {
-          const wg = ws.get(rg);
-          return wg < CFG.offBuildW ? CFG.offBuildV : wg * tierQ(i + 1, list.length) * eleF * cm;
-        };
-        const tiers = [];
-        // elemental resistances: only the third and later one is discounted, so a better candidate may push another mod down
-        const isEleC = isEle(list[0]);
-        const eleOthersOf = (rg) => rg.modsV.filter((x) => x.pm !== target.pm && x.pm.match && isEle(x.pm.match));
-        const eleCalc = (rg, i) => {
-          const vc = ws.get(rg) < CFG.offBuildW ? CFG.offBuildV : ws.get(rg) * tierQ(i + 1, list.length) * cm;
-          const o = eleOthersOf(rg);
-          if (!isEleC || vc <= 0) return { adj: vAt(rg, i) - tvs.get(rg), vEff: vAt(rg, i) };
-          const all2 = [...o.map((x) => x.v0 ?? x.v), vc].sort((a, b) => b - a);
-          const tot = all2.slice(0, 2).reduce((a, b) => a + b, 0) + all2.slice(2).reduce((a, b) => a + b, 0) * CFG.res3;
-          return { adj: tot - o.reduce((a, x) => a + x.v, 0) - tvs.get(rg), vEff: all2.indexOf(vc) >= 2 ? vc * CFG.res3 : vc };
-        };
-        for (let i = idx; i < list.length && (all || tiers.length < 4); i++) {
-          const hm = (rg) => (ws.has(rg) ? Math.min(1, (rg.sumV + eleCalc(rg, i).adj) / rg.ideal) : rg.M);
-          const hc = (rg) => coreBonusOf(ws.get(rg), eleCalc(rg, i).vEff, wp[list[i].id]) - tcore(rg);
-          const hp = (rg) => rg.penWith(rem, [list[i].s]) - rg.missPen;
-          const newScore = Math.min(10, finalOf(hm, hc, hp));
-          tiers.push({ id: list[i].id, tier: i + 1, text: clean(list[i].tx), gain: newScore - ctx.score, newScore });
-        }
-        if (!all && tiers[0].gain < 0.05) continue;
-        const ele = list[0].s.length === 1 && ELE_RES.has(list[0].s[0][0]);
-        out.push({ text: clean(list[idx].tx), tier: tiers[0].tier, w: wOf(list[idx], r.g), newScore: tiers[0].newScore, tiers, gen: target.gen, ele,
-          _gr: list[0].gr, _v: new Map(groups.map((rg) => [rg, vAt(rg, idx)])), _s: list[idx].s,
-          _c: new Map(groups.map((rg) => [rg, coreBonusOf(ws.get(rg), vAt(rg, idx), wp[list[idx].id])])) });
+        const m = list[idx];
+        if (wOf(m, r.g) < CFG.offBuildW) continue;
+        // it has to help this build, and the item's own score too (the shown number is always the item's new score)
+        if (sim(rem, [m]) - ctx.score < 0.05) continue;
+        const newScore = ctx.real(rem, [m]);
+        if (newScore - ctx.now < 0.05) continue;
+        const ele = m.s.length === 1 && ELE_RES.has(m.s[0][0]);
+        out.push({ text: clean(m.tx), tier: idx + 1, w: wOf(m, r.g), newScore, gen: target.gen, ele, _m: m, _rem: rem });
       }
       return out;
     };
+    const tiersFor = (c) => pool.types.get(c._m.t).map((m, i) => ({ m, i })).filter(({ m }) => m.lv <= item.ilvl)
+      .map(({ m, i }) => { const newScore = ctx.real(c._rem, [m]); return { id: m.id, tier: i + 1, text: clean(m.tx), gain: newScore - ctx.now, newScore }; });
     // fire / cold / lightning resistance are worth the same: show them as one row.
     const merge = (cands, n = ctx.n ?? 3) => {
       const isEleRow = (c) => c.ele || /to all Elemental Resistances/.test(c.text || "");
@@ -349,11 +327,11 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         m = cands.filter((c) => !isEleRow(c));
         for (const c of Object.values(byGen)) {
           const k = eleRows.filter((x) => x.gen === c.gen).length;
-          m.push(k > 1 ? { ...c, text: "+% to any Elemental Resistance" } : c);
+          m.push(k > 1 ? { ...c, text: anyEle(c.text) } : c);
         }
       }
       m.sort((a, b) => b.newScore - a.newScore);
-      return m.slice(0, n).map(({ ele, _gr, _v, _c, _s, ...c }) => c);
+      return m.slice(0, n).map(({ ele, _m, _rem, ...c }) => ({ ...c, tiers: tiersFor({ _m, _rem }) }));
     };
     const weakestMod = () => {
       if (ctx.forceWeakest) {
@@ -366,7 +344,6 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     };
 
     const openTargets = ["p", "s"].filter((g) => item.open[g] > 0).map((gen) => ({ open: true, gen }));
-    if (ctx.rawCands) return openTargets.flatMap((t) => collect(t, true));
     if (!openTargets.length) {
       const t = weakestMod();
       if (!t) return null;
@@ -386,7 +363,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     }
 
     // Open slots: fill first; a replacement is offered only if it beats the best fill.
-    const fillAll = openTargets.flatMap(collect);
+    const fillAll = openTargets.flatMap((t) => collect(t));
     const fill = merge(fillAll);
     let replace = null;
     const wt = weakestMod();
@@ -407,10 +384,9 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       for (const [A, B] of combos)
         for (const c1 of A)
           for (const c2 of B) {
-            if (c1 === c2 || c1._gr.some((x) => c2._gr.includes(x))) continue;
-            const hm = (rg) => Math.min(1, (rg.sumV - vOpenOf(rg, c1.gen) - vOpenOf(rg, c2.gen) + c1._v.get(rg) + c2._v.get(rg)) / rg.ideal);
-            const sc = Math.min(10, finalOf(hm, (rg) => c1._c.get(rg) + c2._c.get(rg), (rg) => rg.penWith([], [c1._s, c2._s]) - rg.missPen));
-            if (!both || sc > both.score) both = { score: sc, picks: [c1, c2].map((c) => ({ text: c.ele || /to all Elemental Resistances/.test(c.text || "") ? "+% to any Elemental Resistance" : c.text, gen: c.gen, tier: c.tier })) };
+            if (c1 === c2 || c1._m.gr.some((x) => c2._m.gr.includes(x))) continue;
+            const sc = ctx.real(null, [c1._m, c2._m]);
+            if (!both || sc > both.score) both = { score: sc, picks: [c1, c2].map((c) => ({ text: c.ele || /to all Elemental Resistances/.test(c.text || "") ? anyEle(c.text) : c.text, gen: c.gen, tier: c.tier })) };
           }
       // a pair is only worth showing if it beats the best single fill
       if (both && fill.length && both.score <= fill[0].newScore) both = null;
@@ -426,28 +402,21 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const taken = new Set(item.mods.filter((m) => m.match).flatMap((m) => m.match.gr));
     const usedGen = { p: item.unrevealed.p, s: item.unrevealed.s };
     for (const pm of item.mods) usedGen[pm.gen]++;
-    const wp = weightPage(item);
     const map = new Map();
     // headline numbers are for the best build (the one the score belongs to); another build only wins if the best build gains nothing
     const prio = (e) => (e.main && e.gBest >= 0.3 ? 100 : 0) + e.gAvg;
     for (const e of targetedList) {
       const m = mods[e.id];
-      if (!m || !e.cls.includes(cls) || (e.base && e.base !== item.base) || (item.ilvl > 0 && item.ilvl < e.lv) || m.gr.some((x) => taken.has(x))) continue;
+      if (!m || !e.cls.includes(cls) || (e.base && e.base !== item.base) || (item.ilvl > 0 && item.ilvl < Math.max(e.lv, m.lv)) || m.gr.some((x) => taken.has(x))) continue;
       variants.forEach((v, vi) => {
-        const { disp, groups, finalOf } = v.ctx;
+        const { disp, sim } = v.ctx;
         if (wOf(m, disp.g) < CFG.offBuildW) return;
-        const vE = new Map(groups.map((rg) => { const w = wOf(m, rg.g); return [rg, w < CFG.offBuildW ? CFG.offBuildV : w * CFG.targetQ]; }));
-        const cE = new Map(groups.map((rg) => [rg, item.baseClass === "Jewel" ? 0 : coreBonusOf(wOf(m, rg.g), vE.get(rg), wp[m.id])]));
         const outs = [];
         for (const x of disp.modsV) {
           if (x.pm.fractured) continue;
           const room = usedGen[m.g] - (x.pm.gen === m.g ? 1 : 0) < item.slots[m.g === "p" ? 0 : 1];
           if (!room) continue;
-          const at = (rg) => rg.modsV.find((y) => y.pm === x.pm);
-          const hm = (rg) => Math.min(1, (rg.sumV - at(rg).v + vE.get(rg)) / rg.ideal);
-          const hc = (rg) => cE.get(rg) - (at(rg).core || 0);
-          const hp = (rg) => rg.penWith([x.pm.match?.s], [m.s]) - rg.missPen;
-          outs.push({ sc: Math.min(10, finalOf(hm, hc, hp)), pm: x.pm });
+          outs.push({ sc: sim(x.pm, [m]), pm: x.pm });
         }
         if (!outs.length) return;
         const avg = outs.reduce((a, o) => a + o.sc, 0) / outs.length;
@@ -485,20 +454,18 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     for (let i = 1; i <= n - k + 1; i++) tot += v[i - 1] * comb(n - i, k - 1) / comb(n, k);
     return tot + 0 * c;
   };
-  // Score of a candidate mod at each reachable tier (T1 = best tier the item level allows); score(q) gets the tier quality.
-  // Desecrated-only mods have a single tier, so no list is returned for them.
-  function tiersOf(c, score, ilvl, pool) {
-    const list = pool?.types.get(c.m.t);
-    if (!list || c.m.d === "desecrated") return null;
-    const reach = list.filter((x) => x.lv <= ilvl);
-    if (reach.length < 2) return null;
-    return reach.map((x, i) => ({ tier: i + 1, text: clean(x.tx), score: round1(Math.min(10, score(CFG.targetQ * tierQ(i + 1, reach.length)))) }));
+  // Score of a candidate mod at each tier the item level allows. Tiers above the item level are left out, the rest keep
+  // their real number (an ilvl 80 item starts at T2 when T1 needs 82). Desecrated-only mods have a single tier: no list.
+  function tiersOf(m, scoreOf, ilvl, pool) {
+    const list = pool.types.get(m.t);
+    if (!list || list.length < 2 || m.d === "desecrated") return null;
+    return list.map((x, i) => ({ x, i })).filter(({ x }) => x.lv <= ilvl)
+      .map(({ x, i }) => ({ id: x.id, tier: i + 1, text: clean(x.tx), score: round1(scoreOf(x)) }));
   }
   function desecrateFor(item, variants, pool, curScore) {
     const cls = item.baseClass;
     if (item.corrupted || item.rarity !== "Rare" || cls === "Jewel" || item.unrevealed.p + item.unrevealed.s > 0 || item.mods.some((m) => m.desecrated)) return null;
     const lordOk = LORD_CLASSES.has(cls);
-    const wp = weightPage(item);
     // Plain bones can reveal ANY mod that could normally roll on the item (both types, best reachable tier) as well as the
     // desecrated-only mods; only the Amanamu / Kurgal / Ulaman mods are suffix-only.
     const normal = [];
@@ -513,18 +480,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const rows = new Map();
     const prio = (e) => (e.main && e.gBest >= 0.3 ? 100 : 0) + e.gAvg;
     variants.forEach((v, vi) => {
-      const { disp, groups, finalOf } = v.ctx;
+      const { disp, sim } = v.ctx;
       const base = v.ctx.score;
-      // score of adding candidate c in place of removed mod x (x = null: open slot)
-      const scoreOf = (c, x, q = CFG.targetQ) => {
-        const m = c.m;
-        const vE = new Map(groups.map((rg) => { const w = wOf(m, rg.g); return [rg, w < CFG.offBuildW ? CFG.offBuildV : w * q]; }));
-        const at = (rg) => (x ? rg.modsV.find((y) => y.pm === x.pm) : null);
-        const hm = (rg) => Math.min(1, (rg.sumV - (x ? at(rg).v : vOpenOf(rg, m.g)) + vE.get(rg)) / rg.ideal);
-        const hc = (rg) => coreBonusOf(wOf(m, rg.g), vE.get(rg), wp[c.id]) - (x ? at(rg).core || 0 : 0);
-        const hp = (rg) => rg.penWith(x ? [x.pm.match?.s] : [], [m.s]) - rg.missPen;
-        return Math.min(10, finalOf(hm, hc, hp));
-      };
       const removable = (g) => disp.modsV.filter((x) => !x.pm.fractured && x.pm.gen === g);
       for (const lord of [null, ...(lordOk ? ["Amanamu", "Ulaman", "Kurgal"] : [])]) {
         // outcome types this bone (+ lord omen) can produce
@@ -546,7 +503,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
               const taken = new Set(item.mods.filter((m) => m.match && m !== x?.pm).flatMap((m) => m.match.gr));
               const opts = cands.filter((c) => c.m.g === g && (!c.lord || c.lord === lord) && !c.m.gr.some((q) => taken.has(q))); // a plain bone never offers lord mods
               if (!opts.length) continue;
-              const val = new Map(opts.map((c) => [c, scoreOf(c, x)]));
+              const val = new Map(opts.map((c) => [c, sim(x && x.pm, [c.m])]));
               let e;
               if (!lord) e = eMaxK(opts.map((c) => val.get(c)), OPTIONS);
               else {
@@ -571,7 +528,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
           }
           if (best === -Infinity) continue;
           const key = (lord || "") + "|" + (force || "");
-          const entry = { build: v.label, base, main: vi === 0, tiers: vi === 0 ? tiersOf(bestC, (q) => scoreOf(bestC, bestX, q), item.ilvl, pool) : null, gAvg: sumAvg - base, gBest: best - base, text: clean(bestC.m.tx), gen: bestC.m.g, removes, force, lord };
+          const entry = { build: v.label, base, main: vi === 0, tiers: vi === 0 ? tiersOf(bestC.m, (m) => sim(bestX && bestX.pm, [m]), item.ilvl, pool) : null, gAvg: sumAvg - base, gBest: best - base, text: clean(bestC.m.tx), gen: bestC.m.g, removes, force, lord };
           const old = rows.get(key);
           if (!old) rows.set(key, { ...entry, builds: [entry] });
           else { old.builds.push(entry); if (prio(entry) > prio(old)) Object.assign(old, { ...entry, builds: old.builds }); }
@@ -601,24 +558,17 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
   function revealFor(item, variants, pool) {
     if (item.corrupted || item.rarity !== "Rare" || item.baseClass === "Jewel" || item.unrevealed.p + item.unrevealed.s < 1) return null;
     const gen = item.unrevealed.p > 0 ? "p" : "s";
-    const wp = weightPage(item);
-    const v = variants[0], { groups, finalOf } = v.ctx;
+    const v = variants[0];
     const taken = new Set(item.mods.filter((m) => m.match).flatMap((m) => m.match.gr));
-    const scoreOf = (m, id, q = CFG.targetQ) => {
-      const vE = new Map(groups.map((rg) => { const w = wOf(m, rg.g); return [rg, w < CFG.offBuildW ? CFG.offBuildV : w * q]; }));
-      const hm = (rg) => Math.min(1, (rg.sumV - vOpenOf(rg, gen) + vE.get(rg)) / rg.ideal);
-      const hc = (rg) => coreBonusOf(wOf(m, rg.g), vE.get(rg), wp[id]);
-      const hp = (rg) => rg.penWith([], [m.s]) - rg.missPen;
-      return Math.min(10, finalOf(hm, hc, hp));
-    };
+    const scoreOf = (m) => v.ctx.sim(null, [m], gen);
     const plain = [], lord = [];
     for (const list of pool.types.values()) {
       const m = list.find((x) => x.lv <= item.ilvl);
-      if (m && m.g === gen && !m.gr.some((x) => taken.has(x))) plain.push({ text: clean(m.tx), score: scoreOf(m, m.id), tiers: tiersOf({ m }, (q) => scoreOf(m, m.id, q), item.ilvl, pool) });
+      if (m && m.g === gen && !m.gr.some((x) => taken.has(x))) plain.push({ text: clean(m.tx), score: scoreOf(m), tiers: tiersOf(m, scoreOf, item.ilvl, pool) });
     }
-    for (const { id, m, lord: l } of desList) {
+    for (const { m, lord: l } of desList) {
       if (m.g !== gen || !spawnable(m, pool.tags) || item.ilvl < m.lv || m.gr.some((x) => taken.has(x))) continue;
-      (l ? lord : plain).push({ text: clean(m.tx), score: scoreOf(m, id), lord: l });
+      (l ? lord : plain).push({ text: clean(m.tx), score: scoreOf(m), lord: l });
     }
     const top = (l, n) => {
       const seen = new Set();
@@ -631,38 +581,13 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
   }
 
   // opts.allowAll: also score non-rare items (used by tests); the app scores rare equipment and jewels only.
-  function score(text, opts = {}) {
-    const item = parseItem(text, bases);
-    if (!item.rarity || !item.itemClass) return { item, error: "Not an item.", code: "notItem" };
-    if (item.unidentified) return { item, error: "Identify the item first.", code: "unidentified" };
-    const unsupported = { item, error: "Only rare equipment and jewels are scored.", code: "notRare" };
-    if (item.rarity !== "Rare" && !opts.allowAll) return unsupported;
+  // The whole scoring pipeline for an item whose mods are already matched. Used for the real item and, by simulator(),
+  // for every hypothetical one.
+  function evaluate(item, pool, groupsAll, groups) {
     const cls = item.baseClass;
-    if (!cls || cls === "FishingRod" || cls === "HiddenItem") return unsupported;
-    const groupsAll = groupsByClass.get(cls);
-    const groups = groupsAll && groupsAll.filter((g) => !g.build.startsWith("TYPE:"));
-    if (!cls || !groups) return { item, error: `Too few builds use this item type (${item.itemClass}) for reliable data.`, code: "noData", cls: item.itemClass };
-    const pool = poolFor(item.base);
-    curLift = liftOf.get(cls) || null;
-    let slots = cls === "Jewel" ? JEWEL_SLOTS : SLOTS[item.rarity] || SLOTS.Rare;
-    if (item.rarity === "Rare" && (cls === "Ring" || cls === "Amulet")) {
-      const d = item.slotDelta || BASE_SLOT_DELTA[item.base];
-      if (d) slots = [Math.max(0, slots[0] + d[0]), Math.max(0, slots[1] + d[1])];
-    }
-    // Special mods leave the scoring entirely: 0 points, and their slot is neither filled nor open.
-    item.special = item.mods.filter((pm) => (pm.special = specialKind(pm, cls, pool)));
-    if (item.special.length) {
-      item.mods = item.mods.filter((pm) => !pm.special);
-      const n = (g) => item.special.filter((pm) => pm.gen === g).length;
-      slots = [Math.max(0, slots[0] - n("p")), Math.max(0, slots[1] - n("s"))];
-    }
-    item.slots = slots;
-    for (const pm of item.mods) pm.match = matchMod(pm, pool);
     const used = { p: item.unrevealed.p, s: item.unrevealed.s };
     for (const pm of item.mods) used[pm.gen]++;
-    item.open = { p: Math.max(0, slots[0] - used.p), s: Math.max(0, slots[1] - used.s) };
-
-    const all = groups.find((g) => g.build === "ALL");
+    item.open = { p: Math.max(0, item.slots[0] - used.p), s: Math.max(0, item.slots[1] - used.s) };
     const results = groups.map((g) => scoreInGroup(item, g, pool));
 
     // Power (DPS / defences at 20% quality, no runes) as percentile among top items; blended into the score.
@@ -703,9 +628,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const best = builds[0] || globalR;
     const pwEff = pct === null ? 0 : pw;
     const blend = (x) => (1 - pwEff) * x + pwEff * 10 * (pct ?? 0);
-    const clamp = (x) => Math.max(0, Math.min(10, x));
-    const raw = (rg, M, dc = 0, dp = 0) => rg.mw * M + rg.fixed - dp + (dc ? Math.min(3, rg.coreSum + dc) - rg.coreBonus : 0);
-    let disp = best, scale = 1, finalScore = best.score, shrinkAdj = 0, buildBonus = null, finalOf, hGroups;
+    let disp = best, scale = 1, finalScore = best.score, shrinkAdj = 0, buildBonus = null;
     // Rare armour: mods are measured against the base type (e.g. str armour gloves, all builds), no shrink,
     // plus a small bonus when the best build values the mods more than the type does.
     const attr = attrOf(item.base);
@@ -719,27 +642,68 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       }));
       const rt = scoreInGroup(item, tg, pool, coreW);
       const bonusOf = (Mt, Mb) => Math.min(CFG.buildBonusMax, CFG.buildBonusK * Math.max(0, Mb - Mt));
-      finalOf = (hm, hc, hp) => clamp(blend(raw(rt, hm(rt), hc?.(rt), hp?.(rt))) + bonusOf(hm(rt), builds.length ? Math.max(...builds.map(hm)) : hm(rt)));
-      hGroups = [rt, ...builds];
       disp = rt; scale = 1 - pwEff;
       buildBonus = bonusOf(rt.M, builds.length ? Math.max(...builds.map((r) => r.M)) : rt.M);
-      finalScore = finalOf((rg) => rg.M);
+      finalScore = clamp10(blend(rt.mw * rt.M + rt.fixed) + buildBonus);
     } else {
-      const tBest = best === allR ? 1 : best.g.n / (best.g.n + CFG.shrinkK);
-      finalOf = (hm, hc, hp) => {
-        const sa = blend(clamp(raw(allR, hm(allR), hc?.(allR), hp?.(allR))));
-        return best === allR ? sa : tBest * blend(clamp(raw(best, hm(best), hc?.(best), hp?.(best)))) + (1 - tBest) * sa;
-      };
-      hGroups = best === allR ? [allR] : [best, allR];
       shrinkAdj = best.score - blend(best.raw);
     }
+    return { power, pwEff, builds, globalR, best, allR, disp, scale, finalScore, shrinkAdj, buildBonus };
+  }
+
+  // (removed mod or null, [mods to add], revealed slot type) => evaluate() of the item after that change, average rolls.
+  function simulator(item, pool, groupsAll, groups) {
+    const cache = new Map();
+    const pmOf = (m) => ({ gen: m.g, name: m.n, tier: Math.max(0, pool.types.get(m.t)?.indexOf(m) ?? 0) + 1, lines: [], match: m, roll: 0.5, fractured: false });
+    return (rem, adds, reveal) => {
+      const key = `${rem ? item.mods.indexOf(rem) : ""}|${adds.map((m) => m.id).join("+")}`;
+      if (!cache.has(key)) {
+        const unrevealed = { ...item.unrevealed };
+        if (reveal) unrevealed[reveal]--;
+        cache.set(key, evaluate({ ...item, unrevealed, mods: [...item.mods.filter((pm) => pm !== rem), ...adds.map(pmOf)] }, pool, groupsAll, groups));
+      }
+      return cache.get(key);
+    };
+  }
+
+  function score(text, opts = {}) {
+    const item = parseItem(text, bases);
+    if (!item.rarity || !item.itemClass) return { item, error: "Not an item.", code: "notItem" };
+    if (item.unidentified) return { item, error: "Identify the item first.", code: "unidentified" };
+    const unsupported = { item, error: "Only rare equipment and jewels are scored.", code: "notRare" };
+    if (item.rarity !== "Rare" && !opts.allowAll) return unsupported;
+    const cls = item.baseClass;
+    if (!cls || cls === "FishingRod" || cls === "HiddenItem") return unsupported;
+    const groupsAll = groupsByClass.get(cls);
+    const groups = groupsAll && groupsAll.filter((g) => !g.build.startsWith("TYPE:"));
+    if (!cls || !groups) return { item, error: `Too few builds use this item type (${item.itemClass}) for reliable data.`, code: "noData", cls: item.itemClass };
+    const pool = poolFor(item.base);
+    curLift = liftOf.get(cls) || null;
+    let slots = cls === "Jewel" ? JEWEL_SLOTS : SLOTS[item.rarity] || SLOTS.Rare;
+    if (item.rarity === "Rare" && (cls === "Ring" || cls === "Amulet")) {
+      const d = item.slotDelta || BASE_SLOT_DELTA[item.base];
+      if (d) slots = [Math.max(0, slots[0] + d[0]), Math.max(0, slots[1] + d[1])];
+    }
+    // Special mods leave the scoring entirely: 0 points, and their slot is neither filled nor open.
+    item.special = item.mods.filter((pm) => (pm.special = specialKind(pm, cls, pool)));
+    if (item.special.length) {
+      item.mods = item.mods.filter((pm) => !pm.special);
+      const n = (g) => item.special.filter((pm) => pm.gen === g).length;
+      slots = [Math.max(0, slots[0] - n("p")), Math.max(0, slots[1] - n("s"))];
+    }
+    item.slots = slots;
+    for (const pm of item.mods) pm.match = matchMod(pm, pool);
+    const all = groups.find((g) => g.build === "ALL");
+    const ev = evaluate(item, pool, groupsAll, groups);
+    const { power, pwEff, builds, globalR, best, allR, disp, scale, finalScore, shrinkAdj, buildBonus } = ev;
     const pts = (v) => (10 * disp.modW * v * scale) / disp.ideal;
     // Suggestions are scored for the top 3 builds (not just the best one); armour is measured against its type instead.
+    const simulate = simulator(item, pool, groupsAll, groups);
+    const real = (...a) => simulate(...a).finalScore;
     const mkVariant = (b) => {
-      if (b === best) return { label: b.g.build, ctx: { disp, groups: hGroups, finalOf, score: finalScore, pts } };
-      const tB = b.g.n / (b.g.n + CFG.shrinkK);
-      const fo = (hm, hc, hp) => tB * blend(clamp(raw(b, hm(b), hc?.(b), hp?.(b)))) + (1 - tB) * blend(clamp(raw(allR, hm(allR), hc?.(allR), hp?.(allR))));
-      return { label: b.g.build, ctx: { disp: b, groups: [b, allR], finalOf: fo, score: b.score, pts: (v) => (10 * b.modW * v) / b.ideal } };
+      if (b === best) return { label: b.g.build, ctx: { disp, score: finalScore, now: finalScore, pts, sim: real, real } };
+      const sim = (...a) => simulate(...a).builds.find((r) => r.g.build === b.g.build).score;
+      return { label: b.g.build, ctx: { disp: b, score: b.score, now: finalScore, real, pts: (v) => (10 * b.modW * v) / b.ideal, sim } };
     };
     const variants = buildBonus !== null || best === allR ? [mkVariant(best)] : builds.slice(0, 3).map(mkVariant);
     const suggestion = (() => {
@@ -765,9 +729,9 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       out.replacements = outs[0].anyTarget ? dedupe(comb((o) => o.replacements)).slice(0, 4) : comb((o) => o.replacements).slice(0, 3);
       const isFill = out.weakest.startsWith("(open");
       if (isFill) {
-        const rep = comb((o) => o.replace?.replacements).slice(0, 3);
+        const rep = comb((o) => o.replace?.replacements).slice(0, 3), from = outs.find((o) => o.replace)?.replace;
         if (rep.length && (!out.replacements.length || rep[0].newScore > out.replacements[0].newScore + 0.05))
-          out.replace = { weakest: outs[0].replace.weakest, weakestPoints: outs[0].replace.weakestPoints, replacements: rep };
+          out.replace = { weakest: from.weakest, weakestPoints: from.weakestPoints, replacements: rep };
         outs.forEach((o, vi) => { if (o.both && (!out.both || o.both.score > out.both.score)) out.both = { ...o.both, build: variants[vi].label }; });
       }
       return out;
@@ -854,6 +818,8 @@ function push(map, k, v) {
   if (!map.has(k)) map.set(k, []);
   map.get(k).push(v);
 }
+// "+(41-45)% to Fire Resistance" -> "+(41-45)% to any Elemental Resistance" (the three elements share their ranges)
+const anyEle = (s) => (/to (Fire|Cold|Lightning) Resistance$/.test(s) ? s.replace(/(Fire|Cold|Lightning) Resistance$/, "any Elemental Resistance") : s);
 const clean = (tx) => tx.replace(/\[([^\]|]*\|)?([^\]]*)\]/g, "$2").replace(/\n/g, " / ");
 const round1 = (x) => Math.round(x * 10) / 10;
 const cap10 = (x) => round1(Math.max(0, Math.min(10, x)));

@@ -31,7 +31,7 @@ const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>
 <style>*{box-sizing:border-box}body{margin:0;background:#0c0c0e;color:#ddd;font:13px "Segoe UI",Arial,sans-serif;display:flex;gap:16px;padding:12px;height:100vh}
 #l{flex:1;min-width:260px;display:flex;flex-direction:column;gap:8px}textarea{flex:1;background:#161619;color:#ddd;border:1px solid #333;border-radius:4px;padding:8px;font:12px Consolas,monospace;resize:none}
 select,button{background:#222228;color:#ddd;border:1px solid #3a3a40;border-radius:4px;padding:5px 9px;font:inherit;cursor:pointer}button.p{background:#2f5b34;border-color:#4a8f52}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}small{color:#888}iframe{width:380px;height:100%;border:1px solid #333;border-radius:4px;background:#121214}</style></head><body>
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}small{color:#888}iframe{width:440px;height:100%;border:1px solid #333;border-radius:4px;background:#121214}</style></head><body>
 <div id="l"><div class="row"><b>PoE2 Item Scorer – preview</b> <small>v${ver.version} · snapshot, no hotkey/overlay</small></div>
 <small>In game: hover an item, press Ctrl+Alt+C, paste here.</small>
 <textarea id="t" placeholder="Paste item text here…" spellcheck="false"></textarea>

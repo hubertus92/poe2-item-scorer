@@ -1,0 +1,15 @@
+Item Class: Gloves
+Rarity: Rare
+Mind Knuckle
+Elegant Wraps
+--------
+Item Level: 60
+--------
+{ Prefix Modifier "Polar" (Tier: 2) — Damage, Elemental, Cold, Attack }
+Adds 17(16-20) to 29(25-31) Cold damage to Attacks
+{ Prefix Modifier "Illusory" (Tier: 1) — Defences }
+95(92-100)% increased Evasion and Energy Shield
+{ Suffix Modifier "of the Yeti" (Tier: 4) — Elemental, Cold, Resistance }
++28(26-30)% to Cold Resistance
+{ Suffix Modifier "of Plunder" (Tier: 1) }
+16(15-18)% increased Rarity of Items found
