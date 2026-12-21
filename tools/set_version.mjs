@@ -1,4 +1,4 @@
-// Sets the app version everywhere (CI calls this with 0.8.<run number>), so every build has its own version.
+// Sets the app version in package.json, tauri.conf.json and Cargo.toml. Usage: node tools/set_version.mjs 0.9.1
 import fs from "node:fs";
 const v = process.argv[2];
 if (!/^\d+\.\d+\.\d+$/.test(v || "")) { console.error("usage: node tools/set_version.mjs X.Y.Z"); process.exit(1); }

@@ -6,6 +6,9 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Open beta 0.9.0: normal version numbers (set by hand with `tools/set_version.mjs`), installers for Windows and Linux are published on the GitHub Releases page.
+  HU: Open béta 0.9.0: normális verziószámok (kézzel állítva), a Windows és Linux telepítők a GitHub Releases oldalon érhetők el.
+
 ## v0.8.80 (2026-12-20)
 
 - Fixed: Essences/Alloys meant for Quarterstaves (e.g. Perfect Essence of Electricity) were suggested on caster Staves; now they only appear on Quarterstaves.
