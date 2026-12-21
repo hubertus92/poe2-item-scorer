@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Fixed: hovering "Exalt x2" now highlights both open slots it fills, also when both are prefixes or both are suffixes.
+  HU: Javítva: az "Exalt x2" fölé állva mindkét üres hely kiemelődik, akkor is, ha mindkettő prefix vagy mindkettő suffix.
 - Items below item level 65 are no longer scored: the program is made for the endgame, so a score for levelling gear was misleading. The panel says so instead.
   HU: A 65-ös item level alatti itemeket már nem pontozza: a program endgame-re készült, ezért a szintezős felszerelés pontszáma félrevezető volt. Helyette üzenetet ír ki.
 - Predicted scores are now exact: every suggestion (veiled, desecrate, exalt, replace, Essence, Alloy) is scored as if the finished item was scanned, with an average roll. Before, the prediction was an estimate and could be off by half a point or more.

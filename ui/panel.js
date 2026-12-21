@@ -247,7 +247,9 @@ export function render(r) {
     clearHl();
     if (!hl) return;
     if (hl.fillGens) {
-      for (const g of hl.fillGens) openRows[g]?.[0]?.classList.add("op-hl");
+      // one open row per added mod: two mods on the same side light up two rows
+      const n = { p: 0, s: 0 };
+      for (const g of hl.fillGens) openRows[g]?.[n[g]++]?.classList.add("op-hl");
     } else {
       for (const { row, m } of modRows) {
         if (m.fractured || !hl.cand(m)) continue;
@@ -269,7 +271,7 @@ export function render(r) {
     if (sg) {
       for (const c of sg.replacements.slice(0, 3))
         mv.push({ chip: isFill ? "chipExalt" : "chipRandom", title: rangeText(c.text), sub: slot(c.gen), score: c.newScore, hl: isFill ? { fillGens: [c.gen] } : { cand: anyMod, lucky: c.target }, det: [c.target ? el("div", "dim bl", t("replaces") + cleanText(c.target)) : null, tierLine(c), buildLine(c.builds)] });
-      if (sg.both) mv.push({ chip: "chipExalt2", title: sg.both.picks.map((p) => rangeText(p.text)).join(" + "), sub: "", score: sg.both.score, hl: { fillGens: [...new Set(sg.both.picks.map((p) => p.gen))] }, det: [] });
+      if (sg.both) mv.push({ chip: "chipExalt2", title: sg.both.picks.map((p) => rangeText(p.text)).join(" + "), sub: "", score: sg.both.score, hl: { fillGens: sg.both.picks.map((p) => p.gen) }, det: [] });
       if (sg.replace) {
         const c = sg.replace.replacements[0];
         mv.push({ chip: "chipRandom", title: rangeText(c.text), sub: slot(c.gen), score: c.newScore, hl: { cand: anyMod, lucky: sg.replace.weakest }, det: [el("div", "dim bl", t("replaces") + cleanText(sg.replace.weakest)), tierLine(c), buildLine(c.builds)] });
