@@ -10,7 +10,7 @@ Találtál egy rare itemet a földön a Path of Exile 2 endgame-jében (65+ item
 
 <table>
 <tr><th width="50%">Simple (egyszerű)</th><th width="50%">Advanced (haladó)</th></tr>
-<tr><td valign="top">Csak a pontszámot teszi eléd. A modokat, a crafting lehetőségeket (Fill, Crafts) és a hozzád illő buildeket egy kattintással, füleken éred el.</td><td valign="top">A pontszámot, az összes modot és a legjobb crafting lépéseket egyetlen listában mutatja, így a craftolási ötletek rögtön szem előtt vannak.</td></tr>
+<tr><td valign="top">Csak a pontszámot teszi eléd. A modokat, a crafting lehetőségeket (Fill, Crafts) és a hozzád illő buildeket egy kattintással, füleken éred el.</td><td valign="top">A pontszámot, az összes modot és néhány egyszerű crafting lépést egyetlen listában mutatja, így a craftolási ötletek rögtön szem előtt vannak.</td></tr>
 <tr><td align="center" valign="top"><img src="docs/screenshots/simple_hu.png" width="380" alt="Simple elrendezés"></td><td align="center" valign="top"><img src="docs/screenshots/advanced_hu.png" width="380" alt="Advanced elrendezés"></td></tr>
 </table>
 
