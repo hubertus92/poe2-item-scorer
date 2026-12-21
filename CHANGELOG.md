@@ -29,6 +29,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
   HU: A véletlenszerű craft lépések (Exalt, Chaos, Desecrate) fölött narancs sáv jelzi, hogy ezzel a módszerrel véletlenszerű az eredmény, és csak a legjobb eshetőségek vannak felsorolva.
 - Open beta 0.9.0: normal version numbers (set by hand with `tools/set_version.mjs`), installers for Windows and Linux are published on the GitHub Releases page.
   HU: Open béta 0.9.0: normális verziószámok (kézzel állítva), a Windows és Linux telepítők a GitHub Releases oldalon érhetők el.
+- New: automatic updates. The app checks GitHub for a newer release, downloads it in the background, shows a notice in the panel, and installs it when you close the app.
+  HU: Új: automatikus frissítés. A program ellenőrzi a GitHubon az új kiadást, a háttérben letölti, értesítést mutat a panelben, és a program bezárásakor telepíti.
 
 ## v0.8.80 (2026-12-20)
 
