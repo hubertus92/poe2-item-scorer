@@ -1,6 +1,6 @@
 # PoE2 Item Scorer
 
-Found a rare item on the ground in Path of Exile 2 and not sure if it is worth your time? Hover it, press the hotkey (Ctrl+Alt+C), and this overlay tells you.
+Found a rare item on the ground in Path of Exile 2 and not sure if it is worth your time? Hover it, press the hotkey (default: Ctrl+Q, changeable in Settings), and this overlay tells you.
 
 ![The scoring panel](docs/screenshots/panel.png)
 
@@ -12,7 +12,7 @@ Found a rare item on the ground in Path of Exile 2 and not sure if it is worth y
 - **Rare items only** for now.
 - **Free to use**: no login, no account, no subscription. The app needs no internet connection to score items and sends no data anywhere.
 - **Fresh data**: the build data is refreshed about once a week and shipped with new versions.
-- It reads the item text from the clipboard (one copy keystroke per hotkey press) and never touches game memory.
+- It reads the item text from the clipboard (one copy keystroke per hotkey press, so the game gives the full item text) and never touches game memory.
 - Scoring rules: [docs/SCORING.md](docs/SCORING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 - Press `? Help` in the panel footer for a legend that explains every colour, frame and label:
 
