@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+## v0.9.1 (2026-12-21)
+
 - Tier lists: a tier that would lower the score of the item is now red (green = better, plain = no change).
   HU: Tierlisták: piros a pont annál a tiernél, ami rontana az itemen (zöld = javít, színtelen = nem változik).
 - Fixed: Desecrate with a lord omen could show an average higher than its "lucky" case. "Lucky" is now the best of everything the reveal can offer, the row also names the best lord mod, and a lord omen is only suggested when it beats Desecrate without the omen.
