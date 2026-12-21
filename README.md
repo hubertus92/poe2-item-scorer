@@ -10,7 +10,7 @@ Found a rare item on the ground in the endgame of Path of Exile 2 (item level 65
 
 <table>
 <tr><th width="50%">Simple</th><th width="50%">Advanced</th></tr>
-<tr><td valign="top">Puts the score in front of you and nothing else. The mods, the crafting options (Fill, Crafts) and the matching builds are one click away in tabs.</td><td valign="top">Shows the score, every mod and the best crafting moves all in one list, so the crafting ideas are in your face right away.</td></tr>
+<tr><td valign="top">Puts the score in front of you and nothing else. The mods, the crafting options (Fill, Crafts) and the matching builds are one click away in tabs.</td><td valign="top">Shows the score, every mod and a few simple crafting ideas all in one list, so the crafting ideas are in your face right away.</td></tr>
 <tr><td align="center" valign="top"><img src="docs/screenshots/simple.png" width="380" alt="Simple layout"></td><td align="center" valign="top"><img src="docs/screenshots/advanced.png" width="380" alt="Advanced layout"></td></tr>
 </table>
 
