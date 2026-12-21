@@ -2,9 +2,8 @@
 const T = {
   en: {
     loading: "Loading data…", ready: "Ready. Hover an item and press the hotkey.", loadFail: "Failed to load data: ",
-    notItem: "That is not an item.", unique: "Unique items are not scored yet (coming later).",
-    magic: "Magic items are not scored yet (coming later). Only rare items for now.", notRare: "Only rare items are scored for now.",
-    noData: "No data for this item class yet: ", readFail: "Could not read this item.",
+    notItem: "That is not an item.", notRare: "This program only works on rare equipment and jewels.",
+    noData: "Too few top builds use this item type ({cls}) in the current league for us to have reliable data about it. It can still be valuable, but we have nothing to compare it against.", readFail: "Could not read this item.",
     lowIlvl: "Low item level ({n}): top-tier mods can't roll at this level, so this is unlikely to be valuable.",
     lowData: "Few data for {cls} ({n} rares)", base: "Base", mods: "Mods", pts: "pts", weakestTag: "◄ weakest", spTip: "Potentially expensive mod – check manually. Not counted in the score.", spKind_genesis: "Genesis Tree", spKind_bloodmark: "Bloodmarks", spKind_desecrated: "special desecrated", spKind_corrupted: "corrupted implicit", fractured: "fractured", desecrated: "desecrated", crafted: "crafted",
     openPrefix: "+ open prefix", openSuffix: "+ open suffix", helpLink: "? Help", helpBack: "Back", tagOpenP: "{n} open prefix", tagOpenS: "{n} open suffix", hdTarg: "Targeted craft", buildTip: "Open on poe.ninja", unrevealed: "(unrevealed desecrated)", baseRow: "Base ({b})", buildBonus: "Build bonus (fits a top build)", shrink: "Small-build correction",
@@ -24,9 +23,9 @@ const T = {
   },
   hu: {
     loading: "Adatok betöltése…", ready: "Kész. Vidd az egeret egy itemre, és nyomd meg a hotkeyt.", loadFail: "Az adatok betöltése sikertelen: ",
-    notItem: "Ez nem item.", unique: "Az unique itemeket még nem pontozza (később jön).",
-    magic: "A magic itemeket még nem pontozza (később jön). Egyelőre csak a rare itemek működnek.", notRare: "Egyelőre csak a rare itemeket pontozza.",
-    noData: "Ehhez az itemtípushoz még nincs adat: ", readFail: "Ezt az itemet nem sikerült beolvasni.",
+    notItem: "Ez nem item.",
+    notRare: "Ez a program csak rare felszerelésen és jeweleken működik.",
+    noData: "Túl kevés top build használja ezt az itemtípust ({cls}) a jelenlegi ligában, ezért nincs róla megbízható adatunk. Attól még lehet értékes, de nincs mihez viszonyítani.", readFail: "Ezt az itemet nem sikerült beolvasni.",
     lowIlvl: "Alacsony item level ({n}): ezen a szinten a legjobb tierű modok nem tudnak legördülni, ezért valószínűleg nem lesz értékes.",
     lowData: "Kevés adat: {cls} ({n} rare)", base: "Base", mods: "Modok", pts: "pont", weakestTag: "◄ leggyengébb", spTip: "Potenciálisan drága mod – kézzel ellenőrizd. A pontszámba nem számít bele.", spKind_genesis: "Genesis Tree", spKind_bloodmark: "Bloodmarks", spKind_desecrated: "speciális desecrated", spKind_corrupted: "corrupted implicit", fractured: "fractured", desecrated: "desecrated", crafted: "crafted",
     openPrefix: "+ üres prefix", openSuffix: "+ üres suffix", helpLink: "? Súgó", helpBack: "Vissza", tagOpenP: "{n} nyitott prefix", tagOpenS: "{n} nyitott suffix", hdTarg: "Célzott craft", buildTip: "Megnyitás a poe.ninja-n", unrevealed: "(felfedetlen desecrated)", baseRow: "Base ({b})", buildBonus: "Build bónusz (illik egy top buildhez)", shrink: "Kis build korrekció",

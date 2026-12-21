@@ -316,12 +316,13 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     };
     // fire / cold / lightning resistance are worth the same: show them as one row.
     const merge = (cands, n = ctx.n ?? 3) => {
-      const eleRows = cands.filter((c) => c.ele);
+      const isEleRow = (c) => c.ele || /to all Elemental Resistances/.test(c.text || "");
+      const eleRows = cands.filter(isEleRow);
       let m = cands;
       if (eleRows.length > 1) {
         const byGen = {};
         for (const c of eleRows) if (!byGen[c.gen] || c.newScore > byGen[c.gen].newScore) byGen[c.gen] = c;
-        m = cands.filter((c) => !c.ele);
+        m = cands.filter((c) => !isEleRow(c));
         for (const c of Object.values(byGen)) {
           const k = eleRows.filter((x) => x.gen === c.gen).length;
           m.push(k > 1 ? { ...c, text: "+% to any Elemental Resistance" } : c);
@@ -385,7 +386,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
             if (c1 === c2 || c1._gr.some((x) => c2._gr.includes(x))) continue;
             const hm = (rg) => Math.min(1, (rg.sumV - 2 * rg.vOpen + c1._v.get(rg) + c2._v.get(rg)) / rg.ideal);
             const sc = Math.min(10, finalOf(hm, (rg) => c1._c.get(rg) + c2._c.get(rg), (rg) => rg.penWith([], [c1._s, c2._s]) - rg.missPen));
-            if (!both || sc > both.score) both = { score: sc, picks: [c1, c2].map((c) => ({ text: c.ele ? "+% to any Elemental Resistance" : c.text, gen: c.gen, tier: c.tier })) };
+            if (!both || sc > both.score) both = { score: sc, picks: [c1, c2].map((c) => ({ text: c.ele || /to all Elemental Resistances/.test(c.text || "") ? "+% to any Elemental Resistance" : c.text, gen: c.gen, tier: c.tier })) };
           }
       // a pair is only worth showing if it beats the best single fill
       if (both && fill.length && both.score <= fill[0].newScore) both = null;
@@ -596,16 +597,17 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     return out.plain.length || out.lord.length ? out : null;
   }
 
-  // opts.allowAll: also score non-rare items (used by tests); the app scores rares only for now.
+  // opts.allowAll: also score non-rare items (used by tests); the app scores rare equipment and jewels only.
   function score(text, opts = {}) {
     const item = parseItem(text, bases);
     if (!item.rarity || !item.itemClass) return { item, error: "Not an item.", code: "notItem" };
-    if (item.rarity === "Unique") return { item, error: "Uniques are not scored yet.", code: "unique" };
-    if (item.rarity !== "Rare" && !opts.allowAll) return { item, error: "Only rare items are scored for now.", code: item.rarity === "Magic" ? "magic" : "notRare" };
+    const unsupported = { item, error: "Only rare equipment and jewels are scored.", code: "notRare" };
+    if (item.rarity !== "Rare" && !opts.allowAll) return unsupported;
     const cls = item.baseClass;
+    if (!cls || cls === "FishingRod" || cls === "HiddenItem") return unsupported;
     const groupsAll = groupsByClass.get(cls);
     const groups = groupsAll && groupsAll.filter((g) => !g.build.startsWith("TYPE:"));
-    if (!cls || !groups) return { item, error: `No data for item class "${cls || item.itemClass}".`, code: "noData", cls: cls || item.itemClass };
+    if (!cls || !groups) return { item, error: `Too few builds use this item type (${item.itemClass}) for reliable data.`, code: "noData", cls: item.itemClass };
     const pool = poolFor(item.base);
     curLift = liftOf.get(cls) || null;
     let slots = cls === "Jewel" ? JEWEL_SLOTS : SLOTS[item.rarity] || SLOTS.Rare;

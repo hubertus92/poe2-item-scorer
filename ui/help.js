@@ -1,4 +1,4 @@
-// Legend ("?" in the panel footer): every colour, frame and label of the panel, explained.
+// Colour guide ("?" in the panel footer): every colour, frame and label of the panel, explained.
 // Each entry: [sample class(es), sample text, EN text, HU text]; "H" = section heading.
 const L = [
   ["H", "Score", "Pontszám"],
@@ -42,7 +42,7 @@ export function renderHelp(lang, el, backText, onBack) {
   const bar = el("div", "hhead");
   const b = el("a", "hback", "← " + backText);
   b.href = "#"; b.addEventListener("click", (e) => { e.preventDefault(); onBack(); });
-  bar.append(b, el("b", "", hu ? "Jelmagyarázat" : "Legend"));
+  bar.append(b, el("b", "", hu ? "Jelmagyarázat" : "Colour guide"));
   root.append(bar);
   for (const e of L) {
     if (e[0] === "H") { root.append(el("div", "hsec", hu ? e[2] : e[1])); continue; }
