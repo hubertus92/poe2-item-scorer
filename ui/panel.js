@@ -263,7 +263,7 @@ export function render(r) {
     for (const c of r.desecrate || [])
       mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lords: c.lords, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${slot(c.gen)} · ${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
         hl: c.fill ? { fillGens: [c.gen] } : { cand: (m) => m.gen === c.gen, lucky: c.removes },
-        det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), buildLine(c.builds)] });
+        det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), c.tiers ? el("div", "dim bl", c.tiers.slice(0, 5).map((x) => `T${x.tier} ${x.score.toFixed(1)}`).join(" · ")) : null, buildLine(c.builds)] });
     if (!mv.length) return null;
     // fixed category order, best first inside each category
     const GRP = { chipExalt: "fill", chipExalt2: "fill", chipEss: "targ", chipAlloy: "targ", chipLiquid: "targ" };
@@ -322,7 +322,16 @@ export function render(r) {
         const row = el("div", "move"), top = el("div", "mtop");
         const mid = el("div", "mmid"); mid.append(el("div", "", cleanText(c.text)));
         top.append(el("span", "chip c-chipDes", c.lord ? t("chipDesLords") : t("chipDes")), mid, el("span", "n " + (c.score > rv.current + 0.05 ? "g" : "dim"), c.score.toFixed(1)));
-        row.append(top); rs.append(row);
+        row.append(top);
+        if (c.tiers) {
+          mid.append(el("div", "dim bl", t("tierHint")));
+          const det = el("div", "mdet");
+          for (const x of c.tiers) { const l = el("div", "dim bl"); l.append(`T${x.tier} `, el("b", x.score > rv.current + 0.05 ? "g" : "", x.score.toFixed(1)), " · " + cleanText(x.text)); det.append(l); }
+          row.append(det);
+          top.style.cursor = "pointer";
+          top.addEventListener("click", () => { row.classList.toggle("open"); fitAndShow(); });
+        }
+        rs.append(row);
       }
     };
     rows(rv.plain);
