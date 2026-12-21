@@ -70,3 +70,6 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .hsmp>.mod,.hsmp>.mgrp{display:block;margin:0;grid-template-columns:none}.hsmp .score{font-size:22px}.hsmp .keyline{margin:0}
 .htxt{font-size:12px;color:#bbb}
 .hsmp>.t{font-size:10px;background:#2b2b33;border-radius:3px;padding:1px 8px;color:#ccc}
+
+.chev{color:#8a8a95;display:inline-block;transition:transform .12s}.move.open .chev{transform:rotate(90deg)}.mtop{cursor:pointer}
+.hint{color:#6f8fb8;font-size:11px}
