@@ -67,13 +67,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          node tools/make_latest_json.mjs "${{ github.ref_name }}" release-files "${{ github.repository }}"
+          node tools/make_latest_json.mjs "${{ github.ref_name }}" release-files release-out "${{ github.repository }}"
           # Not marked "pre-release": the updater looks at the latest normal release.
           # If the release was already created by hand in the GitHub UI, only add the files to it.
           if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
-            gh release upload "${{ github.ref_name }}" release-files/* --clobber
+            gh release upload "${{ github.ref_name }}" release-out/* --clobber
           else
-            gh release create "${{ github.ref_name }}" release-files/* \
+            gh release create "${{ github.ref_name }}" release-out/* \
               --title "${{ github.ref_name }}" \
               --notes "Open beta. Windows: run the .exe installer. Linux: .AppImage or .deb. See CHANGELOG.md for what changed."
           fi
