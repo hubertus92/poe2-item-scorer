@@ -475,6 +475,15 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     for (let i = 1; i <= n - k + 1; i++) tot += v[i - 1] * comb(n - i, k - 1) / comb(n, k);
     return tot + 0 * c;
   };
+  // Score of a candidate mod at each reachable tier (T1 = best tier the item level allows); score(q) gets the tier quality.
+  // Desecrated-only mods have a single tier, so no list is returned for them.
+  function tiersOf(c, score, ilvl, pool) {
+    const list = pool?.types.get(c.m.t);
+    if (!list || c.m.d === "desecrated") return null;
+    const reach = list.filter((x) => x.lv <= ilvl);
+    if (reach.length < 2) return null;
+    return reach.map((x, i) => ({ tier: i + 1, text: clean(x.tx), score: round1(Math.min(10, score(CFG.targetQ * tierQ(i + 1, reach.length)))) }));
+  }
   function desecrateFor(item, variants, pool, curScore) {
     const cls = item.baseClass;
     if (item.corrupted || item.rarity !== "Rare" || cls === "Jewel" || item.unrevealed.p + item.unrevealed.s > 0 || item.mods.some((m) => m.desecrated)) return null;
@@ -497,9 +506,9 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       const { disp, groups, finalOf } = v.ctx;
       const base = v.ctx.score;
       // score of adding candidate c in place of removed mod x (x = null: open slot)
-      const scoreOf = (c, x) => {
+      const scoreOf = (c, x, q = CFG.targetQ) => {
         const m = c.m;
-        const vE = new Map(groups.map((rg) => { const w = wOf(m, rg.g); return [rg, w < CFG.offBuildW ? CFG.offBuildV : w * CFG.targetQ]; }));
+        const vE = new Map(groups.map((rg) => { const w = wOf(m, rg.g); return [rg, w < CFG.offBuildW ? CFG.offBuildV : w * q]; }));
         const at = (rg) => (x ? rg.modsV.find((y) => y.pm === x.pm) : null);
         const hm = (rg) => Math.min(1, (rg.sumV - (x ? at(rg).v : vOpenOf(rg, m.g)) + vE.get(rg)) / rg.ideal);
         const hc = (rg) => coreBonusOf(wOf(m, rg.g), vE.get(rg), wp[c.id]) - (x ? at(rg).core || 0 : 0);
@@ -518,7 +527,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
           if (!gens.length) continue;
           // a forcing omen that changes nothing is not shown
           if (force && plainGens.length === 1 && plainGens[0] === force) continue;
-          let sumAvg = 0, best = -Infinity, bestC = null, removes = "";
+          let sumAvg = 0, best = -Infinity, bestC = null, bestX = null, removes = "";
           for (const g of gens) {
             const rem = item.open[g] > 0 ? [null] : removable(g);
             if (!rem.length) continue;
@@ -546,13 +555,13 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
                 e /= L.length;
               }
               gAvg += e / rem.length;
-              for (const c of opts) if ((!lord || c.lord === lord) && val.get(c) > best) { best = val.get(c); bestC = c; removes = x ? x.pm.lines.join(" / ") : ""; }
+              for (const c of opts) if ((!lord || c.lord === lord) && val.get(c) > best) { best = val.get(c); bestC = c; bestX = x; removes = x ? x.pm.lines.join(" / ") : ""; }
             }
             sumAvg += gAvg / gens.length;
           }
           if (best === -Infinity) continue;
           const key = (lord || "") + "|" + (force || "");
-          const entry = { build: v.label, base, main: vi === 0, gAvg: sumAvg - base, gBest: best - base, text: clean(bestC.m.tx), gen: bestC.m.g, removes, force, lord };
+          const entry = { build: v.label, base, main: vi === 0, tiers: vi === 0 ? tiersOf(bestC, (q) => scoreOf(bestC, bestX, q), item.ilvl, pool) : null, gAvg: sumAvg - base, gBest: best - base, text: clean(bestC.m.tx), gen: bestC.m.g, removes, force, lord };
           const old = rows.get(key);
           if (!old) rows.set(key, { ...entry, builds: [entry] });
           else { old.builds.push(entry); if (prio(entry) > prio(old)) Object.assign(old, { ...entry, builds: old.builds }); }
@@ -573,7 +582,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       .filter((x, _, all) => all.filter((y) => !y.removes === !x.removes).indexOf(x) < 3) // 3 fills + 3 replacements
       .map((x) => ({ fill: !x.removes, parts: label(x), build: x.build, avg: cap10(x.base + x.gAvg), best: cap10(x.base + x.gBest), text: x.lord ? x.text.replace(/(Fire|Cold|Lightning) and Chaos Resistances/, "any Elemental and Chaos Resistance") : x.text, gen: x.gen, removes: x.removes, lord: x.lord, lords: x.lords || (x.lord ? [x.lord] : []),
         omenGain: x.force && rows.get((x.lord || "") + "|") ? +(x.gAvg - rows.get((x.lord || "") + "|").gAvg).toFixed(2) : null,
-        builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(b.base + b.gAvg) })) }));
+        tiers: x.tiers, builds: x.builds.sort((a, b) => b.gAvg - a.gAvg).map((b) => ({ build: b.build, avg: cap10(b.base + b.gAvg) })) }));
     return out.length ? out : null;
   }
 
@@ -585,8 +594,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const wp = weightPage(item);
     const v = variants[0], { groups, finalOf } = v.ctx;
     const taken = new Set(item.mods.filter((m) => m.match).flatMap((m) => m.match.gr));
-    const scoreOf = (m, id) => {
-      const vE = new Map(groups.map((rg) => { const w = wOf(m, rg.g); return [rg, w < CFG.offBuildW ? CFG.offBuildV : w * CFG.targetQ]; }));
+    const scoreOf = (m, id, q = CFG.targetQ) => {
+      const vE = new Map(groups.map((rg) => { const w = wOf(m, rg.g); return [rg, w < CFG.offBuildW ? CFG.offBuildV : w * q]; }));
       const hm = (rg) => Math.min(1, (rg.sumV - vOpenOf(rg, gen) + vE.get(rg)) / rg.ideal);
       const hc = (rg) => coreBonusOf(wOf(m, rg.g), vE.get(rg), wp[id]);
       const hp = (rg) => rg.penWith([], [m.s]) - rg.missPen;
@@ -595,7 +604,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const plain = [], lord = [];
     for (const list of pool.types.values()) {
       const m = list.find((x) => x.lv <= item.ilvl);
-      if (m && m.g === gen && !m.gr.some((x) => taken.has(x))) plain.push({ text: clean(m.tx), score: scoreOf(m, m.id) });
+      if (m && m.g === gen && !m.gr.some((x) => taken.has(x))) plain.push({ text: clean(m.tx), score: scoreOf(m, m.id), tiers: tiersOf({ m }, (q) => scoreOf(m, m.id, q), item.ilvl, pool) });
     }
     for (const { id, m, lord: l } of desList) {
       if (m.g !== gen || !spawnable(m, pool.tags) || item.ilvl < m.lv || m.gr.some((x) => taken.has(x))) continue;
@@ -604,11 +613,11 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const top = (l, n) => {
       const seen = new Set();
       return l.sort((a, b) => b.score - a.score).map((c) => ({ ...c, text: c.lord ? c.text.replace(/(Fire|Cold|Lightning) and Chaos Resistances/, "any Elemental and Chaos Resistance") : c.text }))
-        .filter((c) => !seen.has(c.text) && seen.add(c.text)).slice(0, n)
-        .map((c) => ({ text: c.text, score: round1(Math.min(10, c.score)), lord: c.lord || null }));
+        .filter((c) => c.score > v.ctx.score + 0.05 && !seen.has(c.text) && seen.add(c.text)).slice(0, n)
+        .map((c) => ({ text: c.text, score: round1(Math.min(10, c.score)), lord: c.lord || null, tiers: c.tiers || null }));
     };
     const out = { gen, current: round1(v.ctx.score), plain: top(plain, 5), lord: LORD_CLASSES.has(item.baseClass) ? top(lord, 3) : [] };
-    return out.plain.length || out.lord.length ? out : null;
+    return out;
   }
 
   // opts.allowAll: also score non-rare items (used by tests); the app scores rare equipment and jewels only.

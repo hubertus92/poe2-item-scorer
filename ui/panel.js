@@ -244,7 +244,8 @@ export function render(r) {
   // ---- "best moves": every option in one list, best first; tap a row for the details ----
   const movesSec = () => {
     const mv = [];
-    const tierLine = (c) => el("div", "dim bl", c.tiers.slice(0, 4).map((x) => `T${x.tier} ${x.newScore.toFixed(1)}`).join(" · "));
+    const tierList = (tiers, cur) => { const d = el("div", "tl"); for (const x of tiers.slice(0, 6)) { const sc = x.newScore ?? x.score; const l = el("div", "dim bl"); l.append(`T${x.tier} `, el("b", sc > cur + 0.05 ? "g" : "", sc.toFixed(1)), x.text ? " · " + cleanText(x.text) : ""); d.append(l); } return d; };
+    const tierLine = (c) => tierList(c.tiers, r.score);
     const buildLine = (bs) => (bs && bs.length && r.topBuilds.length > 1 ? el("div", "dim bl", bs.length === r.topBuilds.length ? t("allTop") : bs.map((x) => x.build).join(", ")) : null);
     const slot = (g) => t(g === "p" ? "prefix" : "suffix");
     if (sg) {
@@ -263,7 +264,7 @@ export function render(r) {
     for (const c of r.desecrate || [])
       mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lords: c.lords, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${slot(c.gen)} · ${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
         hl: c.fill ? { fillGens: [c.gen] } : { cand: (m) => m.gen === c.gen, lucky: c.removes },
-        det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), buildLine(c.builds)] });
+        det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), c.tiers ? tierList(c.tiers, r.score) : null, buildLine(c.builds)] });
     if (!mv.length) return null;
     // fixed category order, best first inside each category
     const GRP = { chipExalt: "fill", chipExalt2: "fill", chipEss: "targ", chipAlloy: "targ", chipLiquid: "targ" };
@@ -284,13 +285,13 @@ export function render(r) {
       lastG = g;
       const row = el("div", "move");
       const top = el("div", "mtop");
-      const mid = el("div", "mmid"); mid.append(el("div", "", m.title)); if (m.sub) mid.append(el("div", "dim bl", m.sub));
+      const mid = el("div", "mmid"); const ttl = el("div", "", m.title); mid.append(ttl); if (m.det.some(Boolean)) mid.append(el("div", "dim bl hint", t("rowHint"))); else if (m.sub) mid.append(el("div", "dim bl", m.sub));
       top.append(el("span", "chip c-" + m.chip, m.lords?.length > 1 ? t("chipDesLords") : m.lords?.length ? t("chipDesLord", { l: m.lords[0] }) : m.chip === "chipDes" && g === "rep" ? t("chipDesRep") : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
       if (m.rnd) top.children[0].classList.add("rnd");
       if (m.bone) top.children[0].title = t("boneTip", { bone: m.bone });
       if (m.chip === "chipRandom") top.children[0].title = r.mods.some((x) => x.desecrated) ? t("randomTipDes") : (r.open?.p || 0) + (r.open?.s || 0) > 0 ? t("randomTipOpen") : t("randomTip", { bone: boneName(it.baseClass) });
       top.lastChild.className = "n " + (m.score > r.score + 0.05 ? "g" : "dim");
-      const det = el("div", "mdet"); for (const d of m.det) if (d) det.append(d);
+      const det = el("div", "mdet"); if (m.sub && m.det.some(Boolean)) det.append(el("div", "dim bl", m.sub)); for (const d of m.det) if (d) det.append(d);
       row.append(top, det);
       if (m.hl) { top.addEventListener("mouseenter", () => showHl(m.hl)); top.addEventListener("mouseleave", clearHl); }
       if (m.det.some(Boolean)) top.addEventListener("click", () => { row.classList.toggle("open"); fitAndShow(); });
@@ -322,11 +323,21 @@ export function render(r) {
         const row = el("div", "move"), top = el("div", "mtop");
         const mid = el("div", "mmid"); mid.append(el("div", "", cleanText(c.text)));
         top.append(el("span", "chip c-chipDes", c.lord ? t("chipDesLords") : t("chipDes")), mid, el("span", "n " + (c.score > rv.current + 0.05 ? "g" : "dim"), c.score.toFixed(1)));
-        row.append(top); rs.append(row);
+        row.append(top);
+        if (c.tiers) {
+          mid.append(el("div", "dim bl", t("tierHint")));
+          const det = el("div", "mdet");
+          for (const x of c.tiers) { const l = el("div", "dim bl"); l.append(`T${x.tier} `, el("b", x.score > rv.current + 0.05 ? "g" : "", x.score.toFixed(1)), " · " + cleanText(x.text)); det.append(l); }
+          row.append(det);
+          top.style.cursor = "pointer";
+          top.addEventListener("click", () => { row.classList.toggle("open"); fitAndShow(); });
+        }
+        rs.append(row);
       }
     };
     rows(rv.plain);
     if (rv.lord.length) { rs.append(el("div", "dim hd", t("revLord"))); rows(rv.lord); }
+    if (!rv.plain.length && !rv.lord.length) rs.append(el("div", "g", t("revNone")));
     rs.append(el("div", "dim bl", t("revNote", { n: rv.current.toFixed(1) })));
     return rs;
   };

@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Desecrate / veiled suggestions now show the score per tier (T1, T2, T3...). All "Best moves" rows are clickable (blue hint + expandable details). The veiled list only shows mods that improve the score.
+  HU: A desecrate / veiled javaslatok tierenként mutatják a pontot (T1, T2, T3...). A "Legjobb lépések" minden sora lenyitható (kék jelzés + részletek). A veiled lista csak a pontszámot javító modokat mutatja.
 - Belts: an open prefix is worth less (open suffix unchanged), the base bonus is halved, elemental resistances count 10% more (chaos unchanged).
   HU: Öv: a nyitott prefix kevesebbet ér (a nyitott suffix ugyanannyi), az alap bónusza felére csökkent, az elemi rezi 10%-kal többet ér (a káosz változatlan).
 - Boots: a missing movement speed now costs a separate -2.5 (outside the shared missing-stat cap).

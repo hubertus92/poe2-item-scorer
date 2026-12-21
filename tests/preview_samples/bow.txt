@@ -1,0 +1,27 @@
+Item Class: Bows
+Rarity: Rare
+Damnation Breeze
+Chieftain Bow
+--------
+Physical Damage: 38-79
+Elemental Damage: 11-16 (fire), 1-182 (lightning)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.15
+--------
+Requires: Level 76, 163 (unmet) Dex
+--------
+Item Level: 79
+--------
+{ Implicit Modifier }
+Targets can be affected by +1 of your Poisons at the same time
+--------
+{ Prefix Modifier "Smoking" (Tier: 8) — Damage, Elemental, Fire, Attack }
+Adds 11(7-11) to 16(13-19) Fire Damage
+{ Prefix Modifier "Electrocuting" (Tier: 2) — Damage, Elemental, Lightning, Attack }
+Adds 1(1-10) to 182(157-196) Lightning Damage
+{ Suffix Modifier "of the Mongoose" (Tier: 8) — Attribute }
++6(5-8) to Dexterity
+{ Suffix Modifier "of the Drought" (Tier: 2) — Mana, Physical, Attack }
+Leeches 7.3(7-7.9)% of Physical Damage as Mana
+{ Prefix Modifier "Veiled" }
+Desecrated Prefix
