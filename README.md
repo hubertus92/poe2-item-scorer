@@ -10,7 +10,7 @@ Found a rare item on the ground in Path of Exile 2 and not sure if it is worth y
 - **Builds.** A "build" here means ascendancy + main skill (for example *Infernalist / Ravenous Swarm*). Right now the data covers 35 builds and about 1,200 characters from [poe.ninja](https://poe.ninja). The panel shows which build fits the item best.
 - **Some crafting ideas.** Besides the score, the panel suggests a few basic crafting options (filling an open slot, replacing a weak mod, essences, desecration, ...) and shows how much each one could move the score.
 - **Rare items only** for now.
-- **Free to use**: no login, no account, no subscription. The app does not connect to the internet and does not download anything.
+- **Free to use**: no login, no account, no subscription. The app needs no internet connection to score items and sends no data anywhere.
 - **Fresh data**: the build data is refreshed about once a week and shipped with new versions.
 - It reads the item text from the clipboard (one copy keystroke per hotkey press) and never touches game memory.
 - Scoring rules: [docs/SCORING.md](docs/SCORING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
