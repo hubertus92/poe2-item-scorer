@@ -1,0 +1,64 @@
+name: Bug report / Hibajelentés
+description: Wrong score, wrong suggestion or the program misbehaves / Rossz pontszám, rossz javaslat vagy hibás működés
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping! You can write in English or Hungarian. The program is made for the endgame: items below item level 65 are not scored on purpose.
+
+        Köszönjük a segítséget! Írhatsz magyarul vagy angolul. A program endgame-re készült: a 65-ös item level alatti itemeket szándékosan nem pontozza.
+  - type: textarea
+    id: item
+    attributes:
+      label: Item text / Az item szövege
+      description: |
+        In the game, hover the item, press Ctrl+Alt+C and paste it here. If the bug is not about an item, write "none".
+        A játékban állj az itemre, nyomj Ctrl+Alt+C-t, és illeszd be ide. Ha a hiba nem egy itemről szól, írd be: "nincs".
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong? / Mi a hiba?
+      description: |
+        What did the program show, and what did you expect instead?
+        Mit mutatott a program, és mit vártál helyette?
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot / Képernyőkép
+      description: |
+        Optional, but it helps a lot. Paste or drag the picture here.
+        Nem kötelező, de sokat segít. Illeszd be vagy húzd ide a képet.
+  - type: input
+    id: version
+    attributes:
+      label: Program version / A program verziója
+      description: |
+        You can see it at the bottom of the panel.
+        Az ablak alján látod.
+      placeholder: v0.9.1
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system / Operációs rendszer
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: credit
+    attributes:
+      label: Credit in the changelog / Név a változáslistában
+      description: |
+        Optional. If we fix this, may we thank you by name in the changelog? Write the name to use, or leave it empty.
+        Nem kötelező. Ha kijavítjuk, megköszönhetjük név szerint a változáslistában? Írd be a nevet, vagy hagyd üresen.
