@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="128" alt="PoE2 Item Scorer logo"></p>
+
 # PoE2 Item Scorer
 
 🇭🇺 *Magyar leírás lejjebb: [ugrás a magyar részhez](#magyar-leírás).*
