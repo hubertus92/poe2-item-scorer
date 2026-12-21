@@ -60,7 +60,7 @@ export function render(r) {
   $body.replaceChildren();
   $footL.textContent = "";
   if (r.error) {
-    const k = ["notItem", "notRare", "noData"].includes(r.code) ? r.code : null;
+    const k = ["notItem", "notRare", "noData", "unidentified"].includes(r.code) ? r.code : null;
     $body.append(el("div", "msg", k ? t(k).replace("{cls}", r.cls || "") : r.error));
     return;
   }
@@ -151,8 +151,11 @@ export function render(r) {
   if (r.buildBonus !== null) extra(t("buildBonus"), sign(r.buildBonus), "");
   else if (Math.abs(r.shrinkAdj) >= 0.05) extra(t("shrink"), sign(r.shrinkAdj));
   const sg = r.suggestion;
+  // exalt / chaos / desecrate results are random: say so wherever they are listed
+  const luckNote = () => el("div", "luck", t("luckNote"));
   const candTable = (title, reps, showSlot) => {
     const sec = section(title);
+    sec.append(luckNote());
     const tbl = el("table");
     for (const c of reps) {
       const tr = el("tr"); const lab = el("td", "", cleanText(c.text));
@@ -195,6 +198,7 @@ export function render(r) {
   };
   const desSec = () => {
     const ds = section(t("desTitle"));
+    ds.append(luckNote());
     for (const c of r.desecrate) {
       const row = el("div", "trow");
       const top = el("div", "tline"); const bt = el("b", "", c.parts.slice(1).join(" + ") || "Desecrate"); bt.title = t("boneTip", { bone: c.parts[0] }); top.append(bt);
@@ -288,7 +292,7 @@ export function render(r) {
     for (const m of shown) {
       const g = m.grp;
       // fill and replace moves each get their own framed box, so the two kinds don't blur together
-      if (g !== lastG) { box = el("div", "mgrp mgrp-" + g); box.append(el("div", "dim hd", g === "fill" ? t("hdFill", { s: openTypes }) : g === "targ" ? t("hdTarg") : t("hdReplace"))); sec.append(box); }
+      if (g !== lastG) { box = el("div", "mgrp mgrp-" + g); const hdEl = el("div", "dim hd", g === "fill" ? t("hdFill", { s: openTypes }) : g === "targ" ? t("hdTarg") : t("hdReplace")); if (g !== "targ") hdEl.append(luckNote()); box.append(hdEl); sec.append(box); }
       lastG = g;
       const row = el("div", "move");
       const top = el("div", "mtop");

@@ -23,6 +23,10 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 - The help screen is now titled "Colour guide" in English.
   HU: A súgó képernyő angol címe mostantól "Colour guide".
 
+- Unidentified items are no longer scored: the panel says the program cannot score the item until it is identified (before, it showed 6 open mods).
+  HU: Az azonosítatlan itemeket nem pontozza: a panel kiírja, hogy beazonosításig a program nem tudja pontozni (korábban 6 üres modot mutatott).
+- Random crafting moves (Exalt, Chaos, Desecrate) now have an orange strip saying that the result is random with this method and only the best possible outcomes are listed.
+  HU: A véletlenszerű craft lépések (Exalt, Chaos, Desecrate) fölött narancs sáv jelzi, hogy ezzel a módszerrel véletlenszerű az eredmény, és csak a legjobb eshetőségek vannak felsorolva.
 - Open beta 0.9.0: normal version numbers (set by hand with `tools/set_version.mjs`), installers for Windows and Linux are published on the GitHub Releases page.
   HU: Open béta 0.9.0: normális verziószámok (kézzel állítva), a Windows és Linux telepítők a GitHub Releases oldalon érhetők el.
 

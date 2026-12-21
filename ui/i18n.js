@@ -2,7 +2,7 @@
 const T = {
   en: {
     loading: "Loading data…", ready: "Ready. Hover an item and press the hotkey.", loadFail: "Failed to load data: ",
-    notItem: "That is not an item.", notRare: "This program only works on rare equipment and jewels.",
+    notItem: "That is not an item.", unidentified: "This item is unidentified. The program cannot score it until you identify it.", luckNote: "🎲 Random with this method! Only the best possible outcomes are listed (ø = average).", notRare: "This program only works on rare equipment and jewels.",
     noData: "Too few top builds use this item type ({cls}) in the current league for us to have reliable data about it. It can still be valuable, but we have nothing to compare it against.", readFail: "Could not read this item.",
     lowIlvl: "Low item level ({n}): top-tier mods can't roll at this level, so this is unlikely to be valuable.",
     lowData: "Few data for {cls} ({n} rares)", base: "Base", mods: "Mods", pts: "pts", weakestTag: "◄ weakest", spTip: "Potentially expensive mod – check manually. Not counted in the score.", spKind_genesis: "Genesis Tree", spKind_bloodmark: "Bloodmarks", spKind_desecrated: "special desecrated", spKind_corrupted: "corrupted implicit", fractured: "fractured", desecrated: "desecrated", crafted: "crafted",
@@ -24,7 +24,7 @@ const T = {
   },
   hu: {
     loading: "Adatok betöltése…", ready: "Kész. Vidd az egeret egy itemre, és nyomd meg a hotkeyt.", loadFail: "Az adatok betöltése sikertelen: ",
-    notItem: "Ez nem item.",
+    notItem: "Ez nem item.", unidentified: "Ez az item még nincs beazonosítva. Amíg nem azonosítod be, a program nem tudja pontozni.", luckNote: "🎲 Ezzel a módszerrel véletlenszerű! Csak a legjobb eshetőségeket látod (ø = átlag).",
     notRare: "Ez a program csak rare felszerelésen és jeweleken működik.",
     noData: "Túl kevés top build használja ezt az itemtípust ({cls}) a jelenlegi ligában, ezért nincs róla megbízható adatunk. Attól még lehet értékes, de nincs mihez viszonyítani.", readFail: "Ezt az itemet nem sikerült beolvasni.",
     lowIlvl: "Alacsony item level ({n}): ezen a szinten a legjobb tierű modok nem tudnak legördülni, ezért valószínűleg nem lesz értékes.",

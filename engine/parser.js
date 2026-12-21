@@ -7,7 +7,7 @@ export function parseItem(text, bases) {
   const lines = text.replace(/\r/g, "").split("\n").map((l) => l.trim());
   const item = {
     itemClass: null, rarity: null, base: null, baseClass: null, ilvl: 0,
-    corrupted: false, fractured: false, sockets: 0, mods: [], unrevealed: { p: 0, s: 0 }, corruptLines: [], slotDelta: null, grantedSkills: [],
+    corrupted: false, unidentified: false, fractured: false, sockets: 0, mods: [], unrevealed: { p: 0, s: 0 }, corruptLines: [], slotDelta: null, grantedSkills: [],
   };
   const head = [];
   let section = 0;
@@ -36,6 +36,7 @@ export function parseItem(text, bases) {
   for (const l of lines) {
     if (l.startsWith("Item Level:")) item.ilvl = parseInt(l.slice(11), 10) || 0;
     else if (l === "Corrupted") item.corrupted = true;
+    else if (l === "Unidentified") item.unidentified = true;
     else if (l.startsWith("Sockets:")) item.sockets = (l.slice(8).match(/S/g) || []).length;
     else if (l === "Fractured Item") item.fractured = true;
     else if ((m = l.match(/^([+-]\d+) (Prefix|Suffix) Modifiers? allowed$/))) {
