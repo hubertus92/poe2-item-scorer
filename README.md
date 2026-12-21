@@ -20,7 +20,7 @@ Mainly for players who are still learning the game, not for expert crafters. It 
 - **Endgame only: item level 65 or higher.** Items are compared with what endgame characters wear, so a score for levelling gear would be misleading. Below item level 65 the panel tells you this instead of a score.
 - **Rare equipment and jewels only.** Other items (maps, uniques, magic items, ...) are not scored, and the panel tells you so.
 - **Not for everything.** If too few top builds use an item type in the current league (for example Quarterstaves), there is nothing reliable to compare against, so the panel says that instead of guessing a score. Such an item can still be valuable.
-- **Free to use**: no login, no account, no subscription. The app needs no internet connection to score items and sends no data anywhere.
+- **Free to use**: no login, no account, no subscription. Scoring works fully offline and no data about you or your items is sent anywhere. The only internet use is a small check for a new version on GitHub (and the download of it), at start and every few hours; a found update is installed when you close the app.
 - **Fresh data**: the build data is refreshed about once a week and shipped with new versions.
 - It reads the item text from the clipboard (one copy keystroke per hotkey press, so the game gives the full item text) and never touches game memory.
 - Scoring rules: [docs/SCORING.md](docs/SCORING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
@@ -94,7 +94,7 @@ Elsősorban azoknak, akik még tanulják a játékot, nem a profi craftolóknak.
 - **Csak endgame-re: 65-ös vagy magasabb item level.** Az itemeket endgame karakterek felszereléséhez hasonlítja, ezért a szintezős felszerelés pontszáma félrevezető lenne. 65-ös item level alatt a panel ezt írja ki pontszám helyett.
 - **Csak rare felszerelésen és jeweleken** működik. A többi item (map, unique, magic ...) nincs pontozva, és a panel ezt ki is írja.
 - **Nem mindenre.** Ha egy itemtípust a jelenlegi ligában túl kevés top build használ (például Quarterstaff), nincs mihez megbízhatóan viszonyítani, ezért a panel ezt írja ki ahelyett, hogy kamu pontszámot adna. Az ilyen item attól még lehet értékes.
-- **Ingyenes**: nincs bejelentkezés, fiók vagy előfizetés. A pontozáshoz nem kell internet, és az app nem küld el sehova adatot.
+- **Ingyenes**: nincs bejelentkezés, fiók vagy előfizetés. A pontozás teljesen offline működik, és az app nem küld el rólad vagy az itemeidről semmilyen adatot. Az egyetlen netes kapcsolat egy kis ellenőrzés a GitHubon, hogy van-e új verzió (indításkor és pár óránként), és annak letöltése; a talált frissítés az app bezárásakor települ.
 - **Friss adatok**: a build adatokat kb. hetente frissítem, és az új verziókkal érkeznek.
 - Az item szövegét a vágólapról olvassa (gyorsgombonként egyetlen másolás-billentyű, hogy a játék a teljes szöveget adja), a játék memóriájához nem nyúl.
 - A felület angol és magyar nyelven is elérhető (Beállítások).

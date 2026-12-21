@@ -14,14 +14,14 @@ const ver = JSON.parse(fs.readFileSync(root + "ui/version.json", "utf8"));
 data["version.json"] = JSON.stringify({ build: "preview", version: ver.version });
 const safe = (s) => s.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--");
 const panelHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>${css}</style></head><body>
-<div id="app"><div id="body"><div class="msg">Loading data…</div></div><div class="foot"><span id="foot-l"></span><span><span id="ver"></span> · <a id="help" href="#" style="color:#aaa;text-decoration:none">? Help</a> · <a id="gear" href="#" style="color:#aaa;text-decoration:none">⚙ Settings</a> · <span id="esc">Esc</span></span></div><div class="credit">Data: poe.ninja · poe2db · RePoE</div></div>
+<div id="app"><div id="body"><div class="msg">Loading data…</div></div><div id="upd" hidden></div><div class="foot"><span id="foot-l"></span><span><span id="ver"></span> · <a id="help" href="#" style="color:#aaa;text-decoration:none">? Help</a> · <a id="gear" href="#" style="color:#aaa;text-decoration:none">⚙ Settings</a> · <span id="esc">Esc</span></span></div><div class="credit">Data: poe.ninja · poe2db · RePoE</div></div>
 <script>
 const FILES=${safe(JSON.stringify(data))};
 const S={hotkey:"Ctrl+Q",opacity:100,language:"en",layout:"merged"},L={};
 window.fetch=(u)=>{const k=String(u).replace(/^\\.?\\//,"");return FILES[k]!==undefined?Promise.resolve({json:()=>Promise.resolve(JSON.parse(FILES[k]))}):Promise.reject(new Error("no "+k));};
 window.__TAURI__={core:{invoke:(c)=>c==="get_settings"?Promise.resolve({...S}):Promise.resolve()},event:{listen:(n,f)=>{(L[n]=L[n]||[]).push(f);return Promise.resolve();}}};
 window.__setSettings=(p)=>{Object.assign(S,p);(L["settings-changed"]||[]).forEach((f)=>f({payload:{...S}}));};
-window.addEventListener("message",(e)=>{const d=e.data||{};if(d.type==="settings")window.__setSettings(d.s);else if(d.type==="score")window.__scoreText(d.text);});
+window.addEventListener("message",(e)=>{const d=e.data||{};if(d.type==="settings")window.__setSettings(d.s);else if(d.type==="update")(L["update-ready"]||[]).forEach((f)=>f({payload:"0.9.1"}));else if(d.type==="score")window.__scoreText(d.text);});
 </script>
 <script>${safe(bundle)}</script></body></html>`;
 const samples = {};
@@ -35,7 +35,7 @@ select,button{background:#222228;color:#ddd;border:1px solid #3a3a40;border-radi
 <div id="l"><div class="row"><b>PoE2 Item Scorer – preview</b> <small>v${ver.version} · snapshot, no hotkey/overlay</small></div>
 <small>In game: hover an item, press Ctrl+Alt+C, paste here.</small>
 <textarea id="t" placeholder="Paste item text here…" spellcheck="false"></textarea>
-<div class="row"><button class="p" id="go">Score</button><select id="s"><option value="">Sample items…</option></select>
+<div class="row"><button class="p" id="go">Score</button><button id="upd">Simulate update</button><select id="s"><option value="">Sample items…</option></select>
 <select id="lang"><option value="en">English</option><option value="hu">Magyar</option></select>
 <select id="lay"><option value="merged">Advanced (one list)</option><option value="tabs">Simple (tabs)</option></select></div></div>
 <iframe id="f"></iframe>
@@ -48,7 +48,7 @@ const post=(m)=>f.contentWindow&&f.contentWindow.postMessage(m,"*");
 const go=()=>post({type:"score",text:t.value});
 const cfg=()=>post({type:"settings",s:{language:document.getElementById("lang").value,layout:document.getElementById("lay").value}});
 f.addEventListener("load",()=>{cfg();if(t.value)setTimeout(go,300)});
-document.getElementById("go").onclick=go;
+document.getElementById("go").onclick=go;document.getElementById("upd").onclick=()=>{post({type:"update"});go();};
 s.onchange=()=>{if(s.value){t.value=SAMPLES[s.value];go();}};
 document.getElementById("lang").onchange=()=>{cfg();go();};document.getElementById("lay").onchange=()=>{cfg();go();};
 t.addEventListener("paste",()=>setTimeout(go,50));

@@ -418,6 +418,7 @@ function applyOpacity(st) {
   const g = document.getElementById("gear"); if (g) g.textContent = t("settings");
   const h = document.getElementById("help"); if (h) h.textContent = t("helpLink");
   document.getElementById("esc").textContent = t("esc");
+  showUpdate();
 }
 tauri?.core.invoke("get_settings").then(applyOpacity).catch(() => {});
 tauri?.event.listen("settings-changed", (e) => applyOpacity(e.payload));
@@ -426,6 +427,16 @@ document.getElementById("gear")?.addEventListener("click", () => tauri?.core.inv
 const hide = () => tauri?.core.invoke("hide_panel");
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
 window.addEventListener("blur", hide);
+let updVer = null;
+function showUpdate(v) {
+  if (v) updVer = v;
+  const u = document.getElementById("upd");
+  if (!u || !updVer) return;
+  u.textContent = t("updReady").replace("{v}", updVer);
+  u.hidden = false;
+}
+tauri?.event.listen("update-ready", (e) => { showUpdate(e.payload); });
+tauri?.core.invoke("get_update").then((v) => showUpdate(v)).catch(() => {});
 tauri?.event.listen("item-text", (e) => onItemText(e.payload));
 window.__scoreText = onItemText; // used by tests
 fetch("version.json").then((r) => r.json()).then((v) => { document.getElementById("ver").textContent = `v${v.version} (${v.build})`; }).catch(() => {});

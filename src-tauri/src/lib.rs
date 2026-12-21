@@ -72,7 +72,46 @@ struct AppState {
     max_h: AtomicI32,
     last_h: AtomicI32,
     pending: Mutex<Option<String>>,
+    update: Mutex<Option<ReadyUpdate>>,
 }
+
+/// An update that is already downloaded and waits for the app to be closed.
+struct ReadyUpdate {
+    update: tauri_plugin_updater::Update,
+    bytes: Vec<u8>,
+}
+
+/// The panel asks at startup whether an update is waiting (version, or null).
+#[tauri::command]
+fn get_update(app: AppHandle) -> Option<String> {
+    app.state::<AppState>().update.lock().unwrap().as_ref().map(|u| u.update.version.clone())
+}
+
+/// Looks for a newer GitHub Release (a few KB request), downloads it quietly, and remembers it; it is installed when the app closes.
+async fn check_update(app: AppHandle) {
+    use tauri_plugin_updater::UpdaterExt;
+    if app.state::<AppState>().update.lock().unwrap().is_some() {
+        return;
+    }
+    let upd = match app.updater() {
+        Ok(u) => u,
+        Err(e) => return log(&format!("updater unavailable: {e}")),
+    };
+    match upd.check().await {
+        Ok(Some(update)) => match update.download(|_, _| {}, || {}).await {
+            Ok(bytes) => {
+                let v = update.version.clone();
+                log(&format!("update {v} downloaded"));
+                *app.state::<AppState>().update.lock().unwrap() = Some(ReadyUpdate { update, bytes });
+                let _ = app.emit("update-ready", v);
+            }
+            Err(e) => log(&format!("update download failed: {e}")),
+        },
+        Ok(None) => {}
+        Err(e) => log(&format!("update check failed: {e}")),
+    }
+}
+
 
 /// Called by the panel after rendering: resize to the content height (css px) and show.
 #[tauri::command]
@@ -334,6 +373,10 @@ fn run_flow(app: &AppHandle, s: &Settings, manual: bool) {
     log("panel shown");
 }
 
+async fn tokio_sleep(d: Duration) {
+    let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(d)).await;
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -355,8 +398,9 @@ pub fn run() {
             max_h: AtomicI32::new(900),
             last_h: AtomicI32::new(400),
             pending: Mutex::new(None),
+            update: Mutex::new(None),
         })
-        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, save_settings, open_settings, ack_changelog, take_pending, close_window])
+        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, save_settings, open_settings, ack_changelog, take_pending, close_window, get_update])
         .setup(|app| {
             if let Some(p) = settings_path(app.handle()) {
                 if let Ok(txt) = std::fs::read_to_string(p) {
@@ -376,6 +420,19 @@ pub fn run() {
             };
             if published_id().map(|id| id != seen).unwrap_or(false) {
                 show_whatsnew(app.handle());
+            }
+            // Auto-update: check shortly after start and then every 6 hours. Failures (offline, no key yet) are only logged.
+            if let Err(e) = app.handle().plugin(tauri_plugin_updater::Builder::new().build()) {
+                log(&format!("updater plugin not started: {e}"));
+            } else {
+                let h = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio_sleep(Duration::from_secs(20)).await;
+                    loop {
+                        check_update(h.clone()).await;
+                        tokio_sleep(Duration::from_secs(6 * 3600)).await;
+                    }
+                });
             }
             if let Err(e) = app.global_shortcut().register(hotkey.as_str()) {
                 log(&format!("could not register hotkey {hotkey}: {e}"));
@@ -403,6 +460,16 @@ pub fn run() {
                 .build(app)?;
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running app");
+        .build(tauri::generate_context!())
+        .expect("error while building app")
+        .run(|app, event| {
+            // Install a downloaded update when the app closes (on Windows the installer starts and takes over).
+            if let tauri::RunEvent::Exit = event {
+                if let Some(r) = app.state::<AppState>().update.lock().unwrap().take() {
+                    if let Err(e) = r.update.install(r.bytes) {
+                        log(&format!("update install failed: {e}"));
+                    }
+                }
+            }
+        });
 }

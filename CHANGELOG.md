@@ -18,29 +18,19 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
   HU: A tierlisták (desecrate, veiled és a többi "Legjobb lépés" részletei) mostantól minden tiernél mutatják az értéktartományt is, pl. T6 (27-42)% increased Energy Shield, így látod, hogy a Well of Souls melyik tiert kínálja.
 - Fixed: Bloodmark mods with a fixed value (e.g. "Cannot be Frozen - Unscalable Value" on boots) were not recognized as special and even cost points. They now get 0 points and the red star like all other special mods.
   HU: Javítva: a fix értékű Bloodmark modokat (pl. cipőn "Cannot be Frozen - Unscalable Value") nem ismerte fel különlegesnek, sőt pontot vont le. Mostantól 0 pont és piros csillag jár nekik, mint a többi különleges modnak.
-- Special rings and amulets (Dusk, Gloam, Penumbra, Tenebrous, Twisted, Distorted, Lament, Portent, Absent) are now scored with their real prefix/suffix limits (e.g. Penumbra Ring: 5 prefixes / 1 suffix), so no fake open slots or impossible suggestions. Granted skills (Lament, Portent, Absent) are shown and marked as not scored. An open slot is now valued by its own side (prefix or suffix), which can move some scores by about 0.1.
-  HU: A speciális gyűrűk és amulettek (Dusk, Gloam, Penumbra, Tenebrous, Twisted, Distorted, Lament, Portent, Absent) mostantól a valódi prefix/suffix limitjükkel pontozódnak (pl. Penumbra Ring: 5 prefix / 1 suffix), így nincs hamis üres hely és lehetetlen javaslat. A kapott skillt (Lament, Portent, Absent) kiírja, és jelzi, hogy nem pontozza. Az üres hely értéke mostantól oldalanként (prefix / suffix) számolódik, ezért egyes pontszámok kb. 0,1-gyel változhatnak.
-- Desecrate / veiled suggestions now show the score per tier (T1, T2, T3...). All "Best moves" rows are clickable (blue hint + expandable details). The veiled list only shows mods that improve the score.
-  HU: A desecrate / veiled javaslatok tierenként mutatják a pontot (T1, T2, T3...). A "Legjobb lépések" minden sora lenyitható (kék jelzés + részletek). A veiled lista csak a pontszámot javító modokat mutatja.
-- Belts: an open prefix is worth less (open suffix unchanged), the base bonus is halved, elemental resistances count 10% more (chaos unchanged).
-  HU: Öv: a nyitott prefix kevesebbet ér (a nyitott suffix ugyanannyi), az alap bónusza felére csökkent, az elemi rezi 10%-kal többet ér (a káosz változatlan).
-- Boots: a missing movement speed now costs a separate -2.5 (outside the shared missing-stat cap).
-  HU: Cipő: a hiányzó mozgási sebesség külön -2,5 pontot von le (a közös hiányzó-stat limiten kívül).
-- Non-supported items (maps, uniques, magic items, ...) now get one clear message: "This program only works on rare equipment and jewels." The "coming later" messages are gone.
-  HU: A nem támogatott itemek (map, unique, magic ...) egyetlen érthető üzenetet kapnak: "Ez a program csak rare felszerelésen és jeweleken működik." A "később jön" üzenetek megszűntek.
-- Item types with too little data (e.g. Quarterstaves) now say that too few top builds use them for reliable data, instead of "No data for this item class".
-  HU: A kevés adatú itemtípusok (pl. Quarterstaff) mostantól azt írják ki, hogy túl kevés top build használja őket megbízható adathoz, a "nincs adat" helyett.
-- Crafting suggestions: "+% to all Elemental Resistances" is now merged into the single "+% to any Elemental Resistance" row (best score shown).
-  HU: Crafting javaslatok: a "+% to all Elemental Resistances" mostantól egy sorba kerül a "+% to any Elemental Resistance" javaslattal (a jobb pontszám látszik).
-- The help screen is now titled "Colour guide" in English.
-  HU: A súgó képernyő angol címe mostantól "Colour guide".
 
-- Unidentified items are no longer scored: the panel says the program cannot score the item until it is identified (before, it showed 6 open mods).
-  HU: Az azonosítatlan itemeket nem pontozza: a panel kiírja, hogy beazonosításig a program nem tudja pontozni (korábban 6 üres modot mutatott).
-- Random crafting moves (Exalt, Chaos, Desecrate) now have an orange strip saying that the result is random with this method and only the best possible outcomes are listed.
-  HU: A véletlenszerű craft lépések (Exalt, Chaos, Desecrate) fölött narancs sáv jelzi, hogy ezzel a módszerrel véletlenszerű az eredmény, és csak a legjobb eshetőségek vannak felsorolva.
-- Open beta 0.9.0: normal version numbers (set by hand with `tools/set_version.mjs`), installers for Windows and Linux are published on the GitHub Releases page.
-  HU: Open béta 0.9.0: normális verziószámok (kézzel állítva), a Windows és Linux telepítők a GitHub Releases oldalon érhetők el.
+## v0.9.0 (2026-12-21)
+
+- First public beta: installers for Windows and Linux on the GitHub Releases page.
+  HU: Első nyilvános béta: Windows és Linux telepítők a GitHub Releases oldalon.
+- Automatic updates: the app checks GitHub for a newer version, downloads it in the background, shows a notice in the panel and installs it when you close the app.
+  HU: Automatikus frissítés: a program ellenőrzi a GitHubon az új verziót, a háttérben letölti, értesítést mutat a panelben, és a program bezárásakor telepíti.
+- Special rings and amulets (Dusk, Gloam, Penumbra, Twisted, Distorted, Lament, Portent, Absent, ...) are scored with their real prefix/suffix limits; granted skills are shown but not scored.
+  HU: A speciális gyűrűk és amulettek (Dusk, Gloam, Penumbra, Twisted, Distorted, Lament, Portent, Absent, ...) a valódi prefix/suffix limitjükkel pontozódnak; a kapott skillt kiírja, de nem pontozza.
+- Clearer messages: unsupported items (maps, uniques, ...), unidentified items and item types with too little data now each say exactly why there is no score.
+  HU: Érthetőbb üzenetek: a nem támogatott (map, unique ...), az azonosítatlan és a kevés adatú itemek mind pontosan kiírják, miért nincs pontszám.
+- Crafting suggestions: score per tier for Desecrate / veiled mods, expandable rows, an orange note for random outcomes, merged elemental resistance row; belt and boots scoring tuned.
+  HU: Crafting javaslatok: tierenkénti pontszám a Desecrate / veiled modokhoz, lenyitható sorok, narancs jelzés a véletlen kimenetelű lépésekhez, összevont elemi rezi sor; az öv és a cipő pontozása finomítva.
 
 ## v0.8.80 (2026-12-20)
 
