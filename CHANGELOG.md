@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Special rings and amulets (Dusk, Gloam, Penumbra, Tenebrous, Twisted, Distorted, Lament, Portent, Absent) are now scored with their real prefix/suffix limits (e.g. Penumbra Ring: 5 prefixes / 1 suffix), so no fake open slots or impossible suggestions. Granted skills (Lament, Portent, Absent) are shown and marked as not scored. An open slot is now valued by its own side (prefix or suffix), which can move some scores by about 0.1.
+  HU: A speciális gyűrűk és amulettek (Dusk, Gloam, Penumbra, Tenebrous, Twisted, Distorted, Lament, Portent, Absent) mostantól a valódi prefix/suffix limitjükkel pontozódnak (pl. Penumbra Ring: 5 prefix / 1 suffix), így nincs hamis üres hely és lehetetlen javaslat. A kapott skillt (Lament, Portent, Absent) kiírja, és jelzi, hogy nem pontozza. Az üres hely értéke mostantól oldalanként (prefix / suffix) számolódik, ezért egyes pontszámok kb. 0,1-gyel változhatnak.
 - Desecrate / veiled suggestions now show the score per tier (T1, T2, T3...). All "Best moves" rows are clickable (blue hint + expandable details). The veiled list only shows mods that improve the score.
   HU: A desecrate / veiled javaslatok tierenként mutatják a pontot (T1, T2, T3...). A "Legjobb lépések" minden sora lenyitható (kék jelzés + részletek). A veiled lista csak a pontszámot javító modokat mutatja.
 - Belts: an open prefix is worth less (open suffix unchanged), the base bonus is halved, elemental resistances count 10% more (chaos unchanged).

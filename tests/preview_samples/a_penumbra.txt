@@ -1,0 +1,25 @@
+Item Class: Rings
+Rarity: Rare
+Doom Loop
+Penumbra Ring
+--------
+Requires: Level 60
+--------
+Item Level: 82
+--------
+{ Implicit Modifier }
++2 Prefix Modifiers allowed
+-2 Suffix Modifiers allowed
+--------
+{ Prefix Modifier "Polar" (Tier: 2) — Damage, Elemental, Cold, Attack }
+Adds 17(16-20) to 29(25-31) Cold damage to Attacks
+{ Prefix Modifier "Hunter's" (Tier: 2) — Attack }
++307(237-346) to Accuracy Rating
+{ Prefix Modifier "Blasting" (Tier: 2) — Damage, Elemental, Fire, Attack }
+Adds 20(20-24) to 36(33-36) Fire damage to Attacks
+{ Prefix Modifier "Virile" (Tier: 3) — Life }
++75(70-84) to maximum Life
+{ Prefix Modifier "Shocking" (Tier: 3) — Damage, Elemental, Lightning, Attack }
+Adds 1(1-2) to 60(55-62) Lightning damage to Attacks
+{ Suffix Modifier "of the Maelstrom" (Tier: 3) — Elemental, Lightning, Resistance }
++33(31-35)% to Lightning Resistance

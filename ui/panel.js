@@ -75,6 +75,8 @@ export function render(r) {
   if (it.baseClass !== "Jewel") sub.append(el("span", "tag", `${t("base")} ${r.baseBonus > 0 ? "+" : ""}${r.baseBonus.toFixed(1)}`));
   for (const g of ["p", "s"]) if (r.open?.[g] > 0) sub.append(el("span", "tag opn", t(g === "p" ? "tagOpenP" : "tagOpenS", { n: r.open[g] })));
   left.append(sub);
+  if (r.slots && (r.slots[0] !== 3 || r.slots[1] !== 3) && !r.special?.length)
+    left.append(el("div", "dim", t("specialBase", { p: r.slots[0], s: r.slots[1] })));
   const scoreEl = el("div", `score ${scoreCls(r.score)}`, r.score.toFixed(1));
   if (r.special?.length) {
     const st = el("span", "spstar", "★");
@@ -121,6 +123,11 @@ export function render(r) {
     const mid = el("div");
     mid.append(el("span", "spstar", "★"), el("span", "", cleanText(m.text) + ` (${t("spKind_" + m.kind)}${m.fractured ? ", " + t("fractured") : ""})`));
     row.append(mid, el("span", "n", "0.00"));
+    mods.append(row);
+  }
+  for (const gs of r.grantedSkills || []) {
+    const row = el("div", "mod");
+    row.append(el("span", "t", "—"), el("span", "dim", t("grantedSkill", { name: gs.name, lvl: gs.level ? t("grantedLvl", { n: gs.level }) : "" })), el("span", "n dim", "–"));
     mods.append(row);
   }
   const sign = (x) => (x > 0 ? "+" : "") + x.toFixed(2);

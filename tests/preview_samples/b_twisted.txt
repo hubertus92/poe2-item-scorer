@@ -1,0 +1,22 @@
+Item Class: Amulets
+Rarity: Rare
+Grim Charm
+Twisted Amulet
+--------
+Requires: Level 60
+--------
+Item Level: 82
+--------
+{ Implicit Modifier }
+-1 Prefix Modifier allowed
+--------
+{ Prefix Modifier "Virile" (Tier: 3) — Life }
++75(70-84) to maximum Life
+{ Prefix Modifier "Hunter's" (Tier: 2) — Attack }
++307(237-346) to Accuracy Rating
+{ Suffix Modifier "of the Maelstrom" (Tier: 3) — Elemental, Lightning, Resistance }
++33(31-35)% to Lightning Resistance
+{ Suffix Modifier "of the Kiln" (Tier: 3) — Elemental, Fire, Resistance }
++33(31-35)% to Fire Resistance
+{ Suffix Modifier "of the Wind" (Tier: 3) — Attribute }
++20(18-21) to Dexterity

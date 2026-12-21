@@ -7,7 +7,7 @@ export function parseItem(text, bases) {
   const lines = text.replace(/\r/g, "").split("\n").map((l) => l.trim());
   const item = {
     itemClass: null, rarity: null, base: null, baseClass: null, ilvl: 0,
-    corrupted: false, fractured: false, sockets: 0, mods: [], unrevealed: { p: 0, s: 0 }, corruptLines: [],
+    corrupted: false, fractured: false, sockets: 0, mods: [], unrevealed: { p: 0, s: 0 }, corruptLines: [], slotDelta: null, grantedSkills: [],
   };
   const head = [];
   let section = 0;
@@ -31,13 +31,17 @@ export function parseItem(text, bases) {
   if (bases[item.base]) item.baseClass = bases[item.base].c;
   item.name = nameLines.length >= 2 && nameLines[0] !== item.base ? nameLines[0] : null;
 
-  let cur = null, inCorrupt = false;
+  let cur = null, inCorrupt = false, m;
   const addCorrupt = (l) => { const x = l.replace(/ \(enchant\)$/, ""); if (x && !item.corruptLines.includes(x)) item.corruptLines.push(x); };
   for (const l of lines) {
     if (l.startsWith("Item Level:")) item.ilvl = parseInt(l.slice(11), 10) || 0;
     else if (l === "Corrupted") item.corrupted = true;
     else if (l.startsWith("Sockets:")) item.sockets = (l.slice(8).match(/S/g) || []).length;
     else if (l === "Fractured Item") item.fractured = true;
+    else if ((m = l.match(/^([+-]\d+) (Prefix|Suffix) Modifiers? allowed$/))) {
+      item.slotDelta = item.slotDelta || [0, 0];
+      item.slotDelta[m[2] === "Prefix" ? 0 : 1] += parseInt(m[1], 10);
+    } else if ((m = l.match(/^Grants Skill: (?:Level (\d+) )?(.+)$/))) item.grantedSkills.push({ level: m[1] ? +m[1] : null, name: m[2] });
     // Corrupted implicit (Vaal Orb): "{ Corruption Enhancement ... }" block (advanced copy) or a "... (enchant)" line
     if (l.startsWith("{")) inCorrupt = /Corruption|Corrupted/.test(l);
     else if (!l || l.startsWith("--------")) inCorrupt = false;

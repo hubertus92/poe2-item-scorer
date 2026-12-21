@@ -8,6 +8,12 @@ export const CFG = {
   unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, essPenStat: { "base_movement_velocity_+%": 2.5 }, openMulByClass: { Belt: { p: 0.4, s: 1.0 } }, baseMulByClass: { Belt: 0.5 }, resMulByClass: { Belt: { ele: 1.1, chaos: 1.0 } }, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
+// Prefix / suffix limit change of special jewelry bases (also read from the item's implicit; this is the fallback).
+const BASE_SLOT_DELTA = {
+  "Dusk Ring": [1, -1], "Dusk Amulet": [1, -1], "Gloam Ring": [-1, 1], "Gloam Amulet": [-1, 1],
+  "Penumbra Ring": [2, -2], "Penumbra Amulet": [2, -2], "Tenebrous Ring": [-2, 2], "Tenebrous Amulet": [-2, 2],
+  "Twisted Amulet": [-1, 0], "Distorted Amulet": [0, -1], "Lament Amulet": [-1, 0], "Portent Amulet": [0, -1], "Absent Amulet": [-1, -1],
+};
 const JEWEL_SLOTS = [2, 2];
 
 // Tier quality: mean of the fixed table and the tier's position in this mod's own ladder (n tiers),
@@ -165,7 +171,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       }
       return out.reduce((a, b) => a + b, 0);
     };
-    return Math.max(top(best.p, nP) + top(best.s, nS), 1e-6);
+    return [top(best.p, nP), top(best.s, nS)];
   }
 
   function ilvlFactor(g, pool, ilvl) {
@@ -234,12 +240,16 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       const wp = weightPage(item);
       for (const x of modsV) { x.core = coreBonusOf(x.w, x.v, wp[x.pm.match?.id]); coreSum += x.core; }
     }
-    const ideal = idealFor(g, pool, nP, nS);
+    const [idealP, idealS] = idealFor(g, pool, nP, nS);
+    const ideal = Math.max(idealP + idealS, 1e-6);
     // An open slot is worth a share of an average ideal mod for this build, so it scales with the build's data.
+    // Per side: a prefix slot is worth a share of the ideal prefixes, a suffix slot of the ideal suffixes (equal on normal 3/3 items).
     const unit = ideal / Math.max(1, nP + nS);
+    const unitP = nP ? idealP / nP : unit, unitS = nS ? idealS / nS : unit;
     const vOpenU = vOpen * unit;
     const om = CFG.openMulByClass[item.baseClass] || { p: 1, s: 1 };
-    const openV = (item.open.p * om.p + item.open.s * om.s) * vOpenU + (item.unrevealed.p + item.unrevealed.s) * CFG.vOpenRare * unit;
+    const vOpenP = vOpen * unitP * om.p, vOpenS = vOpen * unitS * om.s;
+    const openV = item.open.p * vOpenP + item.open.s * vOpenS + (item.unrevealed.p * unitP + item.unrevealed.s * unitS) * CFG.vOpenRare;
     const sumV = modsV.reduce((a, x) => a + x.v, 0) + openV;
     const M = Math.min(1, sumV / ideal);
     const B = g.base[item.base] ? g.base[item.base] / g.maxBase : CFG.unseenBase;
@@ -266,7 +276,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       mw = 9; fixed = bb + C + coreBonus - missPen; modW = 0.9;
     }
     const score = Math.max(0, Math.min(10, mw * M + fixed));
-    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, vOpenP: vOpenU * om.p, vOpenS: vOpenU * om.s, unit, mw, fixed, modW, bb, coreSum, coreBonus, missPen, penWith, missList: essList.filter((k) => !(haveCnt.get(k) > 0)).map((k) => { for (const l of pool.types.values()) if (l[0].s.some((q) => aliasList(q[0]).includes(k))) return clean(l[0].tx); return k; }) };
+    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, vOpenP, vOpenS, unit, mw, fixed, modW, bb, coreSum, coreBonus, missPen, penWith, missList: essList.filter((k) => !(haveCnt.get(k) > 0)).map((k) => { for (const l of pool.types.values()) if (l[0].s.some((q) => aliasList(q[0]).includes(k))) return clean(l[0].tx); return k; }) };
   }
 
   const ELE_RES = new Set(["base_fire_damage_resistance_%", "base_cold_damage_resistance_%", "base_lightning_damage_resistance_%"]);
@@ -634,6 +644,10 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const pool = poolFor(item.base);
     curLift = liftOf.get(cls) || null;
     let slots = cls === "Jewel" ? JEWEL_SLOTS : SLOTS[item.rarity] || SLOTS.Rare;
+    if (item.rarity === "Rare" && (cls === "Ring" || cls === "Amulet")) {
+      const d = item.slotDelta || BASE_SLOT_DELTA[item.base];
+      if (d) slots = [Math.max(0, slots[0] + d[0]), Math.max(0, slots[1] + d[1])];
+    }
     // Special mods leave the scoring entirely: 0 points, and their slot is neither filled nor open.
     item.special = item.mods.filter((pm) => (pm.special = specialKind(pm, cls, pool)));
     if (item.special.length) {
@@ -785,6 +799,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         ...item.corruptLines.map((l) => ({ text: l, gen: null, tier: null, kind: "corrupted" })),
       ],
       open: item.open,
+      slots: item.slots,
+      grantedSkills: item.grantedSkills || [],
       power: power && {
         kind: power.kind, quality: QUALITY,
         value: power.kind === "dps" ? Math.round(power.value) : power.defs,
