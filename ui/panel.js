@@ -17,11 +17,13 @@ function el(tag, cls, text) {
 }
 const scoreCls = (s) => (s < 4 ? "r" : s < 6 ? "y" : "g");
 const rangeText = (s) => s.replace(/\s+/g, " ").trim(); // keeps the "(a-b)" tier ranges
+// colour of a predicted score next to the score now, as shown (one decimal): green = better, red = worse, plain = same
+const cmpCls = (score, now) => { const d = Math.round(score * 10) - Math.round(now * 10); return d > 0 ? "g" : d < 0 ? "r" : ""; };
 // one line per tier: number, mod text with its range highlighted, score with that tier
-const tierRow = (tier, text, score, better) => {
+const tierRow = (tier, text, score, now) => {
   const l = el("div", "tier"), mid = el("span", "tt");
   for (const part of rangeText(text || "").split(/(\+?\(-?[\d.]+--?[\d.]+\)%?)/)) if (part) mid.append(/^\+?\(/.test(part) ? el("b", "rg", part) : part);
-  l.append(el("span", "tn", "T" + tier), mid, el("b", "ts" + (better ? " g" : ""), score.toFixed(1)));
+  l.append(el("span", "tn", "T" + tier), mid, el("b", "ts " + cmpCls(score, now), score.toFixed(1)));
   return l;
 };
 const cleanText = (s) => s.replace(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)/g, "").replace(/\s+/g, " ").trim();
@@ -171,7 +173,7 @@ export function render(r) {
       if (c.builds && r.topBuilds.length > 1) { const bl = el("div", "dim bl", c.builds.length === r.topBuilds.length ? t("allTop") : c.builds.map((b) => b.build).join(", ")); lab.append(bl); }
       tr.append(lab);
       for (const t of c.tiers.slice(0, 3)) {
-        const td = el("td", "n dim"); td.append(`T${t.tier} `, el("b", t === c.tiers[0] ? "g" : "", t.newScore.toFixed(1)));
+        const td = el("td", "n dim"); td.append(`T${t.tier} `, el("b", cmpCls(t.newScore, r.score), t.newScore.toFixed(1)));
         tr.append(td);
       }
       tbl.append(tr);
@@ -223,7 +225,7 @@ export function render(r) {
   const bothDet = (both) => both.picks.map((p, i) => {
     const o = both.picks[1 - i], d = el("div", "pair");
     d.append(el("div", "pairh", t("bothTiers", { m: cleanText(p.text), o: `T${o.tier} ${rangeText(o.text)}` })));
-    for (const x of p.tiers) d.append(tierRow(x.tier, x.text, x.newScore, x.newScore > r.score + 0.05));
+    for (const x of p.tiers) d.append(tierRow(x.tier, x.text, x.newScore, r.score));
     return d;
   });
   const isFill = !!sg && sg.weakest.startsWith("(open");
@@ -274,7 +276,7 @@ export function render(r) {
   // ---- "best moves": every option in one list, best first; tap a row for the details ----
   const movesSec = () => {
     const mv = [];
-    const tierList = (tiers, cur) => { const d = el("div", "tl"); for (const x of tiers) { const sc = x.newScore ?? x.score; d.append(tierRow(x.tier, x.text, sc, sc > cur + 0.05)); } return d; };
+    const tierList = (tiers, cur) => { const d = el("div", "tl"); for (const x of tiers) { const sc = x.newScore ?? x.score; d.append(tierRow(x.tier, x.text, sc, cur)); } return d; };
     const tierLine = (c) => tierList(c.tiers, r.score);
     const buildLine = (bs) => (bs && bs.length && r.topBuilds.length > 1 ? el("div", "dim bl", bs.length === r.topBuilds.length ? t("allTop") : bs.map((x) => x.build).join(", ")) : null);
     const slot = (g) => t(g === "p" ? "prefix" : "suffix");
@@ -357,7 +359,7 @@ export function render(r) {
         if (c.tiers) {
           mid.append(el("div", "dim bl", t("tierHint")));
           const det = el("div", "mdet");
-          for (const x of c.tiers) det.append(tierRow(x.tier, x.text, x.score, x.score > rv.current + 0.05));
+          for (const x of c.tiers) det.append(tierRow(x.tier, x.text, x.score, rv.current));
           row.append(det);
           top.style.cursor = "pointer";
           top.addEventListener("click", () => { row.classList.toggle("open"); fitAndShow(); });

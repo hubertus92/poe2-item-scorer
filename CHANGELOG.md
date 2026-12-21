@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Tier lists: a tier that would lower the score of the item is now red (green = better, plain = no change).
+  HU: Tierlisták: piros a pont annál a tiernél, ami rontana az itemen (zöld = javít, színtelen = nem változik).
 - Fixed: Desecrate with a lord omen could show an average higher than its "lucky" case. "Lucky" is now the best of everything the reveal can offer, the row also names the best lord mod, and a lord omen is only suggested when it beats Desecrate without the omen.
   HU: Javítva: a lord omenes Desecrate-nél az átlag nagyobb lehetett, mint a "szerencsés" eset. A "szerencsés" most a felkínálható modok közül a legjobb, a sor a legjobb lord modot is kiírja, és lord oment csak akkor ajánl, ha jobb, mint omen nélkül a Desecrate.
 - "Exalt x2" can be opened too: it lists the score per tier for both mods.
