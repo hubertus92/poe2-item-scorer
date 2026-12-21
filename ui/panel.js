@@ -274,6 +274,7 @@ export function render(r) {
     const ORDER = [...(desFirst ? ["chipDes"] : []), "chipExalt", "chipExalt2", "chipDes", "chipEss", "chipAlloy", "chipLiquid", "chipRandom"];
     mv.sort((x, y) => GO[x.grp] - GO[y.grp] || ORDER.indexOf(x.chip) - ORDER.indexOf(y.chip) || y.score - x.score);
     const sec = section(t("movesTitle"));
+    sec.append(el("div", "dim bl", t("clickHint")));
     const shown = mv.filter((m) => m.chip !== "chipRandom" || mv.filter((q) => q.chip === "chipRandom").indexOf(m) < 2);
     let lastG = null, box = sec;
     const openTypes = ["p", "s"].filter((g) => (r.open?.[g] || 0) > 0).map((g) => t(g === "p" ? "prefix" : "suffix")).join(" / ");
@@ -284,7 +285,7 @@ export function render(r) {
       lastG = g;
       const row = el("div", "move");
       const top = el("div", "mtop");
-      const mid = el("div", "mmid"); mid.append(el("div", "", m.title)); if (m.sub) mid.append(el("div", "dim bl", m.sub));
+      const mid = el("div", "mmid"); const ttl = el("div", "", m.title); if (m.det.some(Boolean)) ttl.append(el("span", "chev", " ▸")); mid.append(ttl); if (m.sub) mid.append(el("div", "dim bl", m.sub));
       top.append(el("span", "chip c-" + m.chip, m.lords?.length > 1 ? t("chipDesLords") : m.lords?.length ? t("chipDesLord", { l: m.lords[0] }) : m.chip === "chipDes" && g === "rep" ? t("chipDesRep") : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
       if (m.rnd) top.children[0].classList.add("rnd");
       if (m.bone) top.children[0].title = t("boneTip", { bone: m.bone });
