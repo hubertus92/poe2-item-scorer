@@ -77,3 +77,10 @@ jobs:
               --title "${{ github.ref_name }}" \
               --notes "Open beta. Windows: run the .exe installer. Linux: .AppImage or .deb. See CHANGELOG.md for what changed."
           fi
+      - name: Announce on Discord
+        # Skipped when the DISCORD_WEBHOOK_URL secret does not exist. A failed post never fails the release.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node tools/announce_discord.mjs "${{ github.ref_name }}" "${{ github.repository }}"
