@@ -66,7 +66,7 @@ export function parseItem(text, bases) {
     if (!cur) continue;
     if (!l || l.startsWith("--------")) { cur = null; continue; }
     if (/^\(.*\)$/.test(l)) continue; // reminder text
-    cur.lines.push(l);
+    cur.lines.push(l.replace(/\s+[\u2014\u2013-]\s+Unscalable Value$/i, "")); // fixed-value mods (e.g. Bloodmarks) end in " \u2014 Unscalable Value"
   }
   // A desecrated slot that is not revealed yet is shown as a mod called "Desecrated Prefix/Suffix" (no real text):
   // it is an unrevealed slot, not a mod.

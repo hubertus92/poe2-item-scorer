@@ -2,7 +2,34 @@
 
 Only published versions get a number section. Everything since the last published beta is collected under **Unreleased**.
 Format: English line, then Hungarian line (`HU:`).
-Publishing: rename `## Unreleased
+Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a fresh `## Unreleased` above it. The app shows the newest numbered section once after install (and from the tray menu, "What's new").
+
+## Unreleased
+
+## v0.9.1 (2026-12-21)
+
+- Tier lists: a tier that would lower the score of the item is now red (green = better, plain = no change).
+  HU: Tierlisták: piros a pont annál a tiernél, ami rontana az itemen (zöld = javít, színtelen = nem változik).
+- Fixed: Desecrate with a lord omen could show an average higher than its "lucky" case. "Lucky" is now the best of everything the reveal can offer, the row also names the best lord mod, and a lord omen is only suggested when it beats Desecrate without the omen.
+  HU: Javítva: a lord omenes Desecrate-nél az átlag nagyobb lehetett, mint a "szerencsés" eset. A "szerencsés" most a felkínálható modok közül a legjobb, a sor a legjobb lord modot is kiírja, és lord oment csak akkor ajánl, ha jobb, mint omen nélkül a Desecrate.
+- "Exalt x2" can be opened too: it lists the score per tier for both mods.
+  HU: Az "Exalt x2" is lenyitható: mindkét modnál mutatja a pontot tierenként.
+- Elemental resistance is always listed for an open or veiled slot when it improves the item, even if three other mods would score higher.
+  HU: Az elemi rezi mindig szerepel az üres vagy veiled hely javaslatai között, ha javít az itemen, akkor is, ha három másik mod több pontot adna.
+- Fixed: hovering "Exalt x2" now highlights both open slots it fills, also when both are prefixes or both are suffixes.
+  HU: Javítva: az "Exalt x2" fölé állva mindkét üres hely kiemelődik, akkor is, ha mindkettő prefix vagy mindkettő suffix.
+- Items below item level 65 are no longer scored: the program is made for the endgame, so a score for levelling gear was misleading. The panel says so instead.
+  HU: A 65-ös item level alatti itemeket már nem pontozza: a program endgame-re készült, ezért a szintezős felszerelés pontszáma félrevezető volt. Helyette üzenetet ír ki.
+- Predicted scores are now exact: every suggestion (veiled, desecrate, exalt, replace, Essence, Alloy) is scored as if the finished item was scanned, with an average roll. Before, the prediction was an estimate and could be off by half a point or more.
+  HU: A jósolt pontszámok pontosak: minden javaslatot (veiled, desecrate, exalt, csere, Essence, Alloy) úgy pontoz a program, mintha a kész itemet olvasná be, átlagos rollal. Korábban ez becslés volt, és fél ponttal vagy többel is eltérhetett.
+- The panel is wider by default (440 px instead of 340; a width you set yourself is kept) and suggestions also show the roll range of the mod.
+  HU: Az ablak alapból szélesebb (340 helyett 440 px; a saját beállított szélességed megmarad), és a javaslatoknál is látszik a mod értéktartománya.
+- Suggestions follow the item level: a tier (or Perfect Essence mod) that needs a higher item level is never offered (Alloys work on any item level), and tiers keep their real number (an item level 80 item starts at T2 if T1 needs 82). Scores of suggestions on lower level items are more accurate.
+  HU: A javaslatok az item levelhez igazodnak: olyan tiert (vagy Perfect Essence modot), amihez magasabb item level kell, nem ajánl (az Alloy bármilyen item levelre mehet), és a tierek a valódi számukat kapják (80-as itemen T2-vel indul a lista, ha a T1-hez 82 kell). Alacsonyabb szintű itemeken pontosabb a javaslatok pontszáma.
+- The tier lists (desecrate, veiled and other Best moves details) now show the value range of every tier, e.g. T6 (27-42)% increased Energy Shield, so you can tell which tier the Well of Souls is offering.
+  HU: A tierlisták (desecrate, veiled és a többi "Legjobb lépés" részletei) mostantól minden tiernél mutatják az értéktartományt is, pl. T6 (27-42)% increased Energy Shield, így látod, hogy a Well of Souls melyik tiert kínálja.
+- Fixed: Bloodmark mods with a fixed value (e.g. "Cannot be Frozen - Unscalable Value" on boots) were not recognized as special and even cost points. They now get 0 points and the red star like all other special mods.
+  HU: Javítva: a fix értékű Bloodmark modokat (pl. cipőn "Cannot be Frozen - Unscalable Value") nem ismerte fel különlegesnek, sőt pontot vont le. Mostantól 0 pont és piros csillag jár nekik, mint a többi különleges modnak.
 
 ## v0.9.0 (2026-12-21)
 

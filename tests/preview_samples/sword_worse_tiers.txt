@@ -1,0 +1,22 @@
+Item Class: One Hand Swords
+Rarity: Rare
+Storm Saw
+Falchion
+--------
+Physical Damage: 56-94 (augmented)
+Fire Damage: 7-19 (fire)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.40
+--------
+Requires: Level 62, 46 Str, 65 (unmet) Dex
+--------
+Item Level: 79
+--------
+{ Prefix Modifier "Smoking" (Tier: 8) — Damage, Elemental, Fire, Attack }
+Adds 7(7-11) to 19(13-19) Fire Damage
+{ Prefix Modifier "Heavy" (Tier: 8) — Damage, Physical, Attack }
+41(40-49)% increased Physical Damage
+{ Suffix Modifier "of the Locust" (Tier: 4) — Life, Physical, Attack }
+Leeches 6.22(6-6.9)% of Physical Damage as Life
+{ Suffix Modifier "of Assimilation" (Tier: 1) — Mana }
+Gain 36(36-45) Mana per enemy killed

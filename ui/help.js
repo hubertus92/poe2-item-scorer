@@ -1,6 +1,8 @@
 // Colour guide ("?" in the panel footer): every colour, frame and label of the panel, explained.
 // Each entry: [sample class(es), sample text, EN text, HU text]; "H" = section heading.
 const L = [
+  ["H", "What it is for", "Mire való"],
+  [["dim"], "Item level 65+", "The program is made for the endgame: it scores rare equipment and jewels of item level 65 or higher. Levelling items below that get no score.", "A program endgame-re készült: 65-ös vagy magasabb item levelű rare felszerelést és jewelt pontoz. Az ennél alacsonyabb, szintezős itemek nem kapnak pontot."],
   ["H", "Score", "Pontszám"],
   [["score g"], "7.2", "0–10 scale, score of the item for its best-fitting top build. Green = 6 or more (good), yellow = 4–6 (average), red = under 4 (weak). Bigger = better.", "0–10 skála, az item pontszáma a hozzá legjobban illő top buildre. Zöld = 6 vagy több (jó), sárga = 4–6 (közepes), piros = 4 alatt (gyenge)."],
   [["score r"], "3.1", "Red score: weak item for every top build.", "Piros pontszám: egyik top buildnek sem jó item."],
@@ -26,13 +28,13 @@ const L = [
   [["chip c-chipDes"], "Desecrate", "Bone (and omens): offers 3 mods, you pick the best. \"Lord\" = guaranteed lord mod with the matching omen.", "Bone (és omenek): 3 modot kínál, a legjobbat választod. \"Lord\" = a megfelelő omennel garantált lord mod."],
   [["chip c-chipEss"], "Essence", "Targeted craft: removes a random mod and adds a guaranteed one (Essence, Alloy, Liquid).", "Célzott craft: töröl egy véletlen modot és garantáltan hozzáad egyet (Essence, Alloy, Liquid)."],
   [["chip c-chipRandom"], "Random replace", "Dashed grey: Chaos Orb or bone, a random mod is removed.", "Szaggatott szürke: Chaos Orb vagy bone, véletlen mod törlődik."],
-  [["n g"], "8.7", "New score after the move. Green = better than now. ø = average over all outcomes, \"lucky\" = best outcome.", "Új pontszám a lépés után. Zöld = jobb, mint most. ø = az összes kimenetel átlaga, \"lucky\" = a legjobb kimenetel."],
+  [["n g"], "8.7", "New score after the move. Green = better than now, red (in the tier lists) = worse than now, plain = no change. ø = average over all outcomes, \"lucky\" = best outcome.", "Új pontszám a lépés után. Zöld = jobb, mint most, piros (a tierlistákban) = rosszabb, mint most, színtelen = nem változik. ø = az összes kimenetel átlaga, \"lucky\" = a legjobb kimenetel."],
   [["mod rm-cand"], "Hover", "Hover a move: the Mods list shows what it can remove (red dashed frame, the rest dimmed). The struck-through mod is the lucky one the shown number assumes. Fill moves light up the free slot.", "Egérrel egy lépés fölé állva a Modok listában látod, mit törölhet (piros szaggatott keret, a többi halvány). Az áthúzott mod a szerencsés eset, erre számol a szám. A kitöltő lépések a szabad helyet világítják."],
   [["dim"], "Click", "Click a move for the details (tiers, removed mod, builds).", "Kattints egy lépésre a részletekért (tierek, törölt mod, buildek)."],
   ["H", "Best builds", "Legjobb buildek"],
   [["tag blink"], "Class / Skill 6.1 ↗", "Top builds this item fits, with the score for each. Click: opens the build on poe.ninja in your browser.", "A top buildek, amikhez az item illik, a hozzájuk tartozó ponttal. Kattintásra megnyitja a buildet a poe.ninján a böngésződben."],
   ["H", "Notes", "Megjegyzések"],
-  [["warn w-bad"], "Corrupted", "Red: bad news (corrupted, low item level…).", "Piros: rossz hír (corrupted, alacsony item szint…)."],
+  [["warn w-bad"], "Corrupted", "Red: bad news (for example corrupted).", "Piros: rossz hír (például corrupted)."],
   [["warn w-fra"], "Fractured", "Yellow: fractured mods.", "Sárga: fractured modok."],
   [["warn w-good"], "Desecrated", "Green: desecrated / crafted / unrevealed mods.", "Zöld: desecrated / crafted / felfedetlen modok."],
 ];

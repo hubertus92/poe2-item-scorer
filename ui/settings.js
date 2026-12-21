@@ -62,7 +62,7 @@ $("save").addEventListener("click", async () => {
     require_game: $("req").checked,
     restore_clipboard: $("restore").checked,
     advanced_copy: $("copy").value === "adv",
-    panel_width: +$("width").value || 340,
+    panel_width: +$("width").value || 440,
     anchor: $("anchor").value,
     layout: $("layout").value,
     x_offset: parseInt($("xoff").value || "0", 10) || 0,

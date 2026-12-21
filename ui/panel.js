@@ -16,6 +16,16 @@ function el(tag, cls, text) {
   return e;
 }
 const scoreCls = (s) => (s < 4 ? "r" : s < 6 ? "y" : "g");
+const rangeText = (s) => s.replace(/\s+/g, " ").trim(); // keeps the "(a-b)" tier ranges
+// colour of a predicted score next to the score now, as shown (one decimal): green = better, red = worse, plain = same
+const cmpCls = (score, now) => { const d = Math.round(score * 10) - Math.round(now * 10); return d > 0 ? "g" : d < 0 ? "r" : ""; };
+// one line per tier: number, mod text with its range highlighted, score with that tier
+const tierRow = (tier, text, score, now) => {
+  const l = el("div", "tier"), mid = el("span", "tt");
+  for (const part of rangeText(text || "").split(/(\+?\(-?[\d.]+--?[\d.]+\)%?)/)) if (part) mid.append(/^\+?\(/.test(part) ? el("b", "rg", part) : part);
+  l.append(el("span", "tn", "T" + tier), mid, el("b", "ts " + cmpCls(score, now), score.toFixed(1)));
+  return l;
+};
 const cleanText = (s) => s.replace(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)/g, "").replace(/\s+/g, " ").trim();
 
 async function load() {
@@ -60,8 +70,8 @@ export function render(r) {
   $body.replaceChildren();
   $footL.textContent = "";
   if (r.error) {
-    const k = ["notItem", "notRare", "noData", "unidentified"].includes(r.code) ? r.code : null;
-    $body.append(el("div", "msg", k ? t(k).replace("{cls}", r.cls || "") : r.error));
+    const k = ["notItem", "notRare", "noData", "unidentified", "lowIlvl"].includes(r.code) ? r.code : null;
+    $body.append(el("div", "msg", k ? t(k, { cls: r.cls || "", n: r.item?.ilvl, min: r.min }) : r.error));
     return;
   }
   const it = r.item;
@@ -85,7 +95,6 @@ export function render(r) {
   }
   hd.append(left, scoreEl);
   head.append(hd);
-  if (r.lowIlvl) head.append(el("div", "warn w-bad", "⚠ " + t("lowIlvl", { n: r.lowIlvl })));
   if (r.lowDataInfo) head.append(el("div", "y", t("lowData", { cls: r.lowDataInfo.cls, n: r.lowDataInfo.n })));
   const keys = r.mods.filter((m) => m.core > 0);
   if (keys.length >= 2) {
@@ -158,13 +167,13 @@ export function render(r) {
     sec.append(luckNote());
     const tbl = el("table");
     for (const c of reps) {
-      const tr = el("tr"); const lab = el("td", "", cleanText(c.text));
+      const tr = el("tr"); const lab = el("td", "", rangeText(c.text));
       if (showSlot) lab.append(el("span", "dim", "  " + t(c.gen === "p" ? "prefix" : "suffix")));
       if (c.target) lab.append(el("div", "dim bl", "↻ " + t("replaces") + cleanText(c.target)));
       if (c.builds && r.topBuilds.length > 1) { const bl = el("div", "dim bl", c.builds.length === r.topBuilds.length ? t("allTop") : c.builds.map((b) => b.build).join(", ")); lab.append(bl); }
       tr.append(lab);
       for (const t of c.tiers.slice(0, 3)) {
-        const td = el("td", "n dim"); td.append(`T${t.tier} `, el("b", t === c.tiers[0] ? "g" : "", t.newScore.toFixed(1)));
+        const td = el("td", "n dim"); td.append(`T${t.tier} `, el("b", cmpCls(t.newScore, r.score), t.newScore.toFixed(1)));
         tr.append(td);
       }
       tbl.append(tr);
@@ -189,7 +198,7 @@ export function render(r) {
       const top = el("div", "tline"); top.append(el("b", "", c.name), el("span", "dim", "  " + t(c.gen === "p" ? "prefix" : "suffix")));
       const nums = el("span", "n dim"); nums.append(`${t("targAvg")} `, el("b", "", c.avg.toFixed(1)), ` · ${t("targBest")} `, el("b", "g", c.best.toFixed(1)));
       top.append(nums);
-      row.append(top, el("div", "dim", cleanText(c.text)));
+      row.append(top, el("div", "dim", rangeText(c.text)));
       row.append(el("div", "dim bl", t("targIf") + cleanText(c.removes) + " · " + t("targP", { p: Math.round(c.pImprove * 100) })));
       if (c.builds.length && r.topBuilds.length > 1) row.append(el("div", "dim bl", c.builds.length === r.topBuilds.length ? t("allTop") : c.builds.map((x) => x.build).join(", ")));
       ts.append(row);
@@ -204,7 +213,7 @@ export function render(r) {
       const top = el("div", "tline"); const bt = el("b", "", c.parts.slice(1).join(" + ") || "Desecrate"); bt.title = t("boneTip", { bone: c.parts[0] }); top.append(bt);
       const nums = el("span", "n dim"); nums.append(`${t("targAvg")} `, el("b", "", c.avg.toFixed(1)), ` · ${t("targBest")} `, el("b", "g", c.best.toFixed(1)));
       top.append(nums);
-      row.append(top, el("div", "dim", t("desBest") + cleanText(c.text) + "  " + t(c.gen === "p" ? "prefix" : "suffix")));
+      row.append(top, el("div", "dim", t("desBest") + rangeText(c.text) + "  " + t(c.gen === "p" ? "prefix" : "suffix")));
       if (c.omenGain != null) row.append(el("div", "dim bl", t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })));
       row.append(el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")));
       if (c.builds.length && r.topBuilds.length > 1) row.append(el("div", "dim bl", c.builds.length === r.topBuilds.length ? t("allTop") : c.builds.map((x) => x.build).join(", ")));
@@ -212,6 +221,13 @@ export function render(r) {
     }
     return ds;
   };
+  // two mods filled together: the tiers of each one while the other stays at the best tier the item level allows
+  const bothDet = (both) => both.picks.map((p, i) => {
+    const o = both.picks[1 - i], d = el("div", "pair");
+    d.append(el("div", "pairh", t("bothTiers", { m: cleanText(p.text), o: `T${o.tier} ${rangeText(o.text)}` })));
+    for (const x of p.tiers) d.append(tierRow(x.tier, x.text, x.newScore, r.score));
+    return d;
+  });
   const isFill = !!sg && sg.weakest.startsWith("(open");
   const fillSecs = () => {
     const out = [];
@@ -219,8 +235,11 @@ export function render(r) {
     if (sg.replacements.length) out.push(candTable(t(isFill ? "fillTitle" : sg.anyTarget ? "replaceAnyTitle" : "replaceTitle"), sg.replacements, isFill));
     if (sg.both) {
       const bs = section();
-      const line = el("div"); line.append(el("span", "dim", t("fillBoth")), sg.both.picks.map((p) => cleanText(p.text)).join(" + "), " → ", el("b", "g", sg.both.score.toFixed(1)));
-      bs.append(line); out.push(bs);
+      const line = el("div"); line.append(el("span", "dim", t("fillBoth")), sg.both.picks.map((p) => rangeText(p.text)).join(" + "), " → ", el("b", "g", sg.both.score.toFixed(1)));
+      const row = el("div", "move"), det = el("div", "mdet");
+      line.append(el("div", "dim bl hint", t("tierHint"))); line.style.cursor = "pointer";
+      line.addEventListener("click", () => { row.classList.toggle("open"); fitAndShow(); });
+      det.append(...bothDet(sg.both)); row.append(line, det); bs.append(row); out.push(bs);
     }
     if (sg.replace) {
       const rs = candTable(t("replaceTitle"), sg.replace.replacements, false);
@@ -240,7 +259,9 @@ export function render(r) {
     clearHl();
     if (!hl) return;
     if (hl.fillGens) {
-      for (const g of hl.fillGens) openRows[g]?.[0]?.classList.add("op-hl");
+      // one open row per added mod: two mods on the same side light up two rows
+      const n = { p: 0, s: 0 };
+      for (const g of hl.fillGens) openRows[g]?.[n[g]++]?.classList.add("op-hl");
     } else {
       for (const { row, m } of modRows) {
         if (m.fractured || !hl.cand(m)) continue;
@@ -255,27 +276,27 @@ export function render(r) {
   // ---- "best moves": every option in one list, best first; tap a row for the details ----
   const movesSec = () => {
     const mv = [];
-    const tierList = (tiers, cur) => { const d = el("div", "tl"); for (const x of tiers.slice(0, 6)) { const sc = x.newScore ?? x.score; const l = el("div", "dim bl"); l.append(`T${x.tier} `, el("b", sc > cur + 0.05 ? "g" : "", sc.toFixed(1)), x.text ? " · " + cleanText(x.text) : ""); d.append(l); } return d; };
+    const tierList = (tiers, cur) => { const d = el("div", "tl"); for (const x of tiers) { const sc = x.newScore ?? x.score; d.append(tierRow(x.tier, x.text, sc, cur)); } return d; };
     const tierLine = (c) => tierList(c.tiers, r.score);
     const buildLine = (bs) => (bs && bs.length && r.topBuilds.length > 1 ? el("div", "dim bl", bs.length === r.topBuilds.length ? t("allTop") : bs.map((x) => x.build).join(", ")) : null);
     const slot = (g) => t(g === "p" ? "prefix" : "suffix");
     if (sg) {
-      for (const c of sg.replacements.slice(0, 3))
-        mv.push({ chip: isFill ? "chipExalt" : "chipRandom", title: cleanText(c.text), sub: slot(c.gen), score: c.newScore, hl: isFill ? { fillGens: [c.gen] } : { cand: anyMod, lucky: c.target }, det: [c.target ? el("div", "dim bl", t("replaces") + cleanText(c.target)) : null, tierLine(c), buildLine(c.builds)] });
-      if (sg.both) mv.push({ chip: "chipExalt2", title: sg.both.picks.map((p) => cleanText(p.text)).join(" + "), sub: "", score: sg.both.score, hl: { fillGens: [...new Set(sg.both.picks.map((p) => p.gen))] }, det: [] });
+      for (const c of (isFill ? sg.replacements : sg.replacements.slice(0, 3)))
+        mv.push({ chip: isFill ? "chipExalt" : "chipRandom", title: rangeText(c.text), sub: slot(c.gen), score: c.newScore, hl: isFill ? { fillGens: [c.gen] } : { cand: anyMod, lucky: c.target }, det: [c.target ? el("div", "dim bl", t("replaces") + cleanText(c.target)) : null, tierLine(c), buildLine(c.builds)] });
+      if (sg.both) mv.push({ chip: "chipExalt2", title: sg.both.picks.map((p) => rangeText(p.text)).join(" + "), sub: "", score: sg.both.score, hl: { fillGens: sg.both.picks.map((p) => p.gen) }, det: bothDet(sg.both) });
       if (sg.replace) {
         const c = sg.replace.replacements[0];
-        mv.push({ chip: "chipRandom", title: cleanText(c.text), sub: slot(c.gen), score: c.newScore, hl: { cand: anyMod, lucky: sg.replace.weakest }, det: [el("div", "dim bl", t("replaces") + cleanText(sg.replace.weakest)), tierLine(c), buildLine(c.builds)] });
+        mv.push({ chip: "chipRandom", title: rangeText(c.text), sub: slot(c.gen), score: c.newScore, hl: { cand: anyMod, lucky: sg.replace.weakest }, det: [el("div", "dim bl", t("replaces") + cleanText(sg.replace.weakest)), tierLine(c), buildLine(c.builds)] });
       }
     }
     for (const c of r.targeted || [])
-      mv.push({ chip: c.kind === "alloy" ? "chipAlloy" : c.kind === "liquid" ? "chipLiquid" : "chipEss", title: c.name + " → " + cleanText(c.text), grp: "targ", sub: `${slot(c.gen)} · ${t("targAvg")} ${c.avg.toFixed(1)}`, score: c.best, rnd: true,
+      mv.push({ chip: c.kind === "alloy" ? "chipAlloy" : c.kind === "liquid" ? "chipLiquid" : "chipEss", title: c.name + " → " + rangeText(c.text), grp: "targ", sub: `${slot(c.gen)} · ${t("targAvg")} ${c.avg.toFixed(1)}`, score: c.best, rnd: true,
         hl: { cand: (m) => (r.open?.[c.gen] || 0) === 0 ? m.gen === c.gen : true, lucky: c.removes },
         det: [el("div", "dim bl", t("targIf") + cleanText(c.removes) + " · " + t("targP", { p: Math.round(c.pImprove * 100) })), buildLine(c.builds)] });
     for (const c of r.desecrate || [])
       mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lords: c.lords, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${slot(c.gen)} · ${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
         hl: c.fill ? { fillGens: [c.gen] } : { cand: (m) => m.gen === c.gen, lucky: c.removes },
-        det: [el("div", "dim bl", t("desBest") + cleanText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), c.tiers ? tierList(c.tiers, r.score) : null, buildLine(c.builds)] });
+        det: [c.lordMod ? el("div", "dim bl", t("lordMod", { m: rangeText(c.lordMod.text), s: c.lordMod.score.toFixed(1) })) : null, el("div", "dim bl", t("desBest") + rangeText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), c.tiers ? tierList(c.tiers, r.score) : null, buildLine(c.builds)] });
     if (!mv.length) return null;
     // fixed category order, best first inside each category
     const GRP = { chipExalt: "fill", chipExalt2: "fill", chipEss: "targ", chipAlloy: "targ", chipLiquid: "targ" };
@@ -332,13 +353,13 @@ export function render(r) {
     const rows = (list) => {
       for (const c of list) {
         const row = el("div", "move"), top = el("div", "mtop");
-        const mid = el("div", "mmid"); mid.append(el("div", "", cleanText(c.text)));
+        const mid = el("div", "mmid"); mid.append(el("div", "", rangeText(c.text)));
         top.append(el("span", "chip c-chipDes", c.lord ? t("chipDesLords") : t("chipDes")), mid, el("span", "n " + (c.score > rv.current + 0.05 ? "g" : "dim"), c.score.toFixed(1)));
         row.append(top);
         if (c.tiers) {
           mid.append(el("div", "dim bl", t("tierHint")));
           const det = el("div", "mdet");
-          for (const x of c.tiers) { const l = el("div", "dim bl"); l.append(`T${x.tier} `, el("b", x.score > rv.current + 0.05 ? "g" : "", x.score.toFixed(1)), " · " + cleanText(x.text)); det.append(l); }
+          for (const x of c.tiers) det.append(tierRow(x.tier, x.text, x.score, rv.current));
           row.append(det);
           top.style.cursor = "pointer";
           top.addEventListener("click", () => { row.classList.toggle("open"); fitAndShow(); });

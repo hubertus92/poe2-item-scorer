@@ -41,6 +41,8 @@ pub struct Settings {
     pub language: String,    // "en" | "hu"
     pub layout: String,      // "merged" | "tabs"
     pub seen_changelog: String, // id of the last "What's new" section the user has seen
+    #[serde(default)]
+    pub width_rev: u8,       // 0 = saved before the default width grew from 340 to 440
 }
 
 impl Default for Settings {
@@ -50,13 +52,14 @@ impl Default for Settings {
             require_game: true,
             restore_clipboard: true,
             advanced_copy: true,
-            panel_width: 340.0,
+            panel_width: 440.0,
             anchor: "inventory".into(),
             x_offset: 0,
             opacity: 100,
             language: "en".into(),
             layout: "merged".into(),
             seen_changelog: String::new(),
+            width_rev: 1,
         }
     }
 }
@@ -140,6 +143,7 @@ fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
     let old = st.settings.lock().unwrap().clone();
     let mut s = settings;
     s.seen_changelog = old.seen_changelog.clone();
+    s.width_rev = 1;
     s.panel_width = s.panel_width.clamp(260.0, 700.0);
     s.opacity = s.opacity.clamp(40, 100);
     s.x_offset = s.x_offset.clamp(-3000, 3000);
@@ -400,7 +404,12 @@ pub fn run() {
         .setup(|app| {
             if let Some(p) = settings_path(app.handle()) {
                 if let Ok(txt) = std::fs::read_to_string(p) {
-                    if let Ok(saved) = serde_json::from_str::<Settings>(&txt) {
+                    if let Ok(mut saved) = serde_json::from_str::<Settings>(&txt) {
+                        // the old default width moves to the new default once; a width the user picked is kept
+                        if saved.width_rev == 0 && saved.panel_width == 340.0 {
+                            saved.panel_width = 440.0;
+                        }
+                        saved.width_rev = 1;
                         *app.state::<AppState>().settings.lock().unwrap() = saved;
                     }
                 }
