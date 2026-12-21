@@ -23,6 +23,10 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 - The help screen is now titled "Colour guide" in English.
   HU: A súgó képernyő angol címe mostantól "Colour guide".
 
+- Unidentified items are no longer scored: the panel asks you to identify the item first (before, it showed 6 open mods).
+  HU: Az azonosítatlan itemeket nem pontozza: a panel azt kéri, hogy előbb azonosítsd az itemet (korábban 6 üres modot mutatott).
+- "Fill open slot" now says these rows cannot be targeted: each one is only the best result if that mod happens to roll.
+  HU: Az "Üres hely kitöltése" kiírja, hogy ezeket nem lehet célzottan craftolni: minden sor csak a legjobb kimenetel arra az esetre, ha az a mod jön.
 - Open beta 0.9.0: normal version numbers (set by hand with `tools/set_version.mjs`), installers for Windows and Linux are published on the GitHub Releases page.
   HU: Open béta 0.9.0: normális verziószámok (kézzel állítva), a Windows és Linux telepítők a GitHub Releases oldalon érhetők el.
 

@@ -634,6 +634,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
   function score(text, opts = {}) {
     const item = parseItem(text, bases);
     if (!item.rarity || !item.itemClass) return { item, error: "Not an item.", code: "notItem" };
+    if (item.unidentified) return { item, error: "Identify the item first.", code: "unidentified" };
     const unsupported = { item, error: "Only rare equipment and jewels are scored.", code: "notRare" };
     if (item.rarity !== "Rare" && !opts.allowAll) return unsupported;
     const cls = item.baseClass;

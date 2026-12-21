@@ -60,7 +60,7 @@ export function render(r) {
   $body.replaceChildren();
   $footL.textContent = "";
   if (r.error) {
-    const k = ["notItem", "notRare", "noData"].includes(r.code) ? r.code : null;
+    const k = ["notItem", "notRare", "noData", "unidentified"].includes(r.code) ? r.code : null;
     $body.append(el("div", "msg", k ? t(k).replace("{cls}", r.cls || "") : r.error));
     return;
   }
@@ -288,7 +288,7 @@ export function render(r) {
     for (const m of shown) {
       const g = m.grp;
       // fill and replace moves each get their own framed box, so the two kinds don't blur together
-      if (g !== lastG) { box = el("div", "mgrp mgrp-" + g); box.append(el("div", "dim hd", g === "fill" ? t("hdFill", { s: openTypes }) : g === "targ" ? t("hdTarg") : t("hdReplace"))); sec.append(box); }
+      if (g !== lastG) { box = el("div", "mgrp mgrp-" + g); const hdEl = el("div", "dim hd", g === "fill" ? t("hdFill", { s: openTypes }) : g === "targ" ? t("hdTarg") : t("hdReplace")); if (g === "fill") hdEl.append(el("div", "hint2", t("hdFillNote"))); box.append(hdEl); sec.append(box); }
       lastG = g;
       const row = el("div", "move");
       const top = el("div", "mtop");
