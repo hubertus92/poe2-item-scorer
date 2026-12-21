@@ -596,16 +596,17 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     return out.plain.length || out.lord.length ? out : null;
   }
 
-  // opts.allowAll: also score non-rare items (used by tests); the app scores rares only for now.
+  // opts.allowAll: also score non-rare items (used by tests); the app scores rare equipment and jewels only.
   function score(text, opts = {}) {
     const item = parseItem(text, bases);
     if (!item.rarity || !item.itemClass) return { item, error: "Not an item.", code: "notItem" };
-    if (item.rarity === "Unique") return { item, error: "Uniques are not scored yet.", code: "unique" };
-    if (item.rarity !== "Rare" && !opts.allowAll) return { item, error: "Only rare items are scored for now.", code: item.rarity === "Magic" ? "magic" : "notRare" };
+    const unsupported = { item, error: "Only rare equipment and jewels are scored.", code: "notRare" };
+    if (item.rarity !== "Rare" && !opts.allowAll) return unsupported;
     const cls = item.baseClass;
+    if (!cls || cls === "FishingRod" || cls === "HiddenItem") return unsupported;
     const groupsAll = groupsByClass.get(cls);
     const groups = groupsAll && groupsAll.filter((g) => !g.build.startsWith("TYPE:"));
-    if (!cls || !groups) return { item, error: `No data for item class "${cls || item.itemClass}".`, code: "noData", cls: cls || item.itemClass };
+    if (!cls || !groups) return { item, error: `Too few builds use this item type (${item.itemClass}) for reliable data.`, code: "noData", cls: item.itemClass };
     const pool = poolFor(item.base);
     curLift = liftOf.get(cls) || null;
     let slots = cls === "Jewel" ? JEWEL_SLOTS : SLOTS[item.rarity] || SLOTS.Rare;

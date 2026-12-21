@@ -60,8 +60,8 @@ export function render(r) {
   $body.replaceChildren();
   $footL.textContent = "";
   if (r.error) {
-    const k = ["notItem", "unique", "magic", "notRare", "noData"].includes(r.code) ? r.code : null;
-    $body.append(el("div", "msg", k ? t(k) + (k === "noData" ? r.cls : "") : r.error));
+    const k = ["notItem", "notRare", "noData"].includes(r.code) ? r.code : null;
+    $body.append(el("div", "msg", k ? t(k).replace("{cls}", r.cls || "") : r.error));
     return;
   }
   const it = r.item;

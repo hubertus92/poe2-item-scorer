@@ -6,6 +6,13 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Non-supported items (maps, uniques, magic items, ...) now get one clear message: "This program only works on rare equipment and jewels." The "coming later" messages are gone.
+  HU: A nem támogatott itemek (map, unique, magic ...) egyetlen érthető üzenetet kapnak: "Ez a program csak rare felszerelésen és jeweleken működik." A "később jön" üzenetek megszűntek.
+- Item types with too little data (e.g. Quarterstaves) now say that too few top builds use them for reliable data, instead of "No data for this item class".
+  HU: A kevés adatú itemtípusok (pl. Quarterstaff) mostantól azt írják ki, hogy túl kevés top build használja őket megbízható adathoz, a "nincs adat" helyett.
+- The help screen is now titled "Colour guide" in English.
+  HU: A súgó képernyő angol címe mostantól "Colour guide".
+
 - Open beta 0.9.0: normal version numbers (set by hand with `tools/set_version.mjs`), installers for Windows and Linux are published on the GitHub Releases page.
   HU: Open béta 0.9.0: normális verziószámok (kézzel állítva), a Windows és Linux telepítők a GitHub Releases oldalon érhetők el.
 
