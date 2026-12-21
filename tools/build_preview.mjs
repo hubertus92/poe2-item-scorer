@@ -1,4 +1,4 @@
-// Builds dist/preview/index.html (controls) + panel.html (panel, engine and data inlined) (panel + engine + data) to try the scorer without installing anything.
+// Builds dist/preview/index.html (controls) + panel.html (panel, engine and data inlined) to try the scorer without installing anything.
 // Paste an item (Ctrl+Alt+C text) on the left, the same panel as in the app appears on the right.
 // usage: node tools/build_preview.mjs   (needs network once for esbuild via npx)
 import fs from "node:fs";

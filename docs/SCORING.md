@@ -42,17 +42,17 @@ Per **build archetype** `b` (currently 10 builds, ~320 chars) plus `global`, per
 ## 6. Known limits / to tune later
 - Only 10 builds × 30–50 characters: rare slots (jewels, offhand) have thin data. The in-app updater can add more builds.
 - Current analysis file is truncated to the top 8 bases / 18 mods per slot; the data builder must keep full lists.
-- All weights (0.80/0.20, tier table, open slot value) are first guesses; tune with Hubi's test items.
+- All weights (0.80/0.20, tier table, open slot value) are first guesses; tune with real test items.
 
 ## 7. Implementation notes (engine v0.1, 2026-12-18)
 - Data: 1254 top characters (33 builds), rares only. Groups = (build, item class) with ≥10 rares, plus "ALL" per class. Built by `tools/build_scoring_data.py`.
 - Relevance is computed **per stat** (`w = statShare / maxStatShare`), a mod's `w` = max of its stats. This handles hybrid, essence and desecrated mods consistently.
 - Mods in the item text are matched to the mod database by affix name + stat text + tier range; roll position comes from the `value(min-max)` pairs.
 - Suggestion: if the item has an open slot, it is filled first; otherwise the weakest removable (non-fractured) mod is replaced. Only suggestions that raise the score are shown. Corrupted items get no suggestion.
-- v0.2 tuning (Hubi, 2026-12-18): off-build/bad threshold `w < 0.15` (was 0.05), bad fractured mod `v = −0.30` (was −0.15), combo bonus removed (it pushed good items into the 10 cap).
+- v0.2 tuning (2026-12-18): off-build/bad threshold `w < 0.15` (was 0.05), bad fractured mod `v = −0.30` (was −0.15), combo bonus removed (it pushed good items into the 10 cap).
 - v0.3 (2026-12-18): stat shares are **desire-weighted**: each mod counts 0.5 + 0.5·relativeTier (filler low tiers count half), ×1.5 if crafted/desecrated (chosen on purpose). Tier quality = mean of the fixed table and the tier's position in that mod's own ladder. Open slot value = 0.35/0.50 × (ideal / number of slots), so it scales with the build. Next idea: real roll weights (poe2db `DropChance`) → lift = observed / expected.
-- v0.4 (Hubi, 2026-12-18): fire/cold/lightning/all-ele res count as one stat (`pseudo_elemental_resistance`, same for max res); chaos res stays separate. In the ideal item an aliased stat fills at most 2 slots. Suggestions list up to 4 reachable tiers with gain and new total.
-- v0.5 (2026-12-18): **Power**: weapon DPS (phys+ele, no crit) or armour defences computed from base + mods at **20% quality, no runes**, for the item and for top items alike (`tools/build_power_ref.mjs` → `data/power_ref.json`, compared with all top items of the class and defence type). Percentile blended in: weapons 30%, body armour 25%, other armour 15%. Rune sockets shown per Hubi's rule (2H & body 2, other weapon/armour 1, exceptional more). Rune usage is NOT in the current data (collector must save socketed runes) → rune suggestions later.
+- v0.4 (2026-12-18): fire/cold/lightning/all-ele res count as one stat (`pseudo_elemental_resistance`, same for max res); chaos res stays separate. In the ideal item an aliased stat fills at most 2 slots. Suggestions list up to 4 reachable tiers with gain and new total.
+- v0.5 (2026-12-18): **Power**: weapon DPS (phys+ele, no crit) or armour defences computed from base + mods at **20% quality, no runes**, for the item and for top items alike (`tools/build_power_ref.mjs` → `data/power_ref.json`, compared with all top items of the class and defence type). Percentile blended in: weapons 30%, body armour 25%, other armour 15%. Rune sockets shown by a fixed rule (2H & body 2, other weapon/armour 1, exceptional more). Rune usage is NOT in the current data (collector must save socketed runes) → rune suggestions later.
 - v0.6 (2026-12-18): **Lift** from real roll weights (poe2db `DropChance`, `tools/extract_poe2db_weights.py` → `data/mod_weights.json`): lift = share on top rares / share expected from random rolling (per class, ilvl-aware). Mod weight `w ×= clamp(√lift, 0.6, 1.3)`. poe2db pages also list all runes (socketables) per class → future rune suggestions.
 - Small builds shrink towards the all-builds score: `t = n/(n+8)`.
 - Low-data warning below 50 rares in the class (Wand, Spear, Focus, Talisman, shields, 1H Sword, maces).

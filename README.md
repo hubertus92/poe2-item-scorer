@@ -1,9 +1,29 @@
 # PoE2 Item Scorer
 
-Scores Path of Exile 2 rare and magic items (0–10) from the clipboard text, based on what top poe.ninja builds use. Rules: [docs/SCORING.md](docs/SCORING.md).
+A small overlay tool for Path of Exile 2. Hover an item, press the hotkey (Ctrl+Alt+C), and it scores the item from 0 to 10 based on what the top builds on poe.ninja actually use. It shows the weakest mod, the best crafting moves (fill, replace, essence, desecrate, ...) and which builds the item fits.
 
-- `engine/` – parser + scorer (plain JS module, no dependencies; used by the app later)
-- `tools/build_scoring_data.py` – rebuilds `data/scoring_data.json` and `data/mods_slim.json` from a poe.ninja character dump and the RePoE PoE2 mod database
-- `tests/` – `node tests/run_items.mjs <items_dir>` (set `VERBOSE=1` for per-mod points), `results.md` = latest test table
+- Works offline: the app has no network access and only reads the item text from the clipboard.
+- It sends one copy keystroke per hotkey press and never reads game memory.
+- Windows installer is built by GitHub Actions (`.github/workflows/build.yml`); Linux builds are experimental.
+- Scoring rules: [docs/SCORING.md](docs/SCORING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
-Rebuild data: `python tools/build_scoring_data.py data/poe2_chars_all.json mods.min.json base_items.min.json data` and `node tools/build_power_ref.mjs data/poe2_chars_all.json mods.min.json base_items.min.json data/power_ref.json`
+## Project layout
+
+- `engine/` parser and scorer (plain JavaScript, no dependencies)
+- `ui/` panel, settings and "What's new" windows
+- `src-tauri/` the desktop shell (Tauri / Rust)
+- `data/` generated scoring data; `tools/` scripts that regenerate it
+- `tests/` sample items and test runners (`node tests/run_items.mjs <items_dir>`)
+
+Quick try without installing: `node tools/build_preview.mjs` builds `dist/preview/index.html`; paste an item text and score it.
+
+## Data credits
+
+- Character and build statistics: [poe.ninja](https://poe.ninja)
+- Mod and base item data: [RePoE](https://github.com/repoe-fork/repoe) (PoE2 fork) and [poe2db.tw](https://poe2db.tw)
+
+Path of Exile is a trademark of Grinding Gear Games. This project is not affiliated with or endorsed by Grinding Gear Games, poe.ninja or poe2db.
+
+## License
+
+[MIT](LICENSE)

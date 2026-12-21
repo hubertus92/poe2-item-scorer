@@ -15,7 +15,7 @@ SKIP_CLASSES = {"AssassinCoin", "Claw", "Flail", "One Hand Axe", "Two Hand Axe"}
 MIN_BUILD_N = 10          # smaller build groups are ignored by the scorer
 PAIR_MIN, TRIPLE_MIN = 0.20, 0.12
 AFFIX_DOMAINS = {"item", "desecrated", "crafted", "misc"}
-# Interchangeable stats are counted as one (Hubi: which elemental res is on the item rarely matters, only its tier).
+# Interchangeable stats are counted as one (which elemental res is on the item rarely matters, only its tier).
 ALIAS = {
     "base_fire_damage_resistance_%": "pseudo_elemental_resistance",
     "base_cold_damage_resistance_%": "pseudo_elemental_resistance",

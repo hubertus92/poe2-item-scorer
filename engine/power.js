@@ -31,7 +31,7 @@ export function itemPower(props, st, quality = QUALITY) {
   return keys.length ? { kind: "def", sig: keys.sort().join("+"), defs } : null;
 }
 
-// Rune sockets a fresh item can have (Hubi's rule; exceptional bases can have more).
+// Rune sockets a fresh item can have (exceptional bases can have more).
 export function socketRule(itemClass, tags) {
   if (tags?.includes("twohand") || itemClass === "Body Armour") return 2;
   if (tags?.includes("weapon") || tags?.includes("armour") || tags?.includes("shield")) return 1;
