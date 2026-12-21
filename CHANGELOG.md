@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Items below item level 65 are no longer scored: the program is made for the endgame, so a score for levelling gear was misleading. The panel says so instead.
+  HU: A 65-ös item level alatti itemeket már nem pontozza: a program endgame-re készült, ezért a szintezős felszerelés pontszáma félrevezető volt. Helyette üzenetet ír ki.
 - Predicted scores are now exact: every suggestion (veiled, desecrate, exalt, replace, Essence, Alloy) is scored as if the finished item was scanned, with an average roll. Before, the prediction was an estimate and could be off by half a point or more.
   HU: A jósolt pontszámok pontosak: minden javaslatot (veiled, desecrate, exalt, csere, Essence, Alloy) úgy pontoz a program, mintha a kész itemet olvasná be, átlagos rollal. Korábban ez becslés volt, és fél ponttal vagy többel is eltérhetett.
 - The panel is wider by default (440 px instead of 340; a width you set yourself is kept) and suggestions also show the roll range of the mod.

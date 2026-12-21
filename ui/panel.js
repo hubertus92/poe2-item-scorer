@@ -68,8 +68,8 @@ export function render(r) {
   $body.replaceChildren();
   $footL.textContent = "";
   if (r.error) {
-    const k = ["notItem", "notRare", "noData", "unidentified"].includes(r.code) ? r.code : null;
-    $body.append(el("div", "msg", k ? t(k).replace("{cls}", r.cls || "") : r.error));
+    const k = ["notItem", "notRare", "noData", "unidentified", "lowIlvl"].includes(r.code) ? r.code : null;
+    $body.append(el("div", "msg", k ? t(k, { cls: r.cls || "", n: r.item?.ilvl, min: r.min }) : r.error));
     return;
   }
   const it = r.item;
@@ -93,7 +93,6 @@ export function render(r) {
   }
   hd.append(left, scoreEl);
   head.append(hd);
-  if (r.lowIlvl) head.append(el("div", "warn w-bad", "⚠ " + t("lowIlvl", { n: r.lowIlvl })));
   if (r.lowDataInfo) head.append(el("div", "y", t("lowData", { cls: r.lowDataInfo.cls, n: r.lowDataInfo.n })));
   const keys = r.mods.filter((m) => m.core > 0);
   if (keys.length >= 2) {

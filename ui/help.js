@@ -1,6 +1,8 @@
 // Colour guide ("?" in the panel footer): every colour, frame and label of the panel, explained.
 // Each entry: [sample class(es), sample text, EN text, HU text]; "H" = section heading.
 const L = [
+  ["H", "What it is for", "Mire való"],
+  [["dim"], "Item level 65+", "The program is made for the endgame: it scores rare equipment and jewels of item level 65 or higher. Levelling items below that get no score.", "A program endgame-re készült: 65-ös vagy magasabb item levelű rare felszerelést és jewelt pontoz. Az ennél alacsonyabb, szintezős itemek nem kapnak pontot."],
   ["H", "Score", "Pontszám"],
   [["score g"], "7.2", "0–10 scale, score of the item for its best-fitting top build. Green = 6 or more (good), yellow = 4–6 (average), red = under 4 (weak). Bigger = better.", "0–10 skála, az item pontszáma a hozzá legjobban illő top buildre. Zöld = 6 vagy több (jó), sárga = 4–6 (közepes), piros = 4 alatt (gyenge)."],
   [["score r"], "3.1", "Red score: weak item for every top build.", "Piros pontszám: egyik top buildnek sem jó item."],
@@ -32,7 +34,7 @@ const L = [
   ["H", "Best builds", "Legjobb buildek"],
   [["tag blink"], "Class / Skill 6.1 ↗", "Top builds this item fits, with the score for each. Click: opens the build on poe.ninja in your browser.", "A top buildek, amikhez az item illik, a hozzájuk tartozó ponttal. Kattintásra megnyitja a buildet a poe.ninján a böngésződben."],
   ["H", "Notes", "Megjegyzések"],
-  [["warn w-bad"], "Corrupted", "Red: bad news (corrupted, low item level…).", "Piros: rossz hír (corrupted, alacsony item szint…)."],
+  [["warn w-bad"], "Corrupted", "Red: bad news (for example corrupted).", "Piros: rossz hír (például corrupted)."],
   [["warn w-fra"], "Fractured", "Yellow: fractured mods.", "Sárga: fractured modok."],
   [["warn w-good"], "Desecrated", "Green: desecrated / crafted / unrevealed mods.", "Zöld: desecrated / crafted / felfedetlen modok."],
 ];

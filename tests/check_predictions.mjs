@@ -14,12 +14,12 @@ const block = (m, tier) => `{ ${m.g === "p" ? "Prefix" : "Suffix"} Modifier "${m
 let n = 0, bad = 0, worst = 0;
 for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".txt") && x !== "README.txt")) {
   const text = fs.readFileSync(path.join(dir, f), "utf8").replace(/\r/g, "");
-  const t0 = performance.now(), r = scorer.score(text, { allowAll: true }), ms = performance.now() - t0;
+  const t0 = performance.now(), r = scorer.score(text, { allowAll: true, anyIlvl: true }), ms = performance.now() - t0;
   if (r.error) { console.log(f, "-", r.error); continue; }
   const check = (label, t, base) => {
     const m = slim.mods[t.id];
     if (m.lv > r.item.ilvl) { bad++; console.log("ILVL", f, label, t.text, m.lv, ">", r.item.ilvl); }
-    const real = scorer.score(base.replace("@@", () => block(m, t.tier)), { allowAll: true }).score, pred = t.newScore ?? t.score;
+    const real = scorer.score(base.replace("@@", () => block(m, t.tier)), { allowAll: true, anyIlvl: true }).score, pred = t.newScore ?? t.score;
     n++; const d = Math.abs(real - pred); worst = Math.max(worst, d);
     if (d > 0.0501) { bad++; console.log("DIFF", f, label, `T${t.tier} ${t.text}`, "predicted", pred.toFixed(2), "real", real); }
   };

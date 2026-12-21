@@ -4,6 +4,7 @@ Status: draft v0.2 (fractured rule added). Scale **0.0–10.0**, one decimal. Ra
 
 ## 1. Input (from one hotkey press)
 - Hotkey sends **one Ctrl+Alt+C** (advanced copy). PoE2 then includes affix type and **tier** per mod, e.g. `{ Prefix Modifier "Tempered" (Tier: 3) }`, so no tier guessing is needed.
+- Endgame only: items below item level 65 are not scored (`CFG.minIlvl`), because the reference data is endgame gear.
 - Parsed fields: item class, base type, item level, rarity, quality, corrupted, explicit mods (family, prefix/suffix, tier, rolled value(s)), fractured/desecrated flags, open prefix/suffix count.
 
 ## 2. Data (built offline from poe.ninja + mod database)

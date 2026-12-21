@@ -4,7 +4,7 @@ import { parseItem, normLine } from "./parser.js";
 import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
-  lowIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildCoreW: 0.75, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
+  minIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildCoreW: 0.75, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
   unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, essPenStat: { "base_movement_velocity_+%": 2.5 }, openMulByClass: { Belt: { p: 0.4, s: 1.0 } }, baseMulByClass: { Belt: 0.5 }, resMulByClass: { Belt: { ele: 1.1, chaos: 1.0 } }, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
@@ -673,6 +673,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     if (item.unidentified) return { item, error: "Identify the item first.", code: "unidentified" };
     const unsupported = { item, error: "Only rare equipment and jewels are scored.", code: "notRare" };
     if (item.rarity !== "Rare" && !opts.allowAll) return unsupported;
+    // Endgame tool: the reference items are endgame gear, so a score for a levelling item would mislead.
+    if (item.ilvl > 0 && item.ilvl < CFG.minIlvl && !opts.anyIlvl) return { item, error: `Item level ${item.ilvl} is below ${CFG.minIlvl}.`, code: "lowIlvl", min: CFG.minIlvl };
     const cls = item.baseClass;
     if (!cls || cls === "FishingRod" || cls === "HiddenItem") return unsupported;
     const groupsAll = groupsByClass.get(cls);
@@ -752,7 +754,6 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       missing: disp.missList,
       buildBonus: buildBonus === null ? null : +buildBonus.toFixed(2),
       ref: { build: disp.g.build, n: disp.g.n },
-      lowIlvl: item.ilvl > 0 && item.ilvl < CFG.lowIlvl ? item.ilvl : null,
       lowDataInfo: all.n < CFG.lowDataN ? { cls, n: all.n } : null,
       lowData: all.n < CFG.lowDataN ? `Few data for ${cls} (${all.n} rares)` : null,
       mods: disp.modsV.map((x) => ({
