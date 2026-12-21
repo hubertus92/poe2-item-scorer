@@ -405,9 +405,10 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const map = new Map();
     // headline numbers are for the best build (the one the score belongs to); another build only wins if the best build gains nothing
     const prio = (e) => (e.main && e.gBest >= 0.3 ? 100 : 0) + e.gAvg;
+    // Alloys work on any item level (they only raise the required level of the item); Perfect Essences are kept to the level of their mod
     for (const e of targetedList) {
       const m = mods[e.id];
-      if (!m || !e.cls.includes(cls) || (e.base && e.base !== item.base) || (item.ilvl > 0 && item.ilvl < Math.max(e.lv, m.lv)) || m.gr.some((x) => taken.has(x))) continue;
+      if (!m || !e.cls.includes(cls) || (e.base && e.base !== item.base) || (e.kind !== "alloy" && item.ilvl > 0 && item.ilvl < Math.max(e.lv, m.lv)) || m.gr.some((x) => taken.has(x))) continue;
       variants.forEach((v, vi) => {
         const { disp, sim } = v.ctx;
         if (wOf(m, disp.g) < CFG.offBuildW) return;
