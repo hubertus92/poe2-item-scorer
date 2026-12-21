@@ -1,8 +1,10 @@
 # PoE2 Item Scorer
 
+🇭🇺 *Magyar leírás lejjebb: [ugrás a magyar részhez](#magyar-leírás).*
+
 Found a rare item on the ground in Path of Exile 2 and not sure if it is worth your time? Hover it, press the hotkey (default: Ctrl+Q, changeable in Settings), and this overlay tells you.
 
-![The scoring panel](docs/screenshots/panel.png)
+<img src="docs/screenshots/panel.png" width="380" alt="The scoring panel">
 
 ## How it works
 
@@ -14,11 +16,13 @@ Found a rare item on the ground in Path of Exile 2 and not sure if it is worth y
 - **Fresh data**: the build data is refreshed about once a week and shipped with new versions.
 - It reads the item text from the clipboard (one copy keystroke per hotkey press, so the game gives the full item text) and never touches game memory.
 - Scoring rules: [docs/SCORING.md](docs/SCORING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
-- Press `? Help` in the panel footer for a legend that explains every colour, frame and label:
-
-  ![The help legend](docs/screenshots/help.png)
-
 - The interface is available in English and Hungarian (Settings).
+
+### The "? Help" screen
+
+The "? Help" link in the panel footer opens a legend (a key, like on a map) that explains every colour, frame and label of the panel. In the game the help screen is scrollable; the picture shows all of it.
+
+<img src="docs/screenshots/help.png" width="380" alt="The help legend">
 
 ## Download
 
@@ -50,3 +54,40 @@ Path of Exile is a trademark of Grinding Gear Games. This project is not affilia
 ## License
 
 [MIT](LICENSE)
+
+---
+
+## Magyar leírás
+
+Találtál egy rare itemet a földön a Path of Exile 2-ben, és nem tudod, megéri-e foglalkozni vele? Told az egeret az item fölé, nyomd meg a gyorsgombot (alapértelmezés: Ctrl+Q, a Beállításokban átállítható), és az overlay megmondja.
+
+<img src="docs/screenshots/panel_hu.png" width="380" alt="A pontozó panel">
+
+### Hogyan működik
+
+- **Pontszám 0-tól 10-ig.** Az item prefixeit és suffixeit összeveti azzal, amit a jelenleg legnépszerűbb buildek ténylegesen viselnek. A jó, buildhez illő modok emelik a pontszámot, a haszontalanok lehúzzák.
+- **Build.** Itt a build ascendancy + fő skill (például *Infernalist / Ravenous Swarm*). Jelenleg 35 build és kb. 1200 karakter adatából dolgozik, a [poe.ninja](https://poe.ninja) alapján. A panel megmutatja, melyik build illik legjobban az itemhez.
+- **Néhány crafting ötlet.** A pontszám mellett a panel pár alap crafting lehetőséget javasol (szabad hely kitöltése, gyenge mod cseréje, essence, desecrate ...), és megmutatja, mennyit mozdíthat a pontszámon.
+- Egyelőre **csak rare itemeken** működik.
+- **Ingyenes**: nincs bejelentkezés, fiók vagy előfizetés. A pontozáshoz nem kell internet, és az app nem küld el sehova adatot.
+- **Friss adatok**: a build adatokat kb. hetente frissítem, és az új verziókkal érkeznek.
+- Az item szövegét a vágólapról olvassa (gyorsgombonként egyetlen másolás-billentyű, hogy a játék a teljes szöveget adja), a játék memóriájához nem nyúl.
+- A felület angol és magyar nyelven is elérhető (Beállítások).
+
+#### A "? Súgó" képernyő
+
+A panel láblécében a "? Súgó" link egy jelmagyarázatot nyit meg (olyat, mint a térképeken), ami elmagyaráz minden színt, keretet és feliratot a panelen. A játékban a súgó görgethető, a kép az egészet mutatja.
+
+<img src="docs/screenshots/help_hu.png" width="380" alt="A súgó jelmagyarázata">
+
+### Letöltés
+
+A legfrissebb verzió a [Releases oldalon](../../releases) található: Windowshoz `.exe` telepítő, Linuxhoz `.AppImage` / `.deb` (kísérleti).
+
+**Windows figyelmeztetés:** a telepítő nincs digitálisan aláírva (az pénzbe kerül), ezért a Windows SmartScreen "A Windows megvédte a számítógépét" üzenetet adhat. Kattints a "További információ", majd a "Futtatás mindenképpen" gombra. A teljes forráskód ebben a repóban van, a telepítőket a GitHub Actions építi belőle automatikusan.
+
+Ez egy nyílt béta (0.9.x): a pontozási súlyok még finomodnak, ezért ha furcsa pontszámot látsz, nyiss egy issue-t, és told be az item szövegét.
+
+### Adatforrások, licenc
+
+A build statisztikák a [poe.ninja](https://poe.ninja), a mod- és itemadatok a [RePoE](https://github.com/repoe-fork/repoe) és a [poe2db.tw](https://poe2db.tw) oldalról származnak. Licenc: [MIT](LICENSE).
