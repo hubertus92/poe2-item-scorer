@@ -5,7 +5,7 @@ import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
   lowIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildCoreW: 0.75, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
-  unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
+  unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, essPenStat: { "base_movement_velocity_+%": 2.5 }, openMulByClass: { Belt: { p: 0.4, s: 1.0 } }, baseMulByClass: { Belt: 0.5 }, resMulByClass: { Belt: { ele: 1.1, chaos: 1.0 } }, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
 };
 const SLOTS = { Rare: [3, 3], Magic: [1, 1], Normal: [0, 0] };
 const JEWEL_SLOTS = [2, 2];
@@ -188,6 +188,13 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     return v;
   }
 
+  // class-specific multiplier for resistance mods (belts: elemental a bit more than chaos)
+  function resMulOf(rm, s) {
+    const ks = s.flatMap((q) => aliasList(q[0]));
+    return ks.includes("pseudo_elemental_resistance") ? rm.ele : ks.includes("base_chaos_damage_resistance_%") ? rm.chaos : 1;
+  }
+  const vOpenOf = (rg, g) => (g === "p" ? rg.vOpenP : rg.vOpenS);
+
   function scoreInGroup(item, g, pool, wBoost) {
     const isMagic = item.rarity !== "Rare";
     const [nP, nS] = item.slots;
@@ -198,6 +205,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     });
     // a third (or more) elemental resistance is worth much less: top items rarely have three
     const isEleMod = (m) => m.s.some((q) => aliasList(q[0]).includes("pseudo_elemental_resistance"));
+    const rm = CFG.resMulByClass[item.baseClass];
+    if (rm) for (const x of modsV) { if (!x.pm.match || x.v <= 0) continue; x.v *= resMulOf(rm, x.pm.match.s); }
     for (const x of modsV) x.v0 = x.v;
     modsV.filter((x) => x.pm.match && isEleMod(x.pm.match)).sort((a, b) => b.v - a.v).slice(2).forEach((x) => { x.v *= CFG.res3; });
     // essential stats: on (nearly) every top item of the group, so missing one is a penalty
@@ -215,7 +224,9 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       const h = new Map(haveCnt);
       for (const sl of rem) for (const q of sl || []) for (const t of aliasList(q[0])) h.set(t, (h.get(t) || 0) - 1);
       for (const sl of add) for (const q of sl || []) for (const t of aliasList(q[0])) h.set(t, (h.get(t) || 0) + 1);
-      return Math.min(CFG.essCap, CFG.essPen * essList.filter((k) => !(h.get(k) > 0)).length);
+      const miss = essList.filter((k) => !(h.get(k) > 0));
+      const own = miss.filter((k) => CFG.essPenStat[k]).reduce((a, k) => a + CFG.essPenStat[k], 0);
+      return own + Math.min(CFG.essCap, CFG.essPen * miss.filter((k) => !CFG.essPenStat[k]).length);
     };
     const missPen = penWith([], []);
     let coreSum = 0;
@@ -227,7 +238,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     // An open slot is worth a share of an average ideal mod for this build, so it scales with the build's data.
     const unit = ideal / Math.max(1, nP + nS);
     const vOpenU = vOpen * unit;
-    const openV = (item.open.p + item.open.s) * vOpenU + (item.unrevealed.p + item.unrevealed.s) * CFG.vOpenRare * unit;
+    const om = CFG.openMulByClass[item.baseClass] || { p: 1, s: 1 };
+    const openV = (item.open.p * om.p + item.open.s * om.s) * vOpenU + (item.unrevealed.p + item.unrevealed.s) * CFG.vOpenRare * unit;
     const sumV = modsV.reduce((a, x) => a + x.v, 0) + openV;
     const M = Math.min(1, sumV / ideal);
     const B = g.base[item.base] ? g.base[item.base] / g.maxBase : CFG.unseenBase;
@@ -249,11 +261,12 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       mw = 5.5; fixed = 10 * (0.25 * B + 0.2 * L); modW = 0.55; bb = 10 * 0.25 * B;
     } else {
       bb = item.baseClass === "Jewel" ? 0 : g.base[item.base] ? -0.5 + 1.5 * B : -0.5;
+      bb *= CFG.baseMulByClass[item.baseClass] ?? 1;
       bb += (baseSig.get(item.baseClass)?.(item.base) || 0) * CFG.baseSigMax;
       mw = 9; fixed = bb + C + coreBonus - missPen; modW = 0.9;
     }
     const score = Math.max(0, Math.min(10, mw * M + fixed));
-    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, unit, mw, fixed, modW, bb, coreSum, coreBonus, missPen, penWith, missList: essList.filter((k) => !(haveCnt.get(k) > 0)).map((k) => { for (const l of pool.types.values()) if (l[0].s.some((q) => aliasList(q[0]).includes(k))) return clean(l[0].tx); return k; }) };
+    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, vOpenP: vOpenU * om.p, vOpenS: vOpenU * om.s, unit, mw, fixed, modW, bb, coreSum, coreBonus, missPen, penWith, missList: essList.filter((k) => !(haveCnt.get(k) > 0)).map((k) => { for (const l of pool.types.values()) if (l[0].s.some((q) => aliasList(q[0]).includes(k))) return clean(l[0].tx); return k; }) };
   }
 
   const ELE_RES = new Set(["base_fire_damage_resistance_%", "base_cold_damage_resistance_%", "base_lightning_damage_resistance_%"]);
@@ -264,7 +277,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
   function suggest(item, ctx, pool) {
     if (item.corrupted) return null;
     const { disp: r, groups, finalOf, pts } = ctx;
-    const tv = (t, rg) => (t.open ? rg.vOpen : rg.modsV.find((x) => x.pm === t.pm).v);
+    const tv = (t, rg) => (t.open ? vOpenOf(rg, t.gen) : rg.modsV.find((x) => x.pm === t.pm).v);
 
     const wp = weightPage(item);
     const isEle = (m) => m.s.some((q) => aliasList(q[0]).includes("pseudo_elemental_resistance"));
@@ -281,18 +294,19 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         if (idx < 0) continue;
         if (!all && wOf(list[idx], r.g) < CFG.offBuildW) continue;
         const ws = new Map(groups.map((rg) => [rg, wOf(list[idx], rg.g)]));
+        const cm = CFG.resMulByClass[item.baseClass] ? resMulOf(CFG.resMulByClass[item.baseClass], list[0].s) : 1;
         const eleF = isEle(list[0]) && eleOthers >= 2 ? CFG.res3 : 1;
         const rem = target.open ? [] : [target.pm.match?.s];
         const vAt = (rg, i) => {
           const wg = ws.get(rg);
-          return wg < CFG.offBuildW ? CFG.offBuildV : wg * tierQ(i + 1, list.length) * eleF;
+          return wg < CFG.offBuildW ? CFG.offBuildV : wg * tierQ(i + 1, list.length) * eleF * cm;
         };
         const tiers = [];
         // elemental resistances: only the third and later one is discounted, so a better candidate may push another mod down
         const isEleC = isEle(list[0]);
         const eleOthersOf = (rg) => rg.modsV.filter((x) => x.pm !== target.pm && x.pm.match && isEle(x.pm.match));
         const eleCalc = (rg, i) => {
-          const vc = ws.get(rg) < CFG.offBuildW ? CFG.offBuildV : ws.get(rg) * tierQ(i + 1, list.length);
+          const vc = ws.get(rg) < CFG.offBuildW ? CFG.offBuildV : ws.get(rg) * tierQ(i + 1, list.length) * cm;
           const o = eleOthersOf(rg);
           if (!isEleC || vc <= 0) return { adj: vAt(rg, i) - tvs.get(rg), vEff: vAt(rg, i) };
           const all2 = [...o.map((x) => x.v0 ?? x.v), vc].sort((a, b) => b - a);
@@ -384,14 +398,14 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         for (const c1 of A)
           for (const c2 of B) {
             if (c1 === c2 || c1._gr.some((x) => c2._gr.includes(x))) continue;
-            const hm = (rg) => Math.min(1, (rg.sumV - 2 * rg.vOpen + c1._v.get(rg) + c2._v.get(rg)) / rg.ideal);
+            const hm = (rg) => Math.min(1, (rg.sumV - vOpenOf(rg, c1.gen) - vOpenOf(rg, c2.gen) + c1._v.get(rg) + c2._v.get(rg)) / rg.ideal);
             const sc = Math.min(10, finalOf(hm, (rg) => c1._c.get(rg) + c2._c.get(rg), (rg) => rg.penWith([], [c1._s, c2._s]) - rg.missPen));
             if (!both || sc > both.score) both = { score: sc, picks: [c1, c2].map((c) => ({ text: c.ele || /to all Elemental Resistances/.test(c.text || "") ? "+% to any Elemental Resistance" : c.text, gen: c.gen, tier: c.tier })) };
           }
       // a pair is only worth showing if it beats the best single fill
       if (both && fill.length && both.score <= fill[0].newScore) both = null;
     }
-    return { weakest: "(open slot)", weakestPoints: pts(r.vOpen), replacements: fill, replace, both };
+    return { weakest: "(open slot)", weakestPoints: pts((r.vOpenP + r.vOpenS) / 2), replacements: fill, replace, both };
   }
 
   // Perfect Essences / Alloys: a random modifier is removed and a guaranteed one added. For each applicable craft the
@@ -487,7 +501,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         const m = c.m;
         const vE = new Map(groups.map((rg) => { const w = wOf(m, rg.g); return [rg, w < CFG.offBuildW ? CFG.offBuildV : w * CFG.targetQ]; }));
         const at = (rg) => (x ? rg.modsV.find((y) => y.pm === x.pm) : null);
-        const hm = (rg) => Math.min(1, (rg.sumV - (x ? at(rg).v : rg.vOpen) + vE.get(rg)) / rg.ideal);
+        const hm = (rg) => Math.min(1, (rg.sumV - (x ? at(rg).v : vOpenOf(rg, m.g)) + vE.get(rg)) / rg.ideal);
         const hc = (rg) => coreBonusOf(wOf(m, rg.g), vE.get(rg), wp[c.id]) - (x ? at(rg).core || 0 : 0);
         const hp = (rg) => rg.penWith(x ? [x.pm.match?.s] : [], [m.s]) - rg.missPen;
         return Math.min(10, finalOf(hm, hc, hp));
@@ -573,7 +587,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const taken = new Set(item.mods.filter((m) => m.match).flatMap((m) => m.match.gr));
     const scoreOf = (m, id) => {
       const vE = new Map(groups.map((rg) => { const w = wOf(m, rg.g); return [rg, w < CFG.offBuildW ? CFG.offBuildV : w * CFG.targetQ]; }));
-      const hm = (rg) => Math.min(1, (rg.sumV - rg.vOpen + vE.get(rg)) / rg.ideal);
+      const hm = (rg) => Math.min(1, (rg.sumV - vOpenOf(rg, gen) + vE.get(rg)) / rg.ideal);
       const hc = (rg) => coreBonusOf(wOf(m, rg.g), vE.get(rg), wp[id]);
       const hp = (rg) => rg.penWith([], [m.s]) - rg.missPen;
       return Math.min(10, finalOf(hm, hc, hp));
@@ -769,7 +783,9 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         percentile: best.pct === null ? null : Math.round(best.pct * 100),
         sockets: Math.max(item.sockets, socketRule(cls, bases[item.base]?.t)),
       },
-      openPts: +pts(disp.vOpen).toFixed(2),
+      openPts: +pts((disp.vOpenP + disp.vOpenS) / 2).toFixed(2),
+      openPtsP: +pts(disp.vOpenP).toFixed(2),
+      openPtsS: +pts(disp.vOpenS).toFixed(2),
       unrevealedPts: +pts(CFG.vOpenRare * disp.unit).toFixed(2),
       shrinkAdj: +shrinkAdj.toFixed(2),
       suggestion,

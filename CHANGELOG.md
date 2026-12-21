@@ -6,6 +6,10 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Belts: an open prefix is worth less (open suffix unchanged), the base bonus is halved, elemental resistances count 10% more (chaos unchanged).
+  HU: Öv: a nyitott prefix kevesebbet ér (a nyitott suffix ugyanannyi), az alap bónusza felére csökkent, az elemi rezi 10%-kal többet ér (a káosz változatlan).
+- Boots: a missing movement speed now costs a separate -2.5 (outside the shared missing-stat cap).
+  HU: Cipő: a hiányzó mozgási sebesség külön -2,5 pontot von le (a közös hiányzó-stat limiten kívül).
 - Non-supported items (maps, uniques, magic items, ...) now get one clear message: "This program only works on rare equipment and jewels." The "coming later" messages are gone.
   HU: A nem támogatott itemek (map, unique, magic ...) egyetlen érthető üzenetet kapnak: "Ez a program csak rare felszerelésen és jeweleken működik." A "később jön" üzenetek megszűntek.
 - Item types with too little data (e.g. Quarterstaves) now say that too few top builds use them for reliable data, instead of "No data for this item class".
