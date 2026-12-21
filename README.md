@@ -92,7 +92,7 @@ Elsősorban azoknak, akik még tanulják a játékot, nem a profi craftolóknak.
 - **Néhány crafting ötlet.** A pontszám mellett a panel pár alap crafting lehetőséget javasol (szabad hely kitöltése, gyenge mod cseréje, essence, desecrate ...), és megmutatja, mennyit mozdíthat a pontszámon.
 - **Csak rare felszerelésen és jeweleken** működik. A többi item (map, unique, magic ...) nincs pontozva, és a panel ezt ki is írja.
 - **Nem mindenre.** Ha egy itemtípust a jelenlegi ligában túl kevés top build használ (például Quarterstaff), nincs mihez megbízhatóan viszonyítani, ezért a panel ezt írja ki ahelyett, hogy kamu pontszámot adna. Az ilyen item attól még lehet értékes.
-- **Ingyenes**: nincs bejelentkezés, fiók vagy előfizetés. A pontozáshoz nem kell internet, és az app nem küld el sehova adatot.
+- **Ingyenes**: nincs bejelentkezés, fiók vagy előfizetés. A pontozás teljesen offline működik, és az app nem küld el rólad vagy az itemeidről semmilyen adatot. Az egyetlen netes kapcsolat egy kis ellenőrzés a GitHubon, hogy van-e új verzió (indításkor és pár óránként), és annak letöltése; a talált frissítés az app bezárásakor települ.
 - **Friss adatok**: a build adatokat kb. hetente frissítem, és az új verziókkal érkeznek.
 - Az item szövegét a vágólapról olvassa (gyorsgombonként egyetlen másolás-billentyű, hogy a játék a teljes szöveget adja), a játék memóriájához nem nyúl.
 - A felület angol és magyar nyelven is elérhető (Beállítások).
