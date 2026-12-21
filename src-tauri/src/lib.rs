@@ -73,6 +73,10 @@ struct AppState {
     last_h: AtomicI32,
     pending: Mutex<Option<String>>,
     update: Mutex<Option<ReadyUpdate>>,
+    /// the updater plugin started (without it there is nothing to check with)
+    updater_ok: AtomicBool,
+    /// "Check for updates" was picked in the tray menu: the settings window runs the check once it is open
+    check_asked: AtomicBool,
 }
 
 /// An update that is already downloaded and waits for the app to be closed.
@@ -88,28 +92,41 @@ fn get_update(app: AppHandle) -> Option<String> {
 }
 
 /// Looks for a newer GitHub Release (a few KB request), downloads it quietly, and remembers it; it is installed when the app closes.
-async fn check_update(app: AppHandle) {
+/// Returns the version that waits for the app to close, or None when this is the latest one.
+async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
     use tauri_plugin_updater::UpdaterExt;
-    if app.state::<AppState>().update.lock().unwrap().is_some() {
-        return;
+    if let Some(v) = get_update(app.clone()) {
+        return Ok(Some(v));
     }
-    let upd = match app.updater() {
-        Ok(u) => u,
-        Err(e) => return log(&format!("updater unavailable: {e}")),
+    if !app.state::<AppState>().updater_ok.load(Ordering::Relaxed) {
+        return Err("updater not started".into());
+    }
+    let upd = app.updater().map_err(|e| format!("updater unavailable: {e}"))?;
+    let Some(update) = upd.check().await.map_err(|e| format!("update check failed: {e}"))? else {
+        return Ok(None);
     };
-    match upd.check().await {
-        Ok(Some(update)) => match update.download(|_, _| {}, || {}).await {
-            Ok(bytes) => {
-                let v = update.version.clone();
-                log(&format!("update {v} downloaded"));
-                *app.state::<AppState>().update.lock().unwrap() = Some(ReadyUpdate { update, bytes });
-                let _ = app.emit("update-ready", v);
-            }
-            Err(e) => log(&format!("update download failed: {e}")),
-        },
-        Ok(None) => {}
-        Err(e) => log(&format!("update check failed: {e}")),
+    let bytes = update.download(|_, _| {}, || {}).await.map_err(|e| format!("update download failed: {e}"))?;
+    let v = update.version.clone();
+    log(&format!("update {v} downloaded"));
+    *app.state::<AppState>().update.lock().unwrap() = Some(ReadyUpdate { update, bytes });
+    let _ = app.emit("update-ready", v.clone());
+    Ok(Some(v))
+}
+
+/// "Check for updates" button of the settings window.
+#[tauri::command]
+async fn check_update_now(app: AppHandle) -> Result<Option<String>, String> {
+    let r = check_update(app).await;
+    if let Err(e) = &r {
+        log(e);
     }
+    r
+}
+
+/// The settings window asks whether it was opened from the tray's "Check for updates".
+#[tauri::command]
+fn take_check(app: AppHandle) -> bool {
+    app.state::<AppState>().check_asked.swap(false, Ordering::Relaxed)
 }
 
 
@@ -223,7 +240,7 @@ fn show_settings(app: &AppHandle) {
     }
     let _ = tauri::WebviewWindowBuilder::new(app, "settings", tauri::WebviewUrl::App("settings.html".into()))
         .title("PoE2 Item Scorer - Settings")
-        .inner_size(480.0, 600.0)
+        .inner_size(480.0, 690.0)
         .resizable(false)
         .always_on_top(true)
         .focused(true)
@@ -399,8 +416,10 @@ pub fn run() {
             last_h: AtomicI32::new(400),
             pending: Mutex::new(None),
             update: Mutex::new(None),
+            updater_ok: AtomicBool::new(false),
+            check_asked: AtomicBool::new(false),
         })
-        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, save_settings, open_settings, ack_changelog, take_pending, close_window, get_update])
+        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, save_settings, open_settings, ack_changelog, take_pending, close_window, get_update, check_update_now, take_check])
         .setup(|app| {
             if let Some(p) = settings_path(app.handle()) {
                 if let Ok(txt) = std::fs::read_to_string(p) {
@@ -425,11 +444,14 @@ pub fn run() {
             if let Err(e) = app.handle().plugin(tauri_plugin_updater::Builder::new().build()) {
                 log(&format!("updater plugin not started: {e}"));
             } else {
+                app.state::<AppState>().updater_ok.store(true, Ordering::Relaxed);
                 let h = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
                     tokio_sleep(Duration::from_secs(20)).await;
                     loop {
-                        check_update(h.clone()).await;
+                        if let Err(e) = check_update(h.clone()).await {
+                            log(&e);
+                        }
                         tokio_sleep(Duration::from_secs(6 * 3600)).await;
                     }
                 });
@@ -441,8 +463,9 @@ pub fn run() {
             let settings = MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
             let clip = MenuItem::with_id(app, "clip", "Score clipboard", true, None::<&str>)?;
             let news = MenuItem::with_id(app, "news", "What's new", true, None::<&str>)?;
+            let update = MenuItem::with_id(app, "update", "Check for updates", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&clip, &settings, &news, &quit])?;
+            let menu = Menu::with_items(app, &[&clip, &settings, &news, &update, &quit])?;
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip(concat!("PoE2 Item Scorer v", env!("CARGO_PKG_VERSION")))
@@ -451,6 +474,11 @@ pub fn run() {
                     "quit" => app.exit(0),
                     "settings" => show_settings(app),
                     "news" => show_whatsnew(app),
+                    "update" => {
+                        app.state::<AppState>().check_asked.store(true, Ordering::Relaxed);
+                        show_settings(app);
+                        let _ = app.emit_to("settings", "check-update", ());
+                    }
                     "clip" => {
                         let app = app.clone();
                         std::thread::spawn(move || trigger(&app, true));
