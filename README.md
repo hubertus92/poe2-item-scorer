@@ -6,7 +6,7 @@
 
 Found a rare item on the ground in the endgame of Path of Exile 2 (item level 65+) and not sure if it is worth your time? Move your mouse over it, press the hotkey (default: Ctrl+Q, changeable in Settings), and this overlay tells you.
 
-<img src="docs/screenshots/advanced.png" width="380" alt="The scoring panel (Advanced layout)">
+<img src="docs/screenshots/advanced.png" width="440" alt="The scoring panel (Advanced layout)">
 
 ## Who is it for?
 
@@ -16,7 +16,7 @@ Mainly for players who are still learning the game, not for expert crafters. It 
 
 - **Score from 0 to 10.** The prefixes and suffixes of the item, and also its base item type, are compared with what the currently most popular builds actually wear. Good, build-relevant mods raise the score, useless ones pull it down.
 - **Builds.** A "build" here means ascendancy + main skill (for example *Infernalist / Ravenous Swarm*). Right now the data covers 35 builds and about 1,200 characters from [poe.ninja](https://poe.ninja). The panel shows which build fits the item best.
-- **A few crafting ideas.** Besides the score, the panel suggests a few basic crafting options (filling an open slot, replacing a weak mod, essences, desecration, ...) and shows how much each one could move the score.
+- **A few crafting ideas.** Besides the score, the panel suggests a few basic crafting options (filling an open slot, replacing a weak mod, essences, desecration, ...) and shows how much each one could move the score. Click a suggestion to see every tier with its value range and the score it would give (green = better, red = worse than now). Only tiers that the item level allows are listed.
 - **Endgame only: item level 65 or higher.** Items are compared with what endgame characters wear, so a score for levelling gear would be misleading. Below item level 65 the panel tells you this instead of a score.
 - **Rare equipment and jewels only.** Other items (maps, uniques, magic items, ...) are not scored, and the panel tells you so.
 - **Not for everything.** If too few top builds use an item type in the current league (for example Quarterstaves), there is nothing reliable to compare against, so the panel says that instead of guessing a score. Such an item can still be valuable.
@@ -37,7 +37,7 @@ Mainly for players who are still learning the game, not for expert crafters. It 
 
 The "? Help" link in the panel footer opens a colour guide (a key, like the legend on a map) that explains every colour, frame and label of the panel. In the game the help screen is scrollable; the picture shows all of it.
 
-<img src="docs/screenshots/help.png" width="380" alt="The help legend">
+<img src="docs/screenshots/help.png" width="440" alt="The help legend">
 
 ## Download
 
@@ -61,7 +61,7 @@ Quick try without installing: `node tools/build_preview.mjs` builds `dist/previe
 
 ## Found a bug or have a suggestion?
 
-Please tell us! Open an issue on [GitHub Issues](https://github.com/hubertus92/poe2-item-scorer/issues) or join the [Discord server](https://discord.gg/TWQjbKbwtS). For a wrong score, paste the item text (Ctrl+C over the item) and say what you expected. The same two buttons are on the "? Help" screen in the app.
+Please tell us! Open an issue on [GitHub Issues](https://github.com/hubertus92/poe2-item-scorer/issues) or join the [Discord server](https://discord.gg/TWQjbKbwtS). There is a short bug report form: paste the item text (Ctrl+Alt+C over the item) and say what you expected. The same two buttons are on the "? Help" screen in the app.
 
 ## Data credits
 
@@ -80,7 +80,7 @@ Path of Exile is a trademark of Grinding Gear Games. This project is not affilia
 
 Találtál egy rare itemet a földön a Path of Exile 2 endgame-jében (65+ item level), és nem tudod, megéri-e foglalkozni vele? Húzd az egeret az itemre, és nyomd meg a gyorsgombot (alapértelmezés: Ctrl+Q, a Beállításokban átállítható), és az overlay megmondja.
 
-<img src="docs/screenshots/advanced_hu.png" width="380" alt="A pontozó panel (Advanced elrendezés)">
+<img src="docs/screenshots/advanced_hu.png" width="440" alt="A pontozó panel (Advanced elrendezés)">
 
 ### Kinek szól?
 
@@ -90,7 +90,7 @@ Elsősorban azoknak, akik még tanulják a játékot, nem a profi craftolóknak.
 
 - **Pontszám 0-tól 10-ig.** Az item prefixeit és suffixeit, valamint a base itemet (az itemtípust) összeveti azzal, amit a jelenleg legnépszerűbb buildek ténylegesen viselnek. A jó, buildhez illő modok emelik a pontszámot, a haszontalanok lehúzzák.
 - **Build.** Itt a build ascendancy + fő skill (például *Infernalist / Ravenous Swarm*). Jelenleg 35 build és kb. 1200 karakter adatából dolgozik, a [poe.ninja](https://poe.ninja) alapján. A panel megmutatja, melyik build illik legjobban az itemhez.
-- **Néhány crafting ötlet.** A pontszám mellett a panel pár alap crafting lehetőséget javasol (szabad hely kitöltése, gyenge mod cseréje, essence, desecrate ...), és megmutatja, mennyit mozdíthat a pontszámon.
+- **Néhány crafting ötlet.** A pontszám mellett a panel pár alap crafting lehetőséget javasol (szabad hely kitöltése, gyenge mod cseréje, essence, desecrate ...), és megmutatja, mennyit mozdíthat a pontszámon. Egy javaslatra kattintva minden tiert látsz az értéktartományával és azzal a pontszámmal, amit adna (zöld = jobb, piros = rosszabb, mint most). Csak olyan tier szerepel, amit az item level megenged.
 - **Csak endgame-re: 65-ös vagy magasabb item level.** Az itemeket endgame karakterek felszereléséhez hasonlítja, ezért a szintezős felszerelés pontszáma félrevezető lenne. 65-ös item level alatt a panel ezt írja ki pontszám helyett.
 - **Csak rare felszerelésen és jeweleken** működik. A többi item (map, unique, magic ...) nincs pontozva, és a panel ezt ki is írja.
 - **Nem mindenre.** Ha egy itemtípust a jelenlegi ligában túl kevés top build használ (például Quarterstaff), nincs mihez megbízhatóan viszonyítani, ezért a panel ezt írja ki ahelyett, hogy kamu pontszámot adna. Az ilyen item attól még lehet értékes.
@@ -110,7 +110,7 @@ Elsősorban azoknak, akik még tanulják a játékot, nem a profi craftolóknak.
 
 A panel láblécében a "? Súgó" link egy jelmagyarázatot nyit meg (olyat, mint a térképeken: megmondja, melyik szín mit jelent), ami elmagyaráz minden színt, keretet és feliratot a panelen. A játékban a súgó görgethető, a kép az egészet mutatja.
 
-<img src="docs/screenshots/help_hu.png" width="380" alt="A súgó jelmagyarázata">
+<img src="docs/screenshots/help_hu.png" width="440" alt="A súgó jelmagyarázata">
 
 ### Letöltés
 
@@ -122,7 +122,7 @@ Ez egy nyílt béta (0.9.x): a pontozási súlyok még finomodnak, ezért ha fur
 
 ### Hibát találtál, vagy van javaslatod?
 
-Írj nekünk! Nyiss egy hibajegyet a [GitHub Issues](https://github.com/hubertus92/poe2-item-scorer/issues) oldalon, vagy csatlakozz a [Discord szerverhez](https://discord.gg/TWQjbKbwtS). Rossz pontszámnál told be az item szövegét (Ctrl+C az item fölött), és írd le, mit vártál. Ugyanez a két gomb az appban a "? Súgó" képernyőn is megvan.
+Írj nekünk! Nyiss egy hibajegyet a [GitHub Issues](https://github.com/hubertus92/poe2-item-scorer/issues) oldalon, vagy csatlakozz a [Discord szerverhez](https://discord.gg/TWQjbKbwtS). Egy rövid űrlap vár: illeszd be az item szövegét (Ctrl+Alt+C az item fölött), és írd le, mit vártál. Ugyanez a két gomb az appban a "? Súgó" képernyőn is megvan.
 
 ### Adatforrások, licenc
 
