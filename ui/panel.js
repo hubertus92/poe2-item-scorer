@@ -132,7 +132,7 @@ export function render(r) {
   };
   for (const [g, n] of Object.entries(r.open || {}))
     for (let i = 0; i < n; i++) {
-      const row = extra(t(g === "p" ? "openPrefix" : "openSuffix"), sign(r.openPts), "g");
+      const row = extra(t(g === "p" ? "openPrefix" : "openSuffix"), sign(g === "p" ? r.openPtsP : r.openPtsS), "g");
       row.classList.add("openslot");
       openRows[g]?.push(row);
     }
