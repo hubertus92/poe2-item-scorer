@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Elemental resistance is always listed for an open or veiled slot when it improves the item, even if three other mods would score higher.
+  HU: Az elemi rezi mindig szerepel az üres vagy veiled hely javaslatai között, ha javít az itemen, akkor is, ha három másik mod több pontot adna.
 - Fixed: hovering "Exalt x2" now highlights both open slots it fills, also when both are prefixes or both are suffixes.
   HU: Javítva: az "Exalt x2" fölé állva mindkét üres hely kiemelődik, akkor is, ha mindkettő prefix vagy mindkettő suffix.
 - Items below item level 65 are no longer scored: the program is made for the endgame, so a score for levelling gear was misleading. The panel says so instead.

@@ -327,11 +327,14 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         m = cands.filter((c) => !isEleRow(c));
         for (const c of Object.values(byGen)) {
           const k = eleRows.filter((x) => x.gen === c.gen).length;
-          m.push(k > 1 ? { ...c, text: anyEle(c.text) } : c);
+          m.push(k > 1 ? { ...c, text: anyEle(c.text), any: true } : c);
         }
       }
       m.sort((a, b) => b.newScore - a.newScore);
-      return m.slice(0, n).map(({ ele, _m, _rem, ...c }) => ({ ...c, tiers: tiersFor({ _m, _rem }) }));
+      return topWithRes(m, n).map(({ ele, any, _m, _rem, ...c }) => {
+        const tiers = tiersFor({ _m, _rem });
+        return { ...c, tiers: any ? tiers.map((x) => ({ ...x, text: anyEle(x.text) })) : tiers };
+      });
     };
     const weakestMod = () => {
       if (ctx.forceWeakest) {
@@ -571,10 +574,17 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       if (m.g !== gen || !spawnable(m, pool.tags) || item.ilvl < m.lv || m.gr.some((x) => taken.has(x))) continue;
       (l ? lord : plain).push({ text: clean(m.tx), score: scoreOf(m), lord: l });
     }
+    // fire / cold / lightning resistance are one row, as in the other suggestions
+    const mergeEle = (l) => {
+      const ele = l.filter((c) => /to (Fire|Cold|Lightning) Resistance$/.test(c.text));
+      if (ele.length < 2) return l;
+      const c = ele.reduce((a, b) => (b.score > a.score ? b : a));
+      return [...l.filter((x) => !ele.includes(x)), { ...c, text: anyEle(c.text), tiers: c.tiers && c.tiers.map((x) => ({ ...x, text: anyEle(x.text) })) }];
+    };
     const top = (l, n) => {
       const seen = new Set();
-      return l.sort((a, b) => b.score - a.score).map((c) => ({ ...c, text: c.lord ? c.text.replace(/(Fire|Cold|Lightning) and Chaos Resistances/, "any Elemental and Chaos Resistance") : c.text }))
-        .filter((c) => c.score > v.ctx.score + 0.05 && !seen.has(c.text) && seen.add(c.text)).slice(0, n)
+      return topWithRes(mergeEle(l).sort((a, b) => b.score - a.score).map((c) => ({ ...c, text: c.lord ? c.text.replace(/(Fire|Cold|Lightning) and Chaos Resistances/, "any Elemental and Chaos Resistance") : c.text }))
+        .filter((c) => c.score > v.ctx.score + 0.05 && !seen.has(c.text) && seen.add(c.text)), n)
         .map((c) => ({ text: c.text, score: round1(Math.min(10, c.score)), lord: c.lord || null, tiers: c.tiers || null }));
     };
     const out = { gen, current: round1(v.ctx.score), plain: top(plain, 5), lord: LORD_CLASSES.has(item.baseClass) ? top(lord, 3) : [] };
@@ -729,7 +739,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       };
       const dedupe = (l) => { const seen = new Set(); return l.filter((c) => !seen.has(c.gen + c.text) && seen.add(c.gen + c.text)); };
       const out = { weakest: outs[0].weakest, weakestPoints: outs[0].weakestPoints, anyTarget: !!outs[0].anyTarget, replace: null, both: null, noBetter: outs.every((o) => o.noBetter) ? outs[0].noBetter : null };
-      out.replacements = outs[0].anyTarget ? dedupe(comb((o) => o.replacements)).slice(0, 4) : comb((o) => o.replacements).slice(0, 3);
+      out.replacements = outs[0].anyTarget ? dedupe(comb((o) => o.replacements)).slice(0, 4) : topWithRes(comb((o) => o.replacements), 3);
       const isFill = out.weakest.startsWith("(open");
       if (isFill) {
         const rep = comb((o) => o.replace?.replacements).slice(0, 3), from = outs.find((o) => o.replace)?.replace;
@@ -822,6 +832,13 @@ function push(map, k, v) {
 }
 // "+(41-45)% to Fire Resistance" -> "+(41-45)% to any Elemental Resistance" (the three elements share their ranges)
 const anyEle = (s) => (/to (Fire|Cold|Lightning) Resistance$/.test(s) ? s.replace(/(Fire|Cold|Lightning) Resistance$/, "any Elemental Resistance") : s);
+// Best n rows of a sorted list, plus the best elemental resistance row when it did not make the cut: it helps nearly
+// every build and is by far the most likely good result, so it is always listed when it improves the item.
+const topWithRes = (l, n) => {
+  const isRes = (c) => /^\+\(?[\d.-]+\)?% to (any Elemental Resistance|all Elemental Resistances|(Fire|Cold|Lightning) Resistance)$/.test(c.text);
+  const out = l.slice(0, n), res = l.find(isRes);
+  return res && !out.some(isRes) ? [...out, res] : out;
+};
 const clean = (tx) => tx.replace(/\[([^\]|]*\|)?([^\]]*)\]/g, "$2").replace(/\n/g, " / ");
 const round1 = (x) => Math.round(x * 10) / 10;
 const cap10 = (x) => round1(Math.max(0, Math.min(10, x)));
