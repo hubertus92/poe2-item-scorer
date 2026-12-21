@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Desecrate / veiled suggestions now show the score per tier (T1, T2, T3...). All "Best moves" rows are clickable (blue hint + expandable details). The veiled list only shows mods that improve the score.
+  HU: A desecrate / veiled javaslatok tierenként mutatják a pontot (T1, T2, T3...). A "Legjobb lépések" minden sora lenyitható (kék jelzés + részletek). A veiled lista csak a pontszámot javító modokat mutatja.
 - Non-supported items (maps, uniques, magic items, ...) now get one clear message: "This program only works on rare equipment and jewels." The "coming later" messages are gone.
   HU: A nem támogatott itemek (map, unique, magic ...) egyetlen érthető üzenetet kapnak: "Ez a program csak rare felszerelésen és jeweleken működik." A "később jön" üzenetek megszűntek.
 - Item types with too little data (e.g. Quarterstaves) now say that too few top builds use them for reliable data, instead of "No data for this item class".
