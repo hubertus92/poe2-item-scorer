@@ -26,7 +26,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "REPLACE_WITH_PUBLIC_KEY",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ1NzE5RTBERjk5NDI2RDgKUldUWUpwVDVEWjV4MVk1c2FDenhFbmdQWnVTeUNyNHFncnYyT0ljR3Nicmd5dGozWEZlNWV0TUcK",
       "endpoints": ["https://github.com/hubertus92/poe2-item-scorer/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }
     }
