@@ -599,11 +599,11 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const top = (l, n) => {
       const seen = new Set();
       return l.sort((a, b) => b.score - a.score).map((c) => ({ ...c, text: c.lord ? c.text.replace(/(Fire|Cold|Lightning) and Chaos Resistances/, "any Elemental and Chaos Resistance") : c.text }))
-        .filter((c) => !seen.has(c.text) && seen.add(c.text)).slice(0, n)
+        .filter((c) => c.score > v.ctx.score + 0.05 && !seen.has(c.text) && seen.add(c.text)).slice(0, n)
         .map((c) => ({ text: c.text, score: round1(Math.min(10, c.score)), lord: c.lord || null, tiers: c.tiers || null }));
     };
     const out = { gen, current: round1(v.ctx.score), plain: top(plain, 5), lord: LORD_CLASSES.has(item.baseClass) ? top(lord, 3) : [] };
-    return out.plain.length || out.lord.length ? out : null;
+    return out;
   }
 
   // opts.allowAll: also score non-rare items (used by tests); the app scores rare equipment and jewels only.

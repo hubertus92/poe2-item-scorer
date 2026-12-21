@@ -337,6 +337,7 @@ export function render(r) {
     };
     rows(rv.plain);
     if (rv.lord.length) { rs.append(el("div", "dim hd", t("revLord"))); rows(rv.lord); }
+    if (!rv.plain.length && !rv.lord.length) rs.append(el("div", "g", t("revNone")));
     rs.append(el("div", "dim bl", t("revNote", { n: rv.current.toFixed(1) })));
     return rs;
   };
