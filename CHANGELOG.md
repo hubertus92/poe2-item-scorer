@@ -10,6 +10,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
   HU: A nem támogatott itemek (map, unique, magic ...) egyetlen érthető üzenetet kapnak: "Ez a program csak rare felszerelésen és jeweleken működik." A "később jön" üzenetek megszűntek.
 - Item types with too little data (e.g. Quarterstaves) now say that too few top builds use them for reliable data, instead of "No data for this item class".
   HU: A kevés adatú itemtípusok (pl. Quarterstaff) mostantól azt írják ki, hogy túl kevés top build használja őket megbízható adathoz, a "nincs adat" helyett.
+- Crafting suggestions: "+% to all Elemental Resistances" is now merged into the single "+% to any Elemental Resistance" row (best score shown).
+  HU: Crafting javaslatok: a "+% to all Elemental Resistances" mostantól egy sorba kerül a "+% to any Elemental Resistance" javaslattal (a jobb pontszám látszik).
 - The help screen is now titled "Colour guide" in English.
   HU: A súgó képernyő angol címe mostantól "Colour guide".
 

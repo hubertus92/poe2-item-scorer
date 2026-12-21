@@ -2,7 +2,7 @@
 
 🇭🇺 *Magyar leírás lejjebb: [ugrás a magyar részhez](#magyar-leírás).*
 
-Found a rare item on the ground in Path of Exile 2 and not sure if it is worth your time? Hover it, press the hotkey (default: Ctrl+Q, changeable in Settings), and this overlay tells you.
+Found a rare item on the ground in Path of Exile 2 and not sure if it is worth your time? Move your mouse over it, press the hotkey (default: Ctrl+Q, changeable in Settings), and this overlay tells you.
 
 <img src="docs/screenshots/advanced.png" width="380" alt="The scoring panel (Advanced layout)">
 
@@ -12,11 +12,11 @@ Mainly for players who are still learning the game, not for expert crafters. It 
 
 ## How it works
 
-- **Score from 0 to 10.** The prefixes and suffixes of the item are compared with what the currently most popular builds actually wear. Good, build-relevant mods raise the score, useless ones pull it down.
+- **Score from 0 to 10.** The prefixes and suffixes of the item, and also its base item type, are compared with what the currently most popular builds actually wear. Good, build-relevant mods raise the score, useless ones pull it down.
 - **Builds.** A "build" here means ascendancy + main skill (for example *Infernalist / Ravenous Swarm*). Right now the data covers 35 builds and about 1,200 characters from [poe.ninja](https://poe.ninja). The panel shows which build fits the item best.
 - **A few crafting ideas.** Besides the score, the panel suggests a few basic crafting options (filling an open slot, replacing a weak mod, essences, desecration, ...) and shows how much each one could move the score.
 - **Rare equipment and jewels only.** Other items (maps, uniques, magic items, ...) are not scored, and the panel tells you so.
-- **Not for everything.** If too few top builds use an item type (for example Quarterstaves), there is nothing reliable to compare against, so the panel says that instead of guessing a score. Such an item can still be valuable.
+- **Not for everything.** If too few top builds use an item type in the current league (for example Quarterstaves), there is nothing reliable to compare against, so the panel says that instead of guessing a score. Such an item can still be valuable.
 - **Free to use**: no login, no account, no subscription. The app needs no internet connection to score items and sends no data anywhere.
 - **Fresh data**: the build data is refreshed about once a week and shipped with new versions.
 - It reads the item text from the clipboard (one copy keystroke per hotkey press, so the game gives the full item text) and never touches game memory.
@@ -71,7 +71,7 @@ Path of Exile is a trademark of Grinding Gear Games. This project is not affilia
 
 ## Magyar leírás
 
-Találtál egy rare itemet a földön a Path of Exile 2-ben, és nem tudod, megéri-e foglalkozni vele? Told az egeret az item fölé, nyomd meg a gyorsgombot (alapértelmezés: Ctrl+Q, a Beállításokban átállítható), és az overlay megmondja.
+Találtál egy rare itemet a földön a Path of Exile 2-ben, és nem tudod, megéri-e foglalkozni vele? Húzd az egeret az itemre, és nyomd meg a gyorsgombot (alapértelmezés: Ctrl+Q, a Beállításokban átállítható), és az overlay megmondja.
 
 <img src="docs/screenshots/advanced_hu.png" width="380" alt="A pontozó panel (Advanced elrendezés)">
 
@@ -81,11 +81,11 @@ Elsősorban azoknak, akik még tanulják a játékot, nem a profi craftolóknak.
 
 ### Hogyan működik
 
-- **Pontszám 0-tól 10-ig.** Az item prefixeit és suffixeit összeveti azzal, amit a jelenleg legnépszerűbb buildek ténylegesen viselnek. A jó, buildhez illő modok emelik a pontszámot, a haszontalanok lehúzzák.
+- **Pontszám 0-tól 10-ig.** Az item prefixeit és suffixeit, valamint a base itemet (az itemtípust) összeveti azzal, amit a jelenleg legnépszerűbb buildek ténylegesen viselnek. A jó, buildhez illő modok emelik a pontszámot, a haszontalanok lehúzzák.
 - **Build.** Itt a build ascendancy + fő skill (például *Infernalist / Ravenous Swarm*). Jelenleg 35 build és kb. 1200 karakter adatából dolgozik, a [poe.ninja](https://poe.ninja) alapján. A panel megmutatja, melyik build illik legjobban az itemhez.
 - **Néhány crafting ötlet.** A pontszám mellett a panel pár alap crafting lehetőséget javasol (szabad hely kitöltése, gyenge mod cseréje, essence, desecrate ...), és megmutatja, mennyit mozdíthat a pontszámon.
 - **Csak rare felszerelésen és jeweleken** működik. A többi item (map, unique, magic ...) nincs pontozva, és a panel ezt ki is írja.
-- **Nem mindenre.** Ha egy itemtípust túl kevés top build használ (például Quarterstaff), nincs mihez megbízhatóan viszonyítani, ezért a panel ezt írja ki ahelyett, hogy kamu pontszámot adna. Az ilyen item attól még lehet értékes.
+- **Nem mindenre.** Ha egy itemtípust a jelenlegi ligában túl kevés top build használ (például Quarterstaff), nincs mihez megbízhatóan viszonyítani, ezért a panel ezt írja ki ahelyett, hogy kamu pontszámot adna. Az ilyen item attól még lehet értékes.
 - **Ingyenes**: nincs bejelentkezés, fiók vagy előfizetés. A pontozáshoz nem kell internet, és az app nem küld el sehova adatot.
 - **Friss adatok**: a build adatokat kb. hetente frissítem, és az új verziókkal érkeznek.
 - Az item szövegét a vágólapról olvassa (gyorsgombonként egyetlen másolás-billentyű, hogy a játék a teljes szöveget adja), a játék memóriájához nem nyúl.
