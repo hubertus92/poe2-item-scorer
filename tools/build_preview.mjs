@@ -43,7 +43,7 @@ select,button{background:#222228;color:#ddd;border:1px solid #3a3a40;border-radi
 const SAMPLES=${safe(JSON.stringify(samples))};
 const f=document.getElementById("f"),t=document.getElementById("t"),s=document.getElementById("s");
 for(const k of Object.keys(SAMPLES))s.add(new Option(k,k));
-f.src="panel.html";
+f.src="panel.html?v=${Date.now()}";
 const post=(m)=>f.contentWindow&&f.contentWindow.postMessage(m,"*");
 const go=()=>post({type:"score",text:t.value});
 const cfg=()=>post({type:"settings",s:{language:document.getElementById("lang").value,layout:document.getElementById("lay").value}});
