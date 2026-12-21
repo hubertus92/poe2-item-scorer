@@ -1,0 +1,23 @@
+Item Class: Amulets
+Rarity: Rare
+Soul Song
+Absent Amulet
+--------
+Requires: Level 50
+--------
+Item Level: 82
+--------
+{ Implicit Modifier }
+-1 Prefix Modifier allowed
+-1 Suffix Modifier allowed
+--------
+Grants Skill: Level 12 Archmage
+--------
+{ Prefix Modifier "Virile" (Tier: 3) — Life }
++75(70-84) to maximum Life
+{ Prefix Modifier "Hunter's" (Tier: 2) — Attack }
++307(237-346) to Accuracy Rating
+{ Suffix Modifier "of the Maelstrom" (Tier: 3) — Elemental, Lightning, Resistance }
++33(31-35)% to Lightning Resistance
+{ Suffix Modifier "of the Kiln" (Tier: 3) — Elemental, Fire, Resistance }
++33(31-35)% to Fire Resistance
