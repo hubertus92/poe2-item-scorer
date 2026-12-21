@@ -244,7 +244,7 @@ export function render(r) {
   // ---- "best moves": every option in one list, best first; tap a row for the details ----
   const movesSec = () => {
     const mv = [];
-    const tierLine = (c) => el("div", "dim bl", c.tiers.slice(0, 4).map((x) => `T${x.tier} ${x.newScore.toFixed(1)}`).join(" · "));
+    const tierLine = (c) => el("div", "dim bl", c.tiers.slice(0, 8).map((x) => `T${x.tier} ${x.newScore.toFixed(1)}`).join(" · "));
     const buildLine = (bs) => (bs && bs.length && r.topBuilds.length > 1 ? el("div", "dim bl", bs.length === r.topBuilds.length ? t("allTop") : bs.map((x) => x.build).join(", ")) : null);
     const slot = (g) => t(g === "p" ? "prefix" : "suffix");
     if (sg) {
@@ -285,7 +285,7 @@ export function render(r) {
       lastG = g;
       const row = el("div", "move");
       const top = el("div", "mtop");
-      const mid = el("div", "mmid"); const ttl = el("div", "", m.title); if (m.det.some(Boolean)) ttl.append(el("span", "chev", " ▸")); mid.append(ttl); if (m.sub) mid.append(el("div", "dim bl", m.sub));
+      const mid = el("div", "mmid"); const ttl = el("div", "", m.title); if (m.det.some(Boolean)) ttl.append(el("span", "chev", " ▸")); mid.append(ttl); if (m.sub) mid.append(el("div", "dim bl", m.sub)); if (m.det.some(Boolean)) mid.append(el("div", "dim bl hint", t("rowHint")));
       top.append(el("span", "chip c-" + m.chip, m.lords?.length > 1 ? t("chipDesLords") : m.lords?.length ? t("chipDesLord", { l: m.lords[0] }) : m.chip === "chipDes" && g === "rep" ? t("chipDesRep") : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
       if (m.rnd) top.children[0].classList.add("rnd");
       if (m.bone) top.children[0].title = t("boneTip", { bone: m.bone });

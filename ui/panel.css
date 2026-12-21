@@ -72,3 +72,4 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .hsmp>.t{font-size:10px;background:#2b2b33;border-radius:3px;padding:1px 8px;color:#ccc}
 
 .chev{color:#8a8a95;display:inline-block;transition:transform .12s}.move.open .chev{transform:rotate(90deg)}.mtop{cursor:pointer}
+.hint{color:#6f8fb8;font-size:11px}
