@@ -219,6 +219,13 @@ export function render(r) {
     }
     return ds;
   };
+  // two mods filled together: the tiers of each one while the other stays at the best tier the item level allows
+  const bothDet = (both) => both.picks.map((p, i) => {
+    const o = both.picks[1 - i], d = el("div", "pair");
+    d.append(el("div", "pairh", t("bothTiers", { m: cleanText(p.text), o: `T${o.tier} ${rangeText(o.text)}` })));
+    for (const x of p.tiers) d.append(tierRow(x.tier, x.text, x.newScore, x.newScore > r.score + 0.05));
+    return d;
+  });
   const isFill = !!sg && sg.weakest.startsWith("(open");
   const fillSecs = () => {
     const out = [];
@@ -227,7 +234,10 @@ export function render(r) {
     if (sg.both) {
       const bs = section();
       const line = el("div"); line.append(el("span", "dim", t("fillBoth")), sg.both.picks.map((p) => rangeText(p.text)).join(" + "), " → ", el("b", "g", sg.both.score.toFixed(1)));
-      bs.append(line); out.push(bs);
+      const row = el("div", "move"), det = el("div", "mdet");
+      line.append(el("div", "dim bl hint", t("tierHint"))); line.style.cursor = "pointer";
+      line.addEventListener("click", () => { row.classList.toggle("open"); fitAndShow(); });
+      det.append(...bothDet(sg.both)); row.append(line, det); bs.append(row); out.push(bs);
     }
     if (sg.replace) {
       const rs = candTable(t("replaceTitle"), sg.replace.replacements, false);
@@ -271,7 +281,7 @@ export function render(r) {
     if (sg) {
       for (const c of (isFill ? sg.replacements : sg.replacements.slice(0, 3)))
         mv.push({ chip: isFill ? "chipExalt" : "chipRandom", title: rangeText(c.text), sub: slot(c.gen), score: c.newScore, hl: isFill ? { fillGens: [c.gen] } : { cand: anyMod, lucky: c.target }, det: [c.target ? el("div", "dim bl", t("replaces") + cleanText(c.target)) : null, tierLine(c), buildLine(c.builds)] });
-      if (sg.both) mv.push({ chip: "chipExalt2", title: sg.both.picks.map((p) => rangeText(p.text)).join(" + "), sub: "", score: sg.both.score, hl: { fillGens: sg.both.picks.map((p) => p.gen) }, det: [] });
+      if (sg.both) mv.push({ chip: "chipExalt2", title: sg.both.picks.map((p) => rangeText(p.text)).join(" + "), sub: "", score: sg.both.score, hl: { fillGens: sg.both.picks.map((p) => p.gen) }, det: bothDet(sg.both) });
       if (sg.replace) {
         const c = sg.replace.replacements[0];
         mv.push({ chip: "chipRandom", title: rangeText(c.text), sub: slot(c.gen), score: c.newScore, hl: { cand: anyMod, lucky: sg.replace.weakest }, det: [el("div", "dim bl", t("replaces") + cleanText(sg.replace.weakest)), tierLine(c), buildLine(c.builds)] });

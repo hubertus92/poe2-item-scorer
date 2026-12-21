@@ -1,0 +1,19 @@
+Item Class: Gloves
+Rarity: Rare
+Victory Knuckle
+Massive Mitts
+--------
+Armour: 621 (augmented)
+--------
+Requires: Level 80, 101 Str
+--------
+Item Level: 80
+--------
+{ Prefix Modifier "Thickened" (Tier: 3) — Armour }
+74(68-79)% increased Armour
+{ Prefix Modifier "Encased" (Tier: 1) — Armour }
++170(160-190) to Armour
+{ Prefix Modifier "Glinting" (Tier: 9) — Damage, Physical, Attack }
+Adds 2(1-2) to 3 Physical Damage to Attacks
+{ Suffix Modifier "of the Thunderhead" (Tier: 5) — Elemental, Lightning, Resistance }
++22(21-25)% to Lightning Resistance

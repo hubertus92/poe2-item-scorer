@@ -314,8 +314,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       }
       return out;
     };
-    const tiersFor = (c) => pool.types.get(c._m.t).map((m, i) => ({ m, i })).filter(({ m }) => m.lv <= item.ilvl)
-      .map(({ m, i }) => { const newScore = ctx.real(c._rem, [m]); return { id: m.id, tier: i + 1, text: clean(m.tx), gain: newScore - ctx.now, newScore }; });
+    const tiersFor = (c, others = []) => pool.types.get(c._m.t).map((m, i) => ({ m, i })).filter(({ m }) => m.lv <= item.ilvl)
+      .map(({ m, i }) => { const newScore = ctx.real(c._rem, [m, ...others]); return { id: m.id, tier: i + 1, text: clean(m.tx), gain: newScore - ctx.now, newScore }; });
     // fire / cold / lightning resistance are worth the same: show them as one row.
     const merge = (cands, n = ctx.n ?? 3) => {
       const isEleRow = (c) => c.ele || /to all Elemental Resistances/.test(c.text || "");
@@ -389,10 +389,16 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
           for (const c2 of B) {
             if (c1 === c2 || c1._m.gr.some((x) => c2._m.gr.includes(x))) continue;
             const sc = ctx.real(null, [c1._m, c2._m]);
-            if (!both || sc > both.score) both = { score: sc, picks: [c1, c2].map((c) => ({ text: c.ele || /to all Elemental Resistances/.test(c.text || "") ? anyEle(c.text) : c.text, gen: c.gen, tier: c.tier })) };
+            if (!both || sc > both.score) both = { score: sc, _c: [c1, c2] };
           }
       // a pair is only worth showing if it beats the best single fill
       if (both && fill.length && both.score <= fill[0].newScore) both = null;
+      // each mod of the pair per tier, with the other one at its best tier
+      if (both) {
+        const { score, _c } = both, name = (c, tx) => (c.ele ? anyEle(tx) : tx);
+        both = { score, picks: _c.map((c, i) => ({ text: name(c, c.text), gen: c.gen, tier: c.tier,
+          tiers: tiersFor(c, [_c[1 - i]._m]).map((x) => ({ ...x, text: name(c, x.text) })) })) };
+      }
     }
     return { weakest: "(open slot)", weakestPoints: pts((r.vOpenP + r.vOpenS) / 2), replacements: fill, replace, both };
   }

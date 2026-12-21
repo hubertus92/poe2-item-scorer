@@ -39,6 +39,10 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".txt") && x !== "R
       const base = target ? text.replace(b, () => "@@\n") : own < 0 ? null : text.slice(0, own) + "@@\n" + text.slice(own);
       if (base) for (const t of c.tiers) check(target ? "replace" : "fill", t, base);
     };
+    if (sg.both && own >= 0) sg.both.picks.forEach((p, i) => {
+      const o = sg.both.picks[1 - i], base = text.slice(0, own) + "@@\n" + block(slim.mods[o.tiers[0].id], o.tiers[0].tier) + "\n" + text.slice(own);
+      for (const t of p.tiers) check("both", t, base);
+    });
     for (const c of sg.replacements) run(c, fill ? null : c.target);
     for (const c of sg.replace?.replacements || []) run(c, sg.replace.weakest);
   }

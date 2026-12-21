@@ -82,3 +82,4 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .tier{display:grid;grid-template-columns:24px 1fr 30px;gap:6px;font-size:12px;line-height:1.45;color:#9aa7b0}
 .tier .tn{color:#888}.tier .rg{color:#e6e6ea;font-weight:600}.tier .ts{text-align:right;font-variant-numeric:tabular-nums}
 .mdet{padding-left:12px}
+.pair+.pair{margin-top:6px}.pairh{font-size:11px;color:#6f8fb8;margin-bottom:1px}

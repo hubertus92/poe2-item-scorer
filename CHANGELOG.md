@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- "Exalt x2" can be opened too: it lists the score per tier for both mods.
+  HU: Az "Exalt x2" is lenyitható: mindkét modnál mutatja a pontot tierenként.
 - Elemental resistance is always listed for an open or veiled slot when it improves the item, even if three other mods would score higher.
   HU: Az elemi rezi mindig szerepel az üres vagy veiled hely javaslatai között, ha javít az itemen, akkor is, ha három másik mod több pontot adna.
 - Fixed: hovering "Exalt x2" now highlights both open slots it fills, also when both are prefixes or both are suffixes.
