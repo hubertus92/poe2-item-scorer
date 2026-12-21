@@ -21,6 +21,7 @@ const L = [
   [["dim"], "Key mod bonus, Base, …", "Grey rows without a tier are corrections that make the sum: key mod bonus, missing common mod, base, small-build correction.", "A tier nélküli szürke sorok a végösszeg korrekciói: kulcsmod bónusz, hiányzó gyakori mod, base, kis build korrekció."],
   ["H", "Best moves", "Legjobb lépések"],
   [["mgrp mgrp-fill"], "Fill open …", "Olive-framed box: moves that fill a free slot. Blue box: targeted craft (essence, alloy, liquid). Grey box: replace a mod.", "Olajzöldes keret: szabad hely kitöltése. Kék keret: célzott craft (essence, alloy, liquid). Szürke keret: mod cseréje."],
+  [["luck"], "🎲 Random", "Orange strip: the moves in this box are random, you cannot target them. The rows show the best outcomes, not what you will surely get.", "Narancs sáv: az ebben a dobozban lévő lépések véletlenszerűek, nem targetelhetők. A sorok a legjobb eshetőségeket mutatják, nem azt, ami biztosan lesz."],
   [["chip c-chipExalt"], "Exalt", "Exalted Orb: adds a random mod to a free slot.", "Exalted Orb: véletlen modot ad egy szabad helyre."],
   [["chip c-chipDes"], "Desecrate", "Bone (and omens): offers 3 mods, you pick the best. \"Lord\" = guaranteed lord mod with the matching omen.", "Bone (és omenek): 3 modot kínál, a legjobbat választod. \"Lord\" = a megfelelő omennel garantált lord mod."],
   [["chip c-chipEss"], "Essence", "Targeted craft: removes a random mod and adds a guaranteed one (Essence, Alloy, Liquid).", "Célzott craft: töröl egy véletlen modot és garantáltan hozzáad egyet (Essence, Alloy, Liquid)."],
