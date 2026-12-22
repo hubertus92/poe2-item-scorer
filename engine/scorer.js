@@ -7,7 +7,7 @@ export const CFG = {
   minIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildCoreW: 0.75, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
   unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, essPenStat: { "base_movement_velocity_+%": 2.5 }, openMulByClass: { Belt: { p: 0.4, s: 1.0 } }, baseMulByClass: { Belt: 0.5 }, resMulByClass: { Belt: { ele: 1.1, chaos: 1.0 } }, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
   openRareMul: 0.5, coreModMax: 1.0, coreMax: 3, baseFullM: 0.4, eleFamClasses: ["Wand", "Staff"], eleFamAllW: 0.5,
-  topTierW: 0.5, topTierK: 20, lowTierShare: 0.07, weaponFocusMin: 0.77,
+  topTierW: 0.5, topTierK: 20, lowTierShare: 0.07, weaponFocusMin: 0.77, wantedW: 0.4, wantedMinN: 30, wantedQ: 0.6, suitsLift: 3, suitsMinScore: 0.6,
 };
 // poe2db lists weight 1 when it has no data for a mod.
 const UNKNOWN_WEIGHT = 1;
@@ -552,7 +552,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
   }
   function desecrateFor(item, variants, pool, curScore) {
     const cls = item.baseClass;
-    if (item.corrupted || item.rarity !== "Rare" || cls === "Jewel" || item.unrevealed.p + item.unrevealed.s > 0 || item.mods.some((m) => m.desecrated)) return null;
+    if (item.corrupted || item.rarity !== "Rare" || item.unrevealed.p + item.unrevealed.s > 0 || [...item.mods, ...item.special].some((m) => m.desecrated || m.special === "desecrated")) return null;
     const lordOk = LORD_CLASSES.has(cls);
     // Plain bones can reveal ANY mod that could normally roll on the item (both types, best reachable tier) as well as the
     // desecrated-only mods; only the Amanamu / Kurgal / Ulaman mods are suffix-only.
@@ -561,7 +561,10 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       const m = list.find((x) => x.lv <= item.ilvl);
       if (m && (m.g === "p" || m.g === "s")) normal.push({ id: m.id, m, lord: null });
     }
-    const cands = [...desList.filter(({ m }) => spawnable(m, pool.tags) && item.ilvl >= m.lv), ...normal];
+    // Jewels: one of the three offered mods is a desecrated-only one ("Lightless" / "of the Abyss"). Those are special mods
+    // that are not scored, so only the other two count.
+    const jewel = cls === "Jewel", options = jewel ? OPTIONS - 1 : OPTIONS;
+    const cands = jewel ? normal : [...desList.filter(({ m }) => spawnable(m, pool.tags) && item.ilvl >= m.lv), ...normal];
     if (!cands.length) return null;
     const usedGen = { p: item.unrevealed.p, s: item.unrevealed.s };
     for (const pm of item.mods) usedGen[pm.gen]++;
@@ -593,7 +596,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
               if (!opts.length) continue;
               const val = new Map(opts.map((c) => [c, sim(x && x.pm, [c.m])]));
               let e;
-              if (!lord) e = eMaxK(opts.map((c) => val.get(c)), OPTIONS);
+              if (!lord) e = eMaxK(opts.map((c) => val.get(c)), options);
               else {
                 const L = opts.filter((c) => c.lord === lord);
                 if (!L.length) continue;
@@ -652,7 +655,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
   // An unrevealed desecrated slot ("veiled" mod): which mods could the reveal offer, and what would each one score?
   // Plain bones offer normal mods and non-lord desecrated mods; a lord omen adds that lord's mods.
   function revealFor(item, variants, pool) {
-    if (item.corrupted || item.rarity !== "Rare" || item.baseClass === "Jewel" || item.unrevealed.p + item.unrevealed.s < 1) return null;
+    if (item.corrupted || item.rarity !== "Rare" || item.unrevealed.p + item.unrevealed.s < 1) return null;
     const gen = item.unrevealed.p > 0 ? "p" : "s";
     const v = variants[0];
     const taken = new Set(item.mods.filter((m) => m.match).flatMap((m) => m.match.gr));
@@ -662,7 +665,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       const m = list.find((x) => x.lv <= item.ilvl);
       if (m && m.g === gen && !m.gr.some((x) => taken.has(x))) plain.push({ text: clean(m.tx), score: scoreOf(m), tiers: tiersOf(m, scoreOf, item.ilvl, pool) });
     }
-    for (const { m, lord: l } of desList) {
+    for (const { m, lord: l } of item.baseClass === "Jewel" ? [] : desList) { // on jewels these are special mods, not scored
       if (m.g !== gen || !spawnable(m, pool.tags) || item.ilvl < m.lv || m.gr.some((x) => taken.has(x))) continue;
       (l ? lord : plain).push({ text: clean(m.tx), score: scoreOf(m), lord: l });
     }
@@ -816,11 +819,29 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       return { label: b.g.build, ctx: { disp: b, score: b.score, now: finalScore, real, pts: (v) => (10 * b.modW * v * scale) / b.ideal, sim } };
     };
     const variants = buildBonus !== null || best === allR ? [mkVariant(best)] : builds.slice(0, 3).map(mkVariant);
+    // The points come from one build, but a decent mod that another build wants is not junk: it is never marked "weakest".
+    const others = groups.filter((g) => g.build !== "ALL" && g.n >= CFG.wantedMinN);
+    const plainQ = (pm) => tierQ(pm.tier, pool.types.get(pm.match.t)?.length);
+    const wantedBy = (pm) => {
+      if (!pm.match || plainQ(pm) < CFG.wantedQ) return null;
+      const top = others.filter((g) => g !== disp.g).map((g) => ({ g, w: wOf(pm.match, g) })).sort((a, b) => b.w - a.w)[0];
+      return top && top.w >= CFG.wantedW ? top.g.build : null;
+    };
+    const byValue = disp.modsV.filter((x) => !x.pm.fractured).sort((a, b) => a.v - b.v);
+    // Nothing is marked when only mods are left that some build wants, the shown one included.
+    const next = byValue.find((x) => !wantedBy(x.pm));
+    const weakestX = next && (next === byValue[0] || next.w < CFG.wantedW) ? next : null;
+    // mods below the marked one get a note instead (without a mark only the lowest one)
+    const noted = new Map((weakestX ? byValue.slice(0, byValue.indexOf(weakestX)) : byValue.slice(0, 1)).filter((x) => x.w < CFG.wantedW).map((x) => [x.pm, wantedBy(x.pm)]));
+    // Builds outside the top 3 that look for a good (T1 / T2) mod of this item much more than players in general do.
+    const alsoSuits = builds.slice(3).filter((r) => r.g.n >= CFG.wantedMinN && r.score >= CFG.suitsMinScore * best.score && item.mods.some((pm) => {
+      if (!pm.match || !pm.tier || pm.tier > 2) return false;
+      const w = wOf(pm.match, r.g);
+      return w >= CFG.wantedW && w >= CFG.suitsLift * wOf(pm.match, all);
+    })).slice(0, 2).map((r) => ({ build: r.g.build, score: round1(r.score), n: r.g.n }));
     const suggestion = (() => {
       if (item.corrupted) return null;
-      const v0 = variants[0].ctx;
-      let fm = null;
-      for (const x of v0.disp.modsV) if (!x.pm.fractured && (!fm || x.v < fm.v)) fm = x;
+      const fm = weakestX || byValue[0] || null;
       const outs = variants.map((v) => suggest(item, { ...v.ctx, n: 10, noGate: true, forceWeakest: fm?.pm }, pool));
       if (!outs[0]) return null;
       const comb = (get) => {
@@ -835,7 +856,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
         return [...map.values()].map((e) => ({ ...e, builds: e.builds.sort((a, b) => b.newScore - a.newScore) })).sort((a, b) => b.newScore - a.newScore);
       };
       const dedupe = (l) => { const seen = new Set(); const key = (c) => c.gen + (isEleRes(c) ? "ele" : c.text); return l.filter((c) => !seen.has(key(c)) && seen.add(key(c))); };
-      const out = { weakest: outs[0].weakest, weakestPoints: outs[0].weakestPoints, anyTarget: !!outs[0].anyTarget, replace: null, both: null, noBetter: outs.every((o) => o.noBetter) ? outs[0].noBetter : null };
+      const out = { weakest: outs[0].weakest, weakestPoints: outs[0].weakestPoints, anyTarget: !!outs[0].anyTarget, replace: null, both: null, noBetter: weakestX && outs.every((o) => o.noBetter) ? outs[0].noBetter : null };
       out.replacements = outs[0].anyTarget ? dedupe(comb((o) => o.replacements)).slice(0, 4) : topWithRes(comb((o) => o.replacements), 3);
       const isFill = out.weakest.startsWith("(open");
       if (isFill) {
@@ -857,6 +878,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       score: round1(finalScore),
       bestBuild: best.g.build,
       globalScore: round1(globalR.score),
+      weakestMod: weakestX ? weakestX.pm.lines.join(" / ") : null,
+      alsoSuits,
       topBuilds: builds.slice(0, 3).map((r) => ({ build: r.g.build, score: round1(r.score), n: r.g.n })),
       baseBonus: +(scale * disp.bb).toFixed(2),
       coreBonus: +(scale * disp.coreBonus).toFixed(2),
@@ -874,6 +897,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       mods: disp.modsV.map((x) => ({
         text: x.pm.lines.join(" / "), gen: x.pm.gen, tier: x.pm.tier, fractured: x.pm.fractured,
         desecrated: !!x.pm.desecrated, crafted: !!x.pm.crafted,
+        wantedBy: noted.get(x.pm) || null,
         matched: !!x.pm.match, w: +x.w.toFixed(2), points: +pts(x.v).toFixed(2), core: +(x.core || 0).toFixed(2),
       })),
       special: [

@@ -100,17 +100,18 @@ export function render(r) {
   if (r.special?.length) head.append(el("div", "dim note", t("spScore")));
   const keys = r.mods.filter((m) => m.core > 0);
   if (keys.length >= 2) {
-    const weak = r.mods.filter((m) => m.w < 0.15).length;
+    const weak = r.mods.filter((m) => m.w < 0.15 && !m.wantedBy).length;
     const list = keys.map((m) => `${cleanText(m.text)} (T${m.tier || "?"})`).join(" + ");
     head.append(el("span", "keyline", t("keyMods", { n: keys.length, list }) + (weak ? t("held", { k: weak }) : "")));
   }
   $body.append(head);
 
   const weakest = r.reveal ? null : r.suggestion?.replace?.weakest ?? (r.suggestion?.weakest.startsWith("(open") ? null : r.suggestion?.weakest);
+  const marked = weakest && r.weakestMod; // nothing is marked when other builds want every mod
   const mods = section(t("mods"), t("pts"));
   const modRows = [], openRows = { p: [], s: [] };
   for (const m of r.mods) {
-    const isWeak = m.text === weakest;
+    const isWeak = !!marked && m.text === weakest;
     const row = el("div", "mod" + (isWeak ? " weak" : m.desecrated ? " des" : m.crafted ? " cra" : m.fractured ? " fra" : "") + (m.core > 0 ? " key" : ""));
     row.append(el("span", "t", (m.tier ? `T${m.tier}` : "—") + (m.gen ? ` ${m.gen === "p" ? "P" : "S"}` : "")));
     const mid = el("div");
@@ -118,6 +119,7 @@ export function render(r) {
     if (m.core > 0) mid.append(el("span", "star", "★"));
     mid.append(label);
     if (isWeak) mid.append(el("span", "r", "  " + t("weakestTag")));
+    if (m.wantedBy && !r.reveal) mid.append(el("div", "dim bl", t("wantedBy", { b: m.wantedBy })));
     const bar = el("div", "bar"), fill = el("i");
     fill.style.width = Math.max(2, Math.min(100, (m.points / 2.0) * 100)) + "%";
     if (m.points <= 0.2) fill.style.background = "#c55";
@@ -189,12 +191,16 @@ export function render(r) {
   };
   const buildsSec = () => {
     const b = section(t("bestBuilds"));
-    for (const x of r.topBuilds) {
-      const a = el("span", "tag blink", `${x.build} ${x.score.toFixed(1)} ↗`);
-      a.title = t("buildTip");
-      a.addEventListener("click", () => openUrl(ninjaUrl(x.build)));
-      b.append(a);
-    }
+    const tags = (list) => {
+      for (const x of list) {
+        const a = el("span", "tag blink", `${x.build} ${x.score.toFixed(1)} ↗`);
+        a.title = t("buildTip");
+        a.addEventListener("click", () => openUrl(ninjaUrl(x.build)));
+        b.append(a);
+      }
+    };
+    tags(r.topBuilds);
+    if (r.alsoSuits?.length) { const h = el("div", "dim hd", t("alsoSuits")); h.title = t("alsoSuitsTip"); b.append(h); tags(r.alsoSuits); }
     return b;
   };
   const targetedSec = () => {
@@ -221,7 +227,7 @@ export function render(r) {
     const list = names.length > 1 ? names.slice(0, -1).join(", ") + ` ${t("or")} ` + names.at(-1) : names[0];
     return [
       line("lordBest", rangeText(c.text) + " → ", el("b", "g", c.best.toFixed(1))),
-      c.removes ? line("lordRem", cleanText(c.removes) + (c.removes === weakest ? t("lordWeakest") : "")) : el("div", "dim bl2", t("desOpen")),
+      c.removes ? line("lordRem", cleanText(c.removes) + (marked && c.removes === weakest ? t("lordWeakest") : "")) : el("div", "dim bl2", t("desOpen")),
       names.length > 1 ? el("div", "dim bl", t("lordNote", { l: list })) : null,
     ];
   };

@@ -43,9 +43,11 @@ function fill(s) {
   $("opv").textContent = s.opacity + "%";
 }
 
+// While a new combo is being recorded the current hotkey is switched off: otherwise the system keeps that key press for
+// the scorer and this window never sees it, so the old combo could not be picked again.
 const hk = $("hotkey");
-hk.addEventListener("focus", () => { hk.classList.add("rec"); hk.value = t("pressKeys"); });
-hk.addEventListener("blur", () => { hk.classList.remove("rec"); hk.value = cur.hotkey; });
+hk.addEventListener("focus", () => { hk.classList.add("rec"); hk.value = t("pressKeys"); tauri.core.invoke("pause_hotkey", { paused: true }); });
+hk.addEventListener("blur", () => { hk.classList.remove("rec"); hk.value = cur.hotkey; tauri.core.invoke("pause_hotkey", { paused: false }); });
 hk.addEventListener("keydown", (e) => {
   e.preventDefault();
   if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;

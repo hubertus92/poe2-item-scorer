@@ -15,7 +15,7 @@ const L = [
   [["t"], "T1 S", "Tier (T1 = best) and slot: P = prefix, S = suffix.", "Tier (T1 = legjobb) és hely: P = prefix, S = suffix."],
   [["n r"], "−0.13", "Points of the mod. Red = at most 0.2 (useless or hurting), green = 1.2 or more (strong). The bar shows the same.", "A mod pontja. Piros = legfeljebb 0,2 (haszontalan vagy árt), zöld = 1,2 vagy több (erős). A sáv ugyanezt mutatja."],
   [["mod key"], "★ Key mod", "Gold frame and star: key mod, it gives an extra bonus.", "Arany keret és csillag: kulcsmod, extra bónuszt ad."],
-  [["mod weak"], "Weakest", "Red background: the weakest mod, the best one to replace.", "Piros háttér: a leggyengébb mod, ezt érdemes legjobban lecserélni."],
+  [["mod weak"], "Weakest", "Red background: the weakest mod, the best one to replace. A good mod that another build wants is never marked, it gets a \"wanted by\" note.", "Piros háttér: a leggyengébb mod, ezt érdemes legjobban lecserélni. Jó modot, amely egy másik buildnek kell, nem jelöl meg, csak kiírja, melyik buildnek kell."],
   [["mod des"], "Desecrated", "Green background: desecrated mod.", "Zöld háttér: desecrated mod."],
   [["mod cra"], "Crafted", "Blue background: crafted mod (essence, alloy…).", "Kék háttér: crafted mod (essence, alloy…)."],
   [["mod fra"], "Fractured", "Yellow background: fractured mod, it can never be removed.", "Sárga háttér: fractured mod, soha nem törölhető."],
