@@ -6,6 +6,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+## v0.9.3 (2026-12-22)
+
 - Fairer scores: items with mediocre mods no longer score high because of a popular ring / amulet base, a single "rare" mod whose real roll weight is unknown, or a hybrid defence mod. Many average items score 0.3-1 lower, a few rings and amulets more. (Reported by day48590)
   HU: Igazságosabb pontszámok: a közepes modokkal rendelkező itemek már nem kapnak magas pontot egy népszerű gyűrű / amulett base, egyetlen "ritka", de valójában ismeretlen weightű mod vagy egy hibrid védelmi mod miatt. Sok átlagos item 0,3-1 ponttal kevesebbet kap, néhány gyűrű és amulett többel is. (day48590 észrevétele alapján)
 - Stricter tiers: a tier is now measured against what top characters really wear, so tiers most of them have outgrown (e.g. T3-T4 resistances) give fewer points.
