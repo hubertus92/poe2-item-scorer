@@ -6,6 +6,12 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+## v0.9.4 (2026-12-22)
+
+- New: see the score for any build. Click a build, or open the "All builds" list, search in it and pick one: the points, the weakest mod and the crafting ideas are then all shown for that build. "Back" returns to the normal view, and the ↗ next to a build still opens poe.ninja.
+  HU: Új: bármelyik buildre megnézheted a pontszámot. Kattints egy buildre, vagy nyisd le az "Összes build" listát, keress benne és válassz: a pontok, a leggyengébb mod és a craft ötletek is arra a buildre vonatkoznak. A "Vissza" gomb visszahozza a szokásos nézetet, a build melletti ↗ pedig továbbra is a poe.ninját nyitja meg.
+- Item Rarity is now a loot bonus: it no longer counts as a key mod, a missing Rarity never lowers the score, and it only adds points when the other mods are good. A weak item with two T1 Rarity mods stays a weak item. Rarity mods have their own "loot" label.
+  HU: Az Item Rarity mostantól loot bónusz: már nem kulcsmod, a hiánya sosem viszi lejjebb a pontszámot, és csak akkor ad pontot, ha a többi mod jó. Egy gyenge item két T1 Rarityvel is gyenge marad. A Rarity modok külön "loot" jelölést kapnak.
 - The yellow "weights not known" note only shows where it matters: when no weights are known for the item type (swords, traps, targes, crest and tower shields), or for a key mod on the item, which it names.
   HU: A sárga "nem ismert weight" jelzés csak ott jelenik meg, ahol számít: ha az itemtípusnak egyáltalán nincs ismert weightje (kardok, trapek, targe, crest és tower shield), vagy ha az item egyik kulcsmodjáé hiányzik, és ezt a modot meg is nevezi.
 - Jewels: Desecrate (Cranium) is now suggested too, for an open slot or as a replacement, and an unrevealed desecrated mod on a jewel gets its list of best results.
@@ -16,10 +22,6 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
   HU: Igazságosabb "leggyengébb" jelölés: ha egy jó mod egy másik népszerű buildnek kell (pl. increased Fire Damage gyűrűn az Oil Grenade-nek), a program már nem jelöli leggyengébbnek, hanem kiírja, melyik buildnek kell. A pontszámok nem változnak. (Dzsoza1 észrevétele alapján)
 - New "Also suits" row under the best builds: up to 2 more builds that especially look for a good mod of the item, with the item's score for them. (Reported by Dzsoza1)
   HU: Új "Ezeknek is jó lehet" sor a legjobb buildek alatt: legfeljebb 2 további build, amely kifejezetten keresi az item egyik jó modját, az itemnek náluk elért pontszámával. (Dzsoza1 észrevétele alapján)
-- New: score for any build. Click a build, or open "All builds" and search, and the whole panel (points, weakest mod, crafting ideas) is measured against that build; "Back" returns to the normal view. The ↗ next to a build still opens poe.ninja.
-  HU: Új: pontszám bármelyik buildre. Kattints egy buildre, vagy nyisd ki az "Összes build" listát és keress benne: az egész panel (pontok, leggyengébb mod, crafting ötletek) ahhoz a buildhez mér, a "Vissza" gomb pedig visszahozza a szokásos nézetet. A build melletti ↗ továbbra is a poe.ninja-t nyitja meg.
-- Item Rarity is now a loot bonus: it no longer counts as a key mod, a missing Rarity never lowers the score, and it only adds points when the other mods are good. A weak item with two T1 Rarity mods stays a weak item. Rarity mods have their own "loot" label.
-  HU: Az Item Rarity mostantól loot bónusz: már nem kulcsmod, a hiánya sosem viszi lejjebb a pontszámot, és csak akkor ad pontot, ha a többi mod jó. Egy gyenge item két T1 Rarityvel is gyenge marad. A Rarity modok külön "loot" jelölést kapnak.
 
 ## v0.9.3 (2026-12-22)
 
