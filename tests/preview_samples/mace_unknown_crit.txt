@@ -1,0 +1,15 @@
+Item Class: Two Hand Maces
+Rarity: Rare
+Miracle Bane
+Tawhoan Greatclub
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Icy" (Tier: 5) — Damage, Elemental, Cold, Attack }
+Adds 34(33-39) to 55(50-59) Cold Damage
+{ Prefix Modifier "Tempered" (Tier: 4) — Damage, Physical, Attack }
+Adds 23(19-29) to 44(37-49) Physical Damage
+{ Suffix Modifier "of the Brute" (Tier: 8) — Attribute }
++7(5-8) to Strength
+{ Suffix Modifier "of Rupturing" (Tier: 4) — Attack, Critical }
+36(35-39)% increased Critical Hit Chance

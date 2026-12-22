@@ -6,6 +6,9 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- The yellow "weights not known" note only shows where it matters: when no weights are known for the item type (swords, traps, targes, crest and tower shields), or for a key mod on the item, which it names.
+  HU: A sárga "nem ismert weight" jelzés csak ott jelenik meg, ahol számít: ha az itemtípusnak egyáltalán nincs ismert weightje (kardok, trapek, targe, crest és tower shield), vagy ha az item egyik kulcsmodjáé hiányzik, és ezt a modot meg is nevezi.
+
 ## v0.9.3 (2026-12-22)
 
 - Fairer scores: items with mediocre mods no longer score high because of a popular ring / amulet base, a single "rare" mod whose real roll weight is unknown, or a hybrid defence mod. Many average items score 0.3-1 lower, a few rings and amulets more. (Reported by day48590)

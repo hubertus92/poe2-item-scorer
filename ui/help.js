@@ -10,7 +10,7 @@ const L = [
   [["tag"], "Base +2.0", "Bonus/penalty for the item base (how popular this base is among top builds).", "Az item base-ének bónusza/büntetése (mennyire népszerű ez a base a top buildeknél)."],
   [["tag opn"], "2 open prefix", "Free prefix/suffix slots: you can still craft a mod there.", "Szabad prefix/suffix helyek: még craftolhatsz oda modot."],
   [["keyline"], "★ 2 key mods", "Yellow banner: the best mods of the item (key mods); \"held back by weak mods\" = the other mods drag it down.", "Sárga sáv: az item legjobb modjai (kulcsmodok); a \"held back\" azt jelenti, hogy a gyengébb modok lehúzzák."],
-  [["y"], "⚠", "Yellow line under the item name: the exact roll weights of some mods are not known yet for this item, so the score may be less accurate.", "Sárga sor az item neve alatt: ennél az itemnél még nem ismert minden mod pontos weightje, ezért a pontszám pontatlanabb lehet."],
+  [["y"], "⚠", "Yellow line under the item name: the roll weights are not known yet for this item type, or for the key mod it names, so the score may be less accurate.", "Sárga sor az item neve alatt: ennél az itemtípusnál vagy a megnevezett kulcsmodnál még nem ismert a weight, ezért a pontszám pontatlanabb lehet."],
   ["H", "Mods list", "Modok listája"],
   [["t"], "T1 S", "Tier (T1 = best) and slot: P = prefix, S = suffix.", "Tier (T1 = legjobb) és hely: P = prefix, S = suffix."],
   [["n r"], "−0.13", "Points of the mod. Red = at most 0.2 (useless or hurting), green = 1.2 or more (strong). The bar shows the same.", "A mod pontja. Piros = legfeljebb 0,2 (haszontalan vagy árt), zöld = 1,2 vagy több (erős). A sáv ugyanezt mutatja."],

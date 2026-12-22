@@ -6,7 +6,7 @@ import { itemPower, socketRule, QUALITY } from "./power.js";
 export const CFG = {
   minIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildCoreW: 0.75, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
   unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, essPenStat: { "base_movement_velocity_+%": 2.5 }, openMulByClass: { Belt: { p: 0.4, s: 1.0 } }, baseMulByClass: { Belt: 0.5 }, resMulByClass: { Belt: { ele: 1.1, chaos: 1.0 } }, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
-  openRareMul: 0.5, coreModMax: 1.0, coreMax: 3, baseFullM: 0.4, eleFamClasses: ["Wand", "Staff"], eleFamAllW: 0.5, weightsUnknownShare: 0.25,
+  openRareMul: 0.5, coreModMax: 1.0, coreMax: 3, baseFullM: 0.4, eleFamClasses: ["Wand", "Staff"], eleFamAllW: 0.5,
   topTierW: 0.5, topTierK: 20, lowTierShare: 0.07, weaponFocusMin: 0.77,
 };
 // poe2db lists weight 1 when it has no data for a mod.
@@ -103,15 +103,15 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const count = tierData(m, cls)[0], t = (CFG.topTierW * count) / (count + CFG.topTierK); // few items = less trust
     return Math.min(q, (1 - t) * q + t * share);
   };
-  // True when the roll weights behind the score are not known: a large part of the class's mods, or a mod on the item itself.
-  // Mods that are not in the table (essence, desecrated) don't count. Jewels don't use roll weights.
-  function weightsUnknownFor(item) {
-    const cls = item.baseClass;
-    if (cls === "Jewel") return false;
+  // Which roll weights behind the score are not known: "all" (no real weight for the whole item type), or the texts of the
+  // item's key mods without one. Weights only change the key mod bonus, so an unknown weight on any other mod doesn't matter.
+  // Jewels don't use roll weights.
+  function weightsUnknownFor(item, modsV) {
+    if (item.baseClass === "Jewel") return null;
     const page = weightPage(item);
-    const all = Object.values(page);
-    if (!all.length || all.filter((w) => w === UNKNOWN_WEIGHT).length >= CFG.weightsUnknownShare * all.length) return true;
-    return item.mods.some((pm) => pm.match && page[pm.match.id] === UNKNOWN_WEIGHT);
+    if (Object.values(page).every((w) => w === UNKNOWN_WEIGHT)) return "all";
+    const list = modsV.filter((x) => x.core > 0 && page[x.pm.match?.id] === UNKNOWN_WEIGHT).map((x) => x.pm.lines.join(" / "));
+    return list.length ? list : null;
   }
   const coreBonusOf = (w, q, weight) => {
     if (w < 0.75 || q < 0.85) return 0;
@@ -870,7 +870,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       ref: { build: disp.g.build, n: disp.g.n },
       lowDataInfo: all.n < CFG.lowDataN ? { cls, n: all.n } : null,
       lowData: all.n < CFG.lowDataN ? `Few data for ${cls} (${all.n} rares)` : null,
-      weightsUnknown: weightsUnknownFor(item),
+      weightsUnknown: weightsUnknownFor(item, disp.modsV),
       mods: disp.modsV.map((x) => ({
         text: x.pm.lines.join(" / "), gen: x.pm.gen, tier: x.pm.tier, fractured: x.pm.fractured,
         desecrated: !!x.pm.desecrated, crafted: !!x.pm.crafted,
