@@ -59,6 +59,13 @@ function section(title, right) {
 }
 
 let lastResult = null;
+// Per-build view: the panel scored for one build. The item's normal result is kept for "Back".
+let itemText = "", mainResult = null, listOpen = false;
+function showBuild(build) {
+  render(build ? scorer.score(itemText, { build }) : mainResult);
+  $body.scrollTop = 0;
+  fitAndShow();
+}
 function showHelp() {
   $body.replaceChildren(renderHelp(getLang(), el, t("helpBack"), () => { if (lastResult) render(lastResult); else $body.replaceChildren(el("div", "msg", t("ready"))); fitAndShow(); }, openUrl));
   $footL.textContent = "";
@@ -76,6 +83,18 @@ export function render(r) {
   }
   const it = r.item;
 
+  if (r.focus) {
+    const bar = el("div", "bview"), name = el("div"), back = el("a", "bback", t("bvBack"));
+    const link = el("a", "blinkout", " ↗");
+    link.title = t("buildTip");
+    link.addEventListener("click", () => openUrl(ninjaUrl(r.focus.build)));
+    const b = el("b", "", r.focus.build);
+    b.append(link);
+    name.append(el("div", "dim", t("bvFor", { n: r.focus.n })), b);
+    back.addEventListener("click", () => showBuild(null));
+    bar.append(name, back);
+    $body.append(bar);
+  }
   const head = section();
   const hd = el("div", "head");
   const left = el("div");
@@ -100,7 +119,7 @@ export function render(r) {
   if (r.special?.length) head.append(el("div", "dim note", t("spScore")));
   const keys = r.mods.filter((m) => m.core > 0);
   if (keys.length >= 2) {
-    const weak = r.mods.filter((m) => m.w < 0.15 && !m.wantedBy).length;
+    const weak = r.mods.filter((m) => m.w < 0.15 && !m.wantedBy && m.rarity === null).length;
     const list = keys.map((m) => `${cleanText(m.text)} (T${m.tier || "?"})`).join(" + ");
     head.append(el("span", "keyline", t("keyMods", { n: keys.length, list }) + (weak ? t("held", { k: weak }) : "")));
   }
@@ -119,12 +138,19 @@ export function render(r) {
     if (m.core > 0) mid.append(el("span", "star", "★"));
     mid.append(label);
     if (isWeak) mid.append(el("span", "r", "  " + t("weakestTag")));
+    if (m.rarity !== null) {
+      row.classList.add("rar");
+      const tag = el("span", "loot", t("lootTag"));
+      tag.title = t("lootTip");
+      mid.append(tag);
+      if (m.rarity < 1) mid.append(el("div", "dim bl", t(m.rarity > 0 ? "lootPart" : "lootNone")));
+    }
     if (m.wantedBy && !r.reveal) mid.append(el("div", "dim bl", t("wantedBy", { b: m.wantedBy })));
     const bar = el("div", "bar"), fill = el("i");
     fill.style.width = Math.max(2, Math.min(100, (m.points / 2.0) * 100)) + "%";
-    if (m.points <= 0.2) fill.style.background = "#c55";
+    if (m.rarity !== null) fill.style.background = "#c79a3a"; else if (m.points <= 0.2) fill.style.background = "#c55";
     bar.append(fill); mid.append(bar);
-    row.append(mid, el("span", "n " + (m.points >= 1.2 ? "g" : m.points <= 0.2 ? "r" : ""), m.points.toFixed(2)));
+    row.append(mid, el("span", "n " + (m.points >= 1.2 ? "g" : m.rarity !== null ? "" : m.points <= 0.2 ? "r" : ""), m.points.toFixed(2)));
     mods.append(row);
     modRows.push({ row, m });
   }
@@ -193,14 +219,38 @@ export function render(r) {
     const b = section(t("bestBuilds"));
     const tags = (list) => {
       for (const x of list) {
-        const a = el("span", "tag blink", `${x.build} ${x.score.toFixed(1)} ↗`);
-        a.title = t("buildTip");
-        a.addEventListener("click", () => openUrl(ninjaUrl(x.build)));
+        const a = el("span", "tag blink" + (x.build === r.focus?.build ? " on" : ""), `${x.build} ${x.score.toFixed(1)}`), out = el("span", "blinkout", " ↗");
+        a.title = t("bvTip");
+        out.title = t("buildTip");
+        a.addEventListener("click", () => showBuild(x.build));
+        out.addEventListener("click", (e) => { e.stopPropagation(); openUrl(ninjaUrl(x.build)); });
+        a.append(out);
         b.append(a);
       }
     };
     tags(r.topBuilds);
     if (r.alsoSuits?.length) { const h = el("div", "dim hd", t("alsoSuits")); h.title = t("alsoSuitsTip"); b.append(h); tags(r.alsoSuits); }
+    if (r.allBuilds.length > 3) {
+      const wrap = el("div", "blist"), head = el("div", "blhead"), box = el("div"), find = el("input"), rows = el("div", "blrows");
+      find.placeholder = t("bvSearch");
+      r.allBuilds.forEach((x, i) => {
+        const row = el("div", "blrow" + (x.build === r.focus?.build ? " on" : ""));
+        row.title = t("bvTip");
+        row.append(el("span", "", `${i + 1}. ${x.build}`), el("b", scoreCls(x.score), x.score.toFixed(1)));
+        row.addEventListener("click", () => showBuild(x.build));
+        rows.append(row);
+      });
+      find.addEventListener("input", () => {
+        const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+        r.allBuilds.forEach((x, i) => { rows.children[i].hidden = !words.every((w) => x.build.toLowerCase().includes(w)); });
+      });
+      box.append(find, rows);
+      const show = () => { box.hidden = !listOpen; head.textContent = `${listOpen ? "▾" : "▸"} ${t("bvAll", { n: r.allBuilds.length })}`; };
+      head.addEventListener("click", () => { listOpen = !listOpen; show(); fitAndShow(); if (listOpen) wrap.scrollIntoView({ block: "nearest" }); });
+      show();
+      wrap.append(head, box);
+      b.append(wrap);
+    }
     return b;
   };
   const targetedSec = () => {
@@ -448,7 +498,8 @@ function fitAndShow() {
 let pendingText = null;
 function onItemText(text) {
   if (!scorer) { pendingText = text; return; } // data still loading: render as soon as it is ready
-  try { render(scorer.score(text)); } catch (e) { render({ error: t("readFail") }); console.error(e); }
+  listOpen = false; itemText = text;
+  try { render((mainResult = scorer.score(text))); } catch (e) { render({ error: t("readFail") }); console.error(e); }
   fitAndShow();
 }
 
