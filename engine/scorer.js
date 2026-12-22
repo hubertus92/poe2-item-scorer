@@ -8,7 +8,7 @@ export const CFG = {
   unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, essPenStat: { "base_movement_velocity_+%": 2.5 }, openMulByClass: { Belt: { p: 0.4, s: 1.0 } }, baseMulByClass: { Belt: 0.5 }, resMulByClass: { Belt: { ele: 1.1, chaos: 1.0 } }, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
   openRareMul: 0.5, coreModMax: 1.0, coreMax: 3, baseFullM: 0.4, eleFamClasses: ["Wand", "Staff"], eleFamAllW: 0.5,
   topTierW: 0.5, topTierK: 20, lowTierShare: 0.07, weaponFocusMin: 0.77, wantedW: 0.4, wantedMinN: 30, wantedQ: 0.6, suitsLift: 3, suitsMinScore: 0.6,
-  rarityMax: 1.0, rarityFrom: 0.35, rarityFull: 0.7,
+  leadGap: 0.3, rarityMax: 1.0, rarityFrom: 0.35, rarityFull: 0.7,
 };
 // poe2db lists weight 1 when it has no data for a mod.
 const UNKNOWN_WEIGHT = 1;
@@ -759,6 +759,13 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       r.factor *= t;
     }
     const builds = results.filter((r) => r.g.build !== "ALL").sort((a, b) => b.score - a.score);
+    // Armour: builds with nearly the same score are led by the one that wears this armour type the most, so a build with a
+    // few such pieces does not win by a tenth of a point.
+    if (!focus && builds[0]?.g.attr) {
+      const share = (r) => r.g.n / r.g.tot, gap = (r) => Math.round(builds[0].score * 10) - Math.round(r.score * 10);
+      const lead = builds.filter((r) => gap(r) <= CFG.leadGap * 10).reduce((a, b) => (share(b) > share(a) ? b : a));
+      builds.unshift(...builds.splice(builds.indexOf(lead), 1));
+    }
     const globalR = results.find((r) => r.g.build === "ALL");
     const best = builds.find((r) => r.g.build === focus) || builds[0] || globalR;
     const pwEff = pct === null ? 0 : pw;
@@ -897,6 +904,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       alsoSuits,
       focus: focus && { build: focus, n: best.g.n },
       allBuilds: builds.map((r) => ({ build: r.g.build, score: round1(r.score), n: r.g.n })),
+      // the leading build is not the one with the highest score (see leadGap)
+      leadByWear: !focus && builds.length > 1 && round1(builds[0].score) < round1(builds[1].score),
       topBuilds: builds.slice(0, 3).map((r) => ({ build: r.g.build, score: round1(r.score), n: r.g.n })),
       baseBonus: +(scale * disp.bb).toFixed(2),
       coreBonus: +(scale * disp.coreBonus).toFixed(2),

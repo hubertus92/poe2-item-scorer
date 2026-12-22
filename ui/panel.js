@@ -233,9 +233,11 @@ export function render(r) {
     const wants = new Map(main.alsoSuits.map((x) => [x.build, x.mod]));
     const find = el("input"), rows = el("div", "blrows"), more = el("div", "blhead");
     find.placeholder = t("bvSearch");
-    const list = r.allBuilds.map((x, i) => {
+    // the order of the normal view stays while one build is viewed
+    const list = main.allBuilds.map((x, i) => {
       const on = x.build === r.ref.build, mod = wants.get(x.build);
       const row = el("div", "blrow" + (on ? " on" : "")), lab = el("div", "", `${i + 1}. ${x.build}`);
+      if (i === 0 && main.leadByWear) lab.append(el("div", "blwant", t("bvLead")));
       if (mod) lab.append(el("div", "blwant", t("bvWants", { m: cleanText(mod) })));
       row.title = t("bvTip");
       row.append(lab, el("b", scoreCls(x.score), x.score.toFixed(1)));
