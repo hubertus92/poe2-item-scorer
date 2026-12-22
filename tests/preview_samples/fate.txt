@@ -1,0 +1,20 @@
+Item Class: Rings
+Rarity: Rare
+Fate Band
+Gold Ring
+--------
+Requires: Level 60
+--------
+Item Level: 81
+--------
+{ Implicit Modifier }
+10(6-15)% increased Rarity of Items found
+--------
+{ Prefix Modifier "Burnished" (Tier: 7) — Damage, Physical, Attack }
+Adds 4(4-6) to 6(6-10) Physical Damage to Attacks
+{ Prefix Modifier "Blazing" (Tier: 3) — Damage, Elemental, Fire }
+26(23-26)% increased Fire Damage
+{ Suffix Modifier "of Legerdemain" (Tier: 1) — Caster, Speed }
+19(19-20)% increased Cast Speed
+{ Suffix Modifier "of the Penguin" (Tier: 4) — Elemental, Cold, Resistance }
++26(26-30)% to Cold Resistance

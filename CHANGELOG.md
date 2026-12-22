@@ -6,6 +6,33 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Fairer scores: items with mediocre mods no longer score high because of a popular ring / amulet base, a single "rare" mod whose real roll weight is unknown, or a hybrid defence mod. Many average items score 0.3-1 lower, a few rings and amulets more. (Reported by day48590)
+  HU: Igazságosabb pontszámok: a közepes modokkal rendelkező itemek már nem kapnak magas pontot egy népszerű gyűrű / amulett base, egyetlen "ritka", de valójában ismeretlen weightű mod vagy egy hibrid védelmi mod miatt. Sok átlagos item 0,3-1 ponttal kevesebbet kap, néhány gyűrű és amulett többel is. (day48590 észrevétele alapján)
+- Stricter tiers: a tier is now measured against what top characters really wear, so tiers most of them have outgrown (e.g. T3-T4 resistances) give fewer points.
+  HU: Szigorúbb tierek: a program ahhoz méri a tiert, amit a top karakterek tényleg viselnek, így amit a többségük már kinőtt (pl. T3-T4 rezi), az kevesebb pontot ér.
+- Boots with a very low movement speed tier lose nearly as many points as boots without movement speed.
+  HU: A nagyon alacsony tierű movement speeddel rendelkező cipő majdnem annyi pontot veszít, mint amelyiken nincs movement speed.
+- Weapons: DPS is compared only with builds that really hit with the weapon, and a build that hardly cares about its weapon no longer sets the score (mostly daggers).
+  HU: Fegyverek: a DPS-t csak azokhoz a buildekhez méri, amelyek tényleg a fegyverrel ütnek, és amelyik buildnek alig számít a fegyvere, az már nem adhatja a pontszámot (főleg daggereknél).
+- Fixed: rare key mods on shields, bucklers and foci got too small a bonus.
+  HU: Javítva: a ritka kulcsmodok shielden, buckleren és focuson túl kevés bónuszt kaptak.
+- Open prefix / suffix slots are worth half as much as before.
+  HU: A nyitott prefix / suffix helyek feleannyi pontot érnek, mint eddig.
+- Wands and staves: "Gain % of Damage as Extra Fire / Cold / Lightning / Chaos" is worth the same good points for every element.
+  HU: Wand és staff: a "Gain % of Damage as Extra Fire / Cold / Lightning / Chaos" minden elemnél ugyanolyan jó pontot ér.
+- The rows of the mods list now add up to the score: new DPS / Defence row on weapons and armour.
+  HU: A modok listájának sorai most már kiadják a pontszámot: új DPS / Védelem sor a fegyvereken és páncélokon.
+- A small yellow note shows when the exact mod weights are not known yet for the item, so its score may be inaccurate.
+  HU: Kis sárga jelzés mutatja, ha az itemnél még nem ismert minden mod pontos weightje, ezért a pontszám pontatlan lehet.
+- Simpler text for Desecrate with a lord omen.
+  HU: Egyszerűbb szöveg a lord omenes Desecrate-nél.
+- The "Esc" text at the bottom is now a clickable "Close (Esc)" button.
+  HU: Az alsó "Esc" felirat most kattintható "Bezár (Esc)" gomb.
+- Special mods have their own header, and the panel says that the score does not include them.
+  HU: A speciális modok saját fejlécet kaptak, és a panel kiírja, hogy a pontszámban nincsenek benne.
+- Linux (XWayland): the automatic copy now works with the hotkey on systems where you had to copy the item by hand first. (Reported and first fixed by Bandi158, #23)
+  HU: Linux (XWayland): a gyorsgombbal az automatikus másolás azokon a gépeken is működik, ahol eddig előbb kézzel kellett kimásolni az itemet. (Bandi158 jelentette és javította először, #23)
+
 ## v0.9.2 (2026-12-22)
 
 - "Check for updates" button in Settings and in the tray menu: it tells you whether you have the latest version. (The automatic check stays as it was.)
