@@ -72,3 +72,16 @@ Per **build archetype** `b` (currently 10 builds, ~320 chars) plus `global`, per
 
 ## Special mods (not scored, flagged)
 Genesis Tree (Caster / Minion / Otherworldly), Bloodmarks, jewel desecrated "Lightless" mods and corrupted implicits only come from non-targetable sources and can be very expensive. They are removed from the item before scoring (0 points, their prefix/suffix slot is taken out of the slot count, never the weakest mod). The panel shows them with a white background, bold red text and a red star next to the score ("Potentially expensive mod – check manually"). A Genesis/Bloodmark mod that also rolls normally on the base (same text and name) is not special. Data: `data/special_mods.json`, built by `tools/build_special_mods.py` from poe2db class pages. Amanamu / Kurgal / Ulaman desecrated mods are omen-targetable and scored normally.
+
+## 10. Scoring fixes (0.9.3, 2026-12-22)
+All constants are in `CFG` (`engine/scorer.js`).
+- **Unknown roll weights:** weight 1 in `data/mod_weights.json` means "poe2db has no data", not "ultra rare". The key mod bonus treats it like a missing weight (no rarity multiplier).
+- **Key mod bonus:** at most 1.0 per mod (`coreModMax`), 3 in total (`coreMax`).
+- **Ring / amulet base bonus:** a positive bonus is multiplied by `clamp((sum of the filled mods' v / ideal) / 0.4, 0, 1)`. A negative one is unchanged.
+- **Hybrid defence mods** (2+ stats, one of them a local armour / evasion / ES `+%`): `w = min(1, sum(share x best roll in this mod family / best roll of the pure mod))`. No lift.
+- **Open slots** on rares are worth half of the former value (`openRareMul`). Unrevealed slots, magic items and the belt multipliers are unchanged.
+- **Ideal item:** may contain at most one essence / alloy mod of the class (`data/targeted.json`) if that raises the ideal.
+- **Wand / staff "Gain x% of Damage as Extra fire / cold / lightning / chaos"** is one family: `w = max(own w, min(1, sum of the four shares / maxStat), 0.5 x the same in the ALL group)`, at most 2 of them in the ideal item.
+- **Rows add up:** every row is returned scaled by the share of the mods part (1 − power weight), plus a DPS / defence row (`powerPts`) and, only when the 0–10 limits cut the score, `limitAdj`. The build bonus is not scaled.
+- **`weightsUnknown`** (panel note): true when at least 25% of the class's mods have weight 1, the class / defence type has no weight table, or a mod on the item has weight 1. Mods that are missing from the table (essence, desecrated) don't count. Jewels don't use roll weights.
+- Dagger lift was rebuilt with real weights from the 1204 character dump (`poe2_chars_v2_2026-12-19.json`), the one `data/scoring_data.json` is built from.
