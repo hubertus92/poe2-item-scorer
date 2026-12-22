@@ -47,7 +47,7 @@ mod imp {
     }
 
     /// Sends Ctrl(+Alt)+C as ONE SendInput call (one action as far as the game is concerned).
-    pub fn send_copy(with_alt: bool) {
+    pub fn send_copy(with_alt: bool) -> Result<(), String> {
         let key = |vk: VIRTUAL_KEY, up: bool| INPUT {
             r#type: INPUT_KEYBOARD,
             Anonymous: INPUT_0 {
@@ -73,41 +73,85 @@ mod imp {
         unsafe {
             SendInput(&v, std::mem::size_of::<INPUT>() as i32);
         }
+        Ok(())
     }
 }
 
 #[cfg(target_os = "linux")]
 mod imp {
+    use std::sync::Mutex;
+    use std::time::Duration;
     use x11rb::connection::Connection;
     use x11rb::protocol::xproto::*;
     use x11rb::protocol::xtest::fake_input;
+    use x11rb::rust_connection::RustConnection;
+
+    /// One X11 connection kept open: events from a connection that closes right away can get lost under XWayland.
+    static X11: Mutex<Option<(RustConnection, u32)>> = Mutex::new(None);
+
+    /// Runs `f` on the shared connection (connection, root window); after an error the next call reconnects.
+    fn with_x11<T>(f: impl FnOnce(&RustConnection, u32) -> Result<T, String>) -> Result<T, String> {
+        let mut guard = X11.lock().map_err(|e| e.to_string())?;
+        let (conn, root) = match guard.take() {
+            Some(c) => c,
+            None => {
+                let (conn, screen) = x11rb::connect(None).map_err(|e| format!("x11 connect: {e}"))?;
+                let root = conn.setup().roots[screen].root;
+                (conn, root)
+            }
+        };
+        let result = f(&conn, root);
+        if result.is_ok() {
+            *guard = Some((conn, root));
+        }
+        result
+    }
 
     pub fn foreground() -> Option<(isize, String)> { None }
     pub fn set_foreground(_h: isize) {}
     pub fn window_rect(_h: isize) -> Option<(i32, i32, i32, i32)> { None }
-    pub fn modifiers_down() -> bool { false }
+
+    pub fn modifiers_down() -> bool {
+        with_x11(|conn, root| {
+            let reply = query_pointer(conn, root).map_err(|e| e.to_string())?.reply().map_err(|e| e.to_string())?;
+            let mods = KeyButMask::SHIFT | KeyButMask::CONTROL | KeyButMask::MOD1 | KeyButMask::MOD4;
+            Ok(u16::from(reply.mask) & u16::from(mods) != 0)
+        })
+        .unwrap_or(false)
+    }
 
     /// Wayland does not allow fake key events: the user copies by hand there.
     pub fn is_wayland() -> bool {
         std::env::var("WAYLAND_DISPLAY").is_ok() && std::env::var("DISPLAY").is_err()
     }
 
-    /// X11: Ctrl(+Alt)+C through the XTEST extension, all requests flushed together (evdev keycodes: Ctrl 37, Alt 64, C 54).
-    pub fn send_copy(with_alt: bool) {
-        let Ok((conn, screen)) = x11rb::connect(None) else { return };
-        let root = conn.setup().roots[screen].root;
-        let mut keys = vec![37u8];
-        if with_alt {
-            keys.push(64);
-        }
-        keys.push(54);
-        for k in &keys {
-            let _ = fake_input(&conn, KEY_PRESS_EVENT, *k, 0, root, 0, 0, 0);
-        }
-        for k in keys.iter().rev() {
-            let _ = fake_input(&conn, KEY_RELEASE_EVENT, *k, 0, root, 0, 0, 0);
-        }
-        let _ = conn.flush();
+    /// X11: Ctrl(+Alt)+C through the XTEST extension, with short pauses so XWayland and Proton notice each key
+    /// (evdev keycodes: Ctrl 37, Alt 64, C 54).
+    pub fn send_copy(with_alt: bool) -> Result<(), String> {
+        let keys: &[u8] = if with_alt { &[37, 64, 54] } else { &[37, 54] };
+        with_x11(|conn, root| {
+            let send = |kind: u8, key: u8| -> Result<(), String> {
+                fake_input(conn, kind, key, 0, root, 0, 0, 0)
+                    .map_err(|e| format!("xtest key {key}: {e}"))?
+                    .check()
+                    .map_err(|e| format!("xtest key {key}: {e}"))
+            };
+            let mut result = Ok(());
+            for k in keys {
+                result = send(KEY_PRESS_EVENT, *k);
+                if result.is_err() {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(15));
+            }
+            std::thread::sleep(Duration::from_millis(15));
+            // Always release every key, even after a failed press, so that Ctrl or Alt cannot stay stuck.
+            for k in keys.iter().rev() {
+                result = result.and(send(KEY_RELEASE_EVENT, *k));
+                std::thread::sleep(Duration::from_millis(15));
+            }
+            result
+        })
     }
 }
 
@@ -118,7 +162,7 @@ mod imp {
     pub fn window_rect(_h: isize) -> Option<(i32, i32, i32, i32)> { None }
     pub fn modifiers_down() -> bool { false }
     pub fn is_wayland() -> bool { false }
-    pub fn send_copy(_with_alt: bool) {}
+    pub fn send_copy(_with_alt: bool) -> Result<(), String> { Ok(()) }
 }
 
 #[cfg(windows)]

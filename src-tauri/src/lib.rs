@@ -297,6 +297,9 @@ fn trigger(app: &AppHandle, manual: bool) {
     st.busy.store(false, Ordering::SeqCst);
 }
 
+/// Put on the clipboard on Linux before the copy keystroke; anything else that appears is the game's answer.
+const COPY_MARKER: &str = "__poe2_item_scorer_wait__";
+
 fn run_flow(app: &AppHandle, s: &Settings, manual: bool) {
     let st = app.state::<AppState>();
     let Some(panel) = app.get_webview_window("panel") else { return };
@@ -332,16 +335,25 @@ fn run_flow(app: &AppHandle, s: &Settings, manual: bool) {
     let Ok(mut cb) = arboard::Clipboard::new() else { return };
     let old = if s.restore_clipboard && !manual { cb.get_text().ok() } else { None };
     if !manual {
-        let _ = cb.clear();
-        sys::send_copy(s.advanced_copy);
+        // Linux clipboard managers (e.g. KDE Klipper) may undo a clear, so a marker text is written there instead.
+        if cfg!(target_os = "linux") {
+            let _ = cb.set_text(COPY_MARKER);
+        } else {
+            let _ = cb.clear();
+        }
+        if let Err(e) = sys::send_copy(s.advanced_copy) {
+            log(&format!("copy keystroke failed: {e}"));
+        }
     }
 
     let mut text = String::new();
     let t1 = Instant::now();
-    while t1.elapsed() < Duration::from_millis(if manual { 20 } else { 350 }) {
+    // Proton can answer the copy more slowly than the native Windows game.
+    let copy_wait = if cfg!(target_os = "linux") { 600 } else { 350 };
+    while t1.elapsed() < Duration::from_millis(if manual { 20 } else { copy_wait }) {
         std::thread::sleep(Duration::from_millis(10));
         if let Ok(t) = cb.get_text() {
-            if !t.is_empty() {
+            if !t.is_empty() && t != COPY_MARKER {
                 text = t;
                 break;
             }
@@ -349,6 +361,8 @@ fn run_flow(app: &AppHandle, s: &Settings, manual: bool) {
     }
     if let Some(o) = old {
         let _ = cb.set_text(o);
+    } else if cfg!(target_os = "linux") && !manual && text.is_empty() {
+        let _ = cb.clear(); // do not leave the marker behind
     }
     if text.is_empty() {
         log("clipboard stayed empty (no item under cursor or copy not accepted)");

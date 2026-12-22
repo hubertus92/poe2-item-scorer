@@ -6,6 +6,9 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Linux (XWayland): the automatic copy now works with the hotkey on systems where you had to copy the item by hand first. (Reported and first fixed by Bandi158, #23)
+  HU: Linux (XWayland): a gyorsgombbal az automatikus másolás azokon a gépeken is működik, ahol eddig előbb kézzel kellett kimásolni az itemet. (Bandi158 jelentette és javította először, #23)
+
 ## v0.9.2 (2026-12-22)
 
 - "Check for updates" button in Settings and in the tray menu: it tells you whether you have the latest version. (The automatic check stays as it was.)
