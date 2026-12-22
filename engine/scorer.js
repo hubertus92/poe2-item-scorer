@@ -7,6 +7,7 @@ export const CFG = {
   minIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildCoreW: 0.75, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
   unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, essPenStat: { "base_movement_velocity_+%": 2.5 }, openMulByClass: { Belt: { p: 0.4, s: 1.0 } }, baseMulByClass: { Belt: 0.5 }, resMulByClass: { Belt: { ele: 1.1, chaos: 1.0 } }, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
   openRareMul: 0.5, coreModMax: 1.0, coreMax: 3, baseFullM: 0.4, eleFamClasses: ["Wand", "Staff"], eleFamAllW: 0.5, weightsUnknownShare: 0.25,
+  topTierW: 0.5, topTierK: 20, lowTierShare: 0.07, weaponFocusMin: 0.77,
 };
 // poe2db lists weight 1 when it has no data for a mod.
 const UNKNOWN_WEIGHT = 1;
@@ -86,19 +87,34 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
   const poolCache = new Map();
   const attrOf = (base) => (bases[base]?.t || []).find((t) => t.endsWith("_armour") && t !== "body_armour");
   // Key mods (T1/T2 of a build-relevant mod) get a bonus, bigger when the mod is hard to roll (spawn weight).
-  const weightPage = (item) => modWeights[`${item.baseClass}|${attrOf(item.base) || "-"}`] || {};
+  // Pages are per class and defence type, or per class only (shields, bucklers, foci).
+  const weightPage = (item) => modWeights[`${item.baseClass}|${attrOf(item.base) || "-"}`] || modWeights[`${item.baseClass}|-`] || {};
+  // Share of the top characters' items with this mod that have this tier or a worse one (T1 = 1), or null without data.
+  const tierData = (m, cls) => groupsByClass.get(cls)?.find((g) => g.build === "ALL")?.tiers?.[m.t]; // [n, share of T1, T2, ...]
+  const tierShare = (m, tier, cls) => {
+    const d = tierData(m, cls);
+    return !d || !tier ? null : d.slice(tier).reduce((a, b) => a + b, 0);
+  };
+  // Tier quality measured against the tiers top characters wear: a tier most of them have outgrown is worth less.
+  // It only ever lowers the fixed value, so new data makes the scoring stricter by itself.
+  const topTierQ = (m, tier, n, cls) => {
+    const q = tierQ(tier, n), share = tierShare(m, tier, cls);
+    if (share === null) return q;
+    const count = tierData(m, cls)[0], t = (CFG.topTierW * count) / (count + CFG.topTierK); // few items = less trust
+    return Math.min(q, (1 - t) * q + t * share);
+  };
   // True when the roll weights behind the score are not known: a large part of the class's mods, or a mod on the item itself.
   // Mods that are not in the table (essence, desecrated) don't count. Jewels don't use roll weights.
   function weightsUnknownFor(item) {
     const cls = item.baseClass;
     if (cls === "Jewel") return false;
-    const page = modWeights[`${cls}|${attrOf(item.base) || "-"}`] || modWeights[`${cls}|-`];
-    const all = Object.values(page || {});
+    const page = weightPage(item);
+    const all = Object.values(page);
     if (!all.length || all.filter((w) => w === UNKNOWN_WEIGHT).length >= CFG.weightsUnknownShare * all.length) return true;
     return item.mods.some((pm) => pm.match && page[pm.match.id] === UNKNOWN_WEIGHT);
   }
-  const coreBonusOf = (w, v, weight) => {
-    if (w < 0.75 || v < 0.85 * w) return 0;
+  const coreBonusOf = (w, q, weight) => {
+    if (w < 0.75 || q < 0.85) return 0;
     const r = weight && weight !== UNKNOWN_WEIGHT ? Math.max(1, Math.min(10, 1000 / weight)) : 1;
     return Math.min(CFG.coreModMax, 0.4 * (1 + Math.log2(r)) * w);
   };
@@ -242,11 +258,12 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     return sum / core.length;
   }
 
+  const rollAdj = (pm) => (pm.tier ? (pm.roll - 0.5) * 0.1 : 0);
   function modValue(pm, w, pool) {
     if (pm.fractured && w < CFG.offBuildW) return CFG.badFracV;
     if (w < CFG.offBuildW) return CFG.offBuildV;
-    const q = tierQ(pm.tier, pm.match && pool.types.get(pm.match.t)?.length) + (pm.tier ? (pm.roll - 0.5) * 0.1 : 0);
-    let v = w * q;
+    const n = pm.match && pool.types.get(pm.match.t)?.length;
+    let v = w * ((pm.match ? topTierQ(pm.match, pm.tier, n, pool.cls) : tierQ(pm.tier, n)) + rollAdj(pm));
     if (pm.fractured && w >= CFG.goodFracW) v *= CFG.goodFracMul;
     return v;
   }
@@ -272,7 +289,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const vOpen = item.corrupted ? 0 : isMagic ? CFG.vOpenMagic : CFG.vOpenRare * CFG.openRareMul;
     const modsV = item.mods.map((pm) => {
       const w = pm.match ? Math.max(wOf(pm.match, g), wBoost ? wBoost(pm.match) : 0) : 0;
-      return { pm, w, v: modValue(pm, w, pool) };
+      const v = modValue(pm, w, pool);
+      return { pm, w, v, v1: v };
     });
     // a third (or more) elemental resistance is worth much less: top items rarely have three
     const isEleMod = (m) => m.s.some((q) => aliasList(q[0]).includes("pseudo_elemental_resistance"));
@@ -286,10 +304,22 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     for (const pm of item.mods) if (pm.match) for (const q of pm.match.s) for (const t of aliasList(q[0])) haveCnt.set(t, (haveCnt.get(t) || 0) + 1);
     const miss = essList.filter((k) => !(haveCnt.get(k) > 0));
     const missPen = miss.reduce((a, k) => a + (CFG.essPenStat[k] || 0), 0) + Math.min(CFG.essCap, CFG.essPen * miss.filter((k) => !CFG.essPenStat[k]).length);
+    // A tier almost no top item has (e.g. T6 movement speed) is close to not having the stat at all: it gets that share of the penalty.
+    let lowPen = 0;
+    const low = [];
+    if (essList.length) for (const x of modsV) {
+      const pen = x.pm.match ? Math.max(0, ...x.pm.match.s.map(([k]) => (essList.includes(k) && CFG.essPenStat[k]) || 0)) : 0;
+      const share = pen ? tierShare(x.pm.match, x.pm.tier, item.baseClass) : null;
+      if (share === null || share >= CFG.lowTierShare) continue;
+      lowPen += pen * (1 - share / CFG.lowTierShare);
+      low.push(x.pm.lines.join(" / "));
+    }
     let coreSum = 0;
     if (!isMagic && item.baseClass !== "Jewel") {
       const wp = weightPage(item);
-      for (const x of modsV) { x.core = coreBonusOf(x.w, x.v, wp[x.pm.match?.id]); coreSum += x.core; }
+      // the plain tier value decides what a key mod is (T1 / T2), incl. what the slot rules above did to the mod
+      const coreQ = (x) => (tierQ(x.pm.tier, x.pm.match && pool.types.get(x.pm.match.t)?.length) + rollAdj(x.pm)) * (x.v / x.v1) * (x.pm.fractured ? CFG.goodFracMul : 1);
+      for (const x of modsV) { x.core = x.v <= 0 ? 0 : coreBonusOf(x.w, coreQ(x), wp[x.pm.match?.id]); coreSum += x.core; }
     }
     const [idealP, idealS] = idealFor(g, pool, nP, nS);
     const ideal = Math.max(idealP + idealS, 1e-6);
@@ -327,10 +357,10 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       bb += (baseSig.get(item.baseClass)?.(item.base) || 0) * CFG.baseSigMax;
       // On jewellery a good base is only worth its bonus when the mods are good too.
       if (bb > 0 && CFG.baseSigClasses.includes(item.baseClass)) bb *= Math.max(0, Math.min(1, filledV / ideal / CFG.baseFullM));
-      mw = 9; fixed = bb + C + coreBonus - missPen; modW = 0.9;
+      mw = 9; fixed = bb + C + coreBonus - missPen - lowPen; modW = 0.9;
     }
     const score = Math.max(0, Math.min(10, mw * M + fixed));
-    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, vOpenP, vOpenS, unrevV, unit, mw, fixed, modW, bb, coreSum, coreBonus, missPen, missList: miss.map((k) => { for (const l of pool.types.values()) if (l[0].s.some((q) => aliasList(q[0]).includes(k))) return clean(l[0].tx); return k; }) };
+    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, vOpenP, vOpenS, unrevV, unit, mw, fixed, modW, bb, coreSum, coreBonus, missPen, lowPen, low, missList: miss.map((k) => { for (const l of pool.types.values()) if (l[0].s.some((q) => aliasList(q[0]).includes(k))) return clean(l[0].tx); return k; }) };
   }
 
   const ELE_RES = new Set(["base_fire_damage_resistance_%", "base_cold_damage_resistance_%", "base_lightning_damage_resistance_%"]);
@@ -750,7 +780,12 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const cls = item.baseClass;
     if (!cls || cls === "FishingRod" || cls === "HiddenItem") return unsupported;
     const groupsAll = groupsByClass.get(cls);
-    const groups = groupsAll && groupsAll.filter((g) => !g.build.startsWith("TYPE:"));
+    let groups = groupsAll && groupsAll.filter((g) => !g.build.startsWith("TYPE:"));
+    // A build that hardly cares about its weapon finds nearly every mod fine, so it can't be what a weapon is measured by.
+    if (groups && bases[item.base]?.t?.includes("weapon")) {
+      const all = groups.find((g) => g.build === "ALL");
+      groups = groups.filter((g) => g === all || g.maxStat >= CFG.weaponFocusMin * all.maxStat);
+    }
     if (!cls || !groups) return { item, error: `Too few builds use this item type (${item.itemClass}) for reliable data.`, code: "noData", cls: item.itemClass };
     const pool = poolFor(item.base);
     curLift = liftOf.get(cls) || null;
@@ -816,7 +851,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const reveal = revealFor(item, variants, pool);
     // The rows of the panel (mods, open slots, power, base, ...) add up to the score; limitAdj is what the 0-10 limits cut off.
     const nUnrev = item.unrevealed.p + item.unrevealed.s;
-    const rows = pts(disp.sumV) + powerPts + scale * (disp.bb + disp.coreBonus - disp.missPen) + (buildBonus ?? shrinkAdj);
+    const rows = pts(disp.sumV) + powerPts + scale * (disp.bb + disp.coreBonus - disp.missPen - disp.lowPen) + (buildBonus ?? shrinkAdj);
     return {
       item,
       score: round1(finalScore),
@@ -826,6 +861,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       baseBonus: +(scale * disp.bb).toFixed(2),
       coreBonus: +(scale * disp.coreBonus).toFixed(2),
       missPen: +(scale * disp.missPen).toFixed(2),
+      lowPen: +(scale * disp.lowPen).toFixed(2),
+      low: disp.low,
       powerPts: pwEff ? +powerPts.toFixed(2) : null,
       limitAdj: +(finalScore - rows).toFixed(2),
       missing: disp.missList,

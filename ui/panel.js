@@ -160,6 +160,7 @@ export function render(r) {
   if (r.powerPts != null) extra(t(r.power.kind === "dps" ? "dpsRow" : "defence"), sign(r.powerPts), "");
   if (r.coreBonus > 0) extra(t("coreRow"), sign(r.coreBonus), "");
   if (r.missPen > 0) extra(t("missRow", { m: r.missing.map(cleanText).join(", ") }), sign(-r.missPen), "");
+  if (r.lowPen > 0) extra(t("lowRow", { m: r.low.map(cleanText).join(", ") }), sign(-r.lowPen), "");
   if (it.baseClass !== "Jewel") extra(t("baseRow", { b: it.base }), sign(r.baseBonus), "");
   if (r.buildBonus !== null) extra(t("buildBonus"), sign(r.buildBonus), "");
   else if (Math.abs(r.shrinkAdj) >= 0.05) extra(t("shrink"), sign(r.shrinkAdj));

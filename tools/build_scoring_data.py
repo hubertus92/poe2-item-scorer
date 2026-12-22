@@ -6,12 +6,14 @@ If <out_dir>/mod_weights.json exists (tools/extract_poe2db_weights.py), each ALL
 
 scoring_data.json groups rare items by (build, item class) and (ALL, item class):
   n, base{name:share}, stat{stat_id:desire-weighted share}, fam{mod_type:share}, pairs, triples
+  ALL groups also: tiers{mod_type: [n, share of T1, share of T2, ...]} = the tiers top characters really wear
 mods_slim.json: affix mods the scorer needs (parse + replacement suggestions) and bases.
 """
 import json, sys, os, itertools, collections
 
 JEWEL_BASES = {"Ruby", "Emerald", "Sapphire"}
 SKIP_CLASSES = {"AssassinCoin", "Claw", "Flail", "One Hand Axe", "Two Hand Axe"}
+MIN_TIER_N = 15           # tier shares need at least this many items with the mod
 MIN_BUILD_N = 10          # smaller build groups are ignored by the scorer
 PAIR_MIN, TRIPLE_MIN = 0.20, 0.12
 AFFIX_DOMAINS = {"item", "desecrated", "crafted", "misc"}
@@ -54,14 +56,17 @@ def main(chars_p, mods_p, bases_p, out_dir):
     # Tier ladder per (base, mod type): relative tier 1.0 = best tier, 0.0 = worst.
     ladder_cache = {}
 
-    def rel_tier(base, md):
+    def ladder(base, md):
         key = (base["name"], md["type"])
         if key not in ladder_cache:
             tags = set(base.get("tags", []))
             lv = sorted({m["required_level"] for m in mods.values()
                          if m.get("type") == md["type"] and m.get("domain") == "item" and spawnable(m, tags)}, reverse=True)
             ladder_cache[key] = lv
-        lv = ladder_cache[key]
+        return ladder_cache[key]
+
+    def rel_tier(base, md):
+        lv = ladder(base, md)
         if len(lv) < 2 or md["required_level"] not in lv:
             return 1.0 if not lv or md["required_level"] >= lv[0] else 0.5
         return 1 - lv.index(md["required_level"]) / (len(lv) - 1)
@@ -69,6 +74,7 @@ def main(chars_p, mods_p, bases_p, out_dir):
     groups = collections.defaultdict(lambda: {"n": 0, "base": collections.Counter(), "stat": collections.defaultdict(float),
                                               "fam": collections.Counter(), "pairs": collections.Counter(),
                                               "triples": collections.Counter()})
+    tiers = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))
     for ch in chars:
         for it in ch["items"] + ch.get("jewels", []):
             if it.get("rarity") != "Rare":
@@ -87,6 +93,9 @@ def main(chars_p, mods_p, bases_p, out_dir):
                     if not md:
                         continue
                     fams.add(md["type"])
+                    lv = ladder(b, md)
+                    if md.get("domain") == "item" and len(lv) > 1 and md["required_level"] in lv:
+                        tiers[cls][md["type"]][lv.index(md["required_level"])] += 1
                     wgt = (0.5 + 0.5 * rel_tier(b, md)) * DELIBERATE.get(kind, 1.0)
                     for st in md.get("stats", []):
                         tg = ALIAS.get(st["id"], st["id"])
@@ -158,6 +167,11 @@ def main(chars_p, mods_p, bases_p, out_dir):
             "pairs": [[*k, round(v / n, 3)] for k, v in g["pairs"].most_common() if v / n >= PAIR_MIN],
             "triples": [[*k, round(v / n, 3)] for k, v in g["triples"].most_common() if v / n >= TRIPLE_MIN],
         }
+    for cls, types in tiers.items():
+        g = out["groups"].get("ALL|" + cls)
+        if g is not None:
+            g["tiers"] = {t: [sum(c.values())] + [round(c[i] / sum(c.values()), 3) for i in range(max(c) + 1)]
+                          for t, c in types.items() if sum(c.values()) >= MIN_TIER_N}
     for cls, n in lift_n.items():
         g = out["groups"].get("ALL|" + cls)
         if g is not None:

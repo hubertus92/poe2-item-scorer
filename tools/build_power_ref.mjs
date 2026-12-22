@@ -1,5 +1,8 @@
 // node tools/build_power_ref.mjs <poe2_chars_all.json> <mods.min.json> <base_items.min.json> <out power_ref.json>
 // Reference distributions (21 quantiles) of weapon DPS / armour defences of top-build rares at 20% quality, no runes.
+// Weapon DPS only counts builds that really hit with the weapon: median DPS at least ATTACK_SHARE of the best build's median
+// (e.g. trap or spell builds carry a dagger only for its other mods). Builds with fewer than MIN_N items can't tell, they are left out.
+const ATTACK_SHARE = 0.6, MIN_N = 10;
 import fs from "node:fs";
 import { itemPower } from "../engine/power.js";
 const [charsP, modsP, basesP, outP] = process.argv.slice(2);
@@ -7,7 +10,7 @@ const { chars } = JSON.parse(fs.readFileSync(charsP));
 const mods = JSON.parse(fs.readFileSync(modsP));
 const bases = {};
 for (const v of Object.values(JSON.parse(fs.readFileSync(basesP)))) if (v.domain === "item" && v.name && !bases[v.name]) bases[v.name] = v;
-const acc = {};
+const acc = {}, dps = {}; // dps: class|sig -> build -> values
 const add = (k, v) => (acc[k] ||= []).push(v);
 for (const ch of chars)
   for (const it of ch.items) {
@@ -19,12 +22,16 @@ for (const ch of chars)
     }
     const p = itemPower(b.properties, st);
     if (!p) continue;
-    for (const grp of ["ALL"]) {
-      const key = `${grp}|${b.item_class}|${p.sig}`;
-      if (p.kind === "dps") add(key + "|dps", p.value);
-      else for (const [d, v] of Object.entries(p.defs)) add(`${key}|${d}`, v);
-    }
+    const key = `ALL|${b.item_class}|${p.sig}`;
+    if (p.kind === "dps") ((dps[key] ||= {})[ch.build] ||= []).push(p.value);
+    else for (const [d, v] of Object.entries(p.defs)) add(`${key}|${d}`, v);
   }
+const median = (a) => a.sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)];
+for (const [key, builds] of Object.entries(dps)) {
+  const known = Object.values(builds).filter((v) => v.length >= MIN_N).map((v) => ({ v, m: median(v) }));
+  const top = Math.max(...known.map((x) => x.m));
+  acc[key + "|dps"] = known.length ? known.filter((x) => x.m >= ATTACK_SHARE * top).flatMap((x) => x.v) : Object.values(builds).flat();
+}
 const out = {};
 for (const [k, arr] of Object.entries(acc)) {
   if (arr.length < 10 && !k.startsWith("ALL|")) continue;

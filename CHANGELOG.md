@@ -8,6 +8,14 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 - Fairer scores: items with mediocre mods no longer score high because of a popular ring / amulet base, a single "rare" mod whose real roll weight is unknown, or a hybrid defence mod. Many average items score 0.3-1 lower, a few rings and amulets more.
   HU: Igazságosabb pontszámok: a közepes modokkal rendelkező itemek már nem kapnak magas pontot egy népszerű gyűrű / amulett base, egyetlen "ritka", de valójában ismeretlen weightű mod vagy egy hibrid védelmi mod miatt. Sok átlagos item 0,3-1 ponttal kevesebbet kap, néhány gyűrű és amulett többel is.
+- Stricter tiers: a tier is now measured against what top characters really wear, so tiers most of them have outgrown (e.g. T3-T4 resistances) give fewer points.
+  HU: Szigorúbb tierek: a program ahhoz méri a tiert, amit a top karakterek tényleg viselnek, így amit a többségük már kinőtt (pl. T3-T4 rezi), az kevesebb pontot ér.
+- Boots with a very low movement speed tier lose nearly as many points as boots without movement speed.
+  HU: A nagyon alacsony tierű movement speeddel rendelkező cipő majdnem annyi pontot veszít, mint amelyiken nincs movement speed.
+- Weapons: DPS is compared only with builds that really hit with the weapon, and a build that hardly cares about its weapon no longer sets the score (mostly daggers).
+  HU: Fegyverek: a DPS-t csak azokhoz a buildekhez méri, amelyek tényleg a fegyverrel ütnek, és amelyik buildnek alig számít a fegyvere, az már nem adhatja a pontszámot (főleg daggereknél).
+- Fixed: rare key mods on shields, bucklers and foci got too small a bonus.
+  HU: Javítva: a ritka kulcsmodok shielden, buckleren és focuson túl kevés bónuszt kaptak.
 - Open prefix / suffix slots are worth half as much as before.
   HU: A nyitott prefix / suffix helyek feleannyi pontot érnek, mint eddig.
 - Wands and staves: "Gain % of Damage as Extra Fire / Cold / Lightning / Chaos" is worth the same good points for every element.
