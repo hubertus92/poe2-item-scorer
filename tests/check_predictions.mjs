@@ -12,14 +12,16 @@ const clean = (tx) => tx.replace(/\[([^\]|]*\|)?([^\]]*)\]/g, "$2");
 const mid = (a, b) => (+a + +b) / 2;
 const block = (m, tier) => `{ ${m.g === "p" ? "Prefix" : "Suffix"} Modifier "${m.n}" (Tier: ${tier}) }\n` + clean(m.tx).replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, (r, a, b) => mid(a, b) + r);
 let n = 0, bad = 0, worst = 0;
-for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".txt") && x !== "README.txt")) {
+for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".txt") && x !== "README.txt")) for (const view of [0, 1]) {
   const text = fs.readFileSync(path.join(dir, f), "utf8").replace(/\r/g, "");
-  const t0 = performance.now(), r = scorer.score(text, { allowAll: true, anyIlvl: true }), ms = performance.now() - t0;
+  const t0 = performance.now(), first = scorer.score(text, { allowAll: true, anyIlvl: true }),
+    build = view ? first.allBuilds?.[Math.floor(first.allBuilds.length / 2)]?.build : undefined, r = view ? scorer.score(text, { allowAll: true, anyIlvl: true, build }) : first, ms = performance.now() - t0;
+  if (view && !build) continue; // second pass: the per-build view of a middle build
   if (r.error) { console.log(f, "-", r.error); continue; }
   const check = (label, t, base) => {
     const m = slim.mods[t.id];
     if (m.lv > r.item.ilvl) { bad++; console.log("ILVL", f, label, t.text, m.lv, ">", r.item.ilvl); }
-    const real = scorer.score(base.replace("@@", () => block(m, t.tier)), { allowAll: true, anyIlvl: true }).score, pred = t.newScore ?? t.score;
+    const real = scorer.score(base.replace("@@", () => block(m, t.tier)), { allowAll: true, anyIlvl: true, build }).score, pred = t.newScore ?? t.score;
     n++; const d = Math.abs(real - pred); worst = Math.max(worst, d);
     if (d > 0.0501) { bad++; console.log("DIFF", f, label, `T${t.tier} ${t.text}`, "predicted", pred.toFixed(2), "real", real); }
   };
@@ -46,7 +48,7 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".txt") && x !== "R
     for (const c of sg.replacements) run(c, fill ? null : c.target);
     for (const c of sg.replace?.replacements || []) run(c, sg.replace.weakest);
   }
-  console.log(f.padEnd(34), "score", r.score, ms.toFixed(0) + " ms");
+  console.log((f + (build ? " | " + build : "")).padEnd(34), "score", r.score, ms.toFixed(0) + " ms");
 }
 console.log(`${n} predictions checked, ${bad} bad, largest difference ${worst.toFixed(2)}`);
 process.exit(bad ? 1 : 0);

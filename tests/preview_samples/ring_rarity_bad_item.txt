@@ -1,0 +1,19 @@
+Item Class: Rings
+Rarity: Rare
+Junk Loop
+Prismatic Ring
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Hoarder's" (Tier: 1) }
+18(16-19)% increased Rarity of Items found
+{ Suffix Modifier "of Archaeology" (Tier: 1) }
+17(15-18)% increased Rarity of Items found
+{ Prefix Modifier "Hale" (Tier: 9) }
++15(10-19) to maximum Life
+{ Prefix Modifier "Precise" (Tier: 9) }
++20(11-32) to Accuracy Rating
+{ Suffix Modifier "of the Salamander" (Tier: 8) }
++8(6-10)% to Fire Resistance
+{ Suffix Modifier "of the Seal" (Tier: 8) }
++8(6-10)% to Cold Resistance

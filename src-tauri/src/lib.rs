@@ -154,6 +154,20 @@ fn get_settings(app: AppHandle) -> Settings {
     app.state::<AppState>().settings.lock().unwrap().clone()
 }
 
+/// The settings window records a new hotkey: switch the current one off meanwhile, or its own combo never reaches the window.
+#[tauri::command]
+fn pause_hotkey(app: AppHandle, paused: bool) {
+    let hotkey = app.state::<AppState>().settings.lock().unwrap().hotkey.clone();
+    let gs = app.global_shortcut();
+    if paused {
+        let _ = gs.unregister(hotkey.as_str());
+    } else if !gs.is_registered(hotkey.as_str()) {
+        if let Err(e) = gs.register(hotkey.as_str()) {
+            log(&format!("could not register hotkey {hotkey}: {e}"));
+        }
+    }
+}
+
 #[tauri::command]
 fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
     let st = app.state::<AppState>();
@@ -238,13 +252,22 @@ fn show_settings(app: &AppHandle) {
         let _ = w.set_focus();
         return;
     }
-    let _ = tauri::WebviewWindowBuilder::new(app, "settings", tauri::WebviewUrl::App("settings.html".into()))
+    let built = tauri::WebviewWindowBuilder::new(app, "settings", tauri::WebviewUrl::App("settings.html".into()))
         .title("PoE2 Item Scorer - Settings")
         .inner_size(480.0, 690.0)
         .resizable(false)
         .always_on_top(true)
         .focused(true)
         .build();
+    if let Ok(w) = built {
+        // closed while recording a hotkey: switch the saved one on again
+        let app = app.clone();
+        w.on_window_event(move |ev| {
+            if let tauri::WindowEvent::Destroyed = ev {
+                pause_hotkey(app.clone(), false);
+            }
+        });
+    }
 }
 
 /// Close button of the Settings / What's new windows (window.close() leaves a blank webview behind).
@@ -433,7 +456,7 @@ pub fn run() {
             updater_ok: AtomicBool::new(false),
             check_asked: AtomicBool::new(false),
         })
-        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, save_settings, open_settings, ack_changelog, take_pending, close_window, get_update, check_update_now, take_check])
+        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, pause_hotkey, save_settings, open_settings, ack_changelog, take_pending, close_window, get_update, check_update_now, take_check])
         .setup(|app| {
             if let Some(p) = settings_path(app.handle()) {
                 if let Ok(txt) = std::fs::read_to_string(p) {

@@ -1,0 +1,22 @@
+Item Class: Rings
+Rarity: Rare
+Blood Coil
+Sapphire Ring
+--------
+Requires: Level 60
+--------
+Item Level: 81
+--------
+{ Implicit Modifier — Elemental, Cold, Resistance }
++25(20-30)% to Cold Resistance
+--------
+{ Prefix Modifier "Magmatic" (Tier: 1) — Damage, Elemental, Fire }
+40(35-40)% increased Fire Damage
+{ Prefix Modifier "Rotund" (Tier: 2) — Life }
++105(100-119) to maximum Life
+{ Suffix Modifier "of Magma" (Tier: 2) — Elemental, Fire, Resistance }
++40(36-40)% to Fire Resistance
+{ Desecrated Suffix Modifier "of Ulaman" (Tier: 1) — Elemental, Lightning, Chaos, Resistance }
++14(13-17)% to Lightning and Chaos Resistances
+{ Crafted Suffix Modifier "of Expulsion" (Tier: 3) — Chaos, Resistance }
++19(16-19)% to Chaos Resistance

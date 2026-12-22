@@ -6,6 +6,23 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+## v0.9.4 (2026-12-22)
+
+- New: see the score for any build. Click a build, or open the "All builds" list, search in it and pick one: the points, the weakest mod and the crafting ideas are then all shown for that build. "Back" returns to the normal view, and the ↗ next to a build still opens poe.ninja.
+  HU: Új: bármelyik buildre megnézheted a pontszámot. Kattints egy buildre, vagy nyisd le az "Összes build" listát, keress benne és válassz: a pontok, a leggyengébb mod és a craft ötletek is arra a buildre vonatkoznak. A "Vissza" gomb visszahozza a szokásos nézetet, a build melletti ↗ pedig továbbra is a poe.ninját nyitja meg.
+- Item Rarity is now a loot bonus: it no longer counts as a key mod, a missing Rarity never lowers the score, and it only adds points when the other mods are good. A weak item with two T1 Rarity mods stays a weak item. Rarity mods have their own "loot" label.
+  HU: Az Item Rarity mostantól loot bónusz: már nem kulcsmod, a hiánya sosem viszi lejjebb a pontszámot, és csak akkor ad pontot, ha a többi mod jó. Egy gyenge item két T1 Rarityvel is gyenge marad. A Rarity modok külön "loot" jelölést kapnak.
+- The yellow "weights not known" note only shows where it matters: when no weights are known for the item type (swords, traps, targes, crest and tower shields), or for a key mod on the item, which it names.
+  HU: A sárga "nem ismert weight" jelzés csak ott jelenik meg, ahol számít: ha az itemtípusnak egyáltalán nincs ismert weightje (kardok, trapek, targe, crest és tower shield), vagy ha az item egyik kulcsmodjáé hiányzik, és ezt a modot meg is nevezi.
+- Jewels: Desecrate (Cranium) is now suggested too, for an open slot or as a replacement, and an unrevealed desecrated mod on a jewel gets its list of best results.
+  HU: Jewel: a program már a Desecrate-et (Cranium) is ajánlja üres helyre vagy cserének, és a jewelen lévő felfedetlen desecrated modnál is listázza a legjobb eredményeket.
+- Fix: in Settings you could not go back to the current hotkey (e.g. Ctrl+Q) after picking another one, only after saving in between.
+  HU: Javítás: a Beállításokban egy másik hotkey kiválasztása után csak mentés után lehetett visszaállítani az eredetit (pl. Ctrl+Q).
+- Fairer "weakest" mark: a good mod that another popular build wants (e.g. increased Fire Damage on a ring for Oil Grenade) is no longer marked as the weakest, the panel shows which build wants it. Scores do not change. (Reported by Dzsoza1)
+  HU: Igazságosabb "leggyengébb" jelölés: ha egy jó mod egy másik népszerű buildnek kell (pl. increased Fire Damage gyűrűn az Oil Grenade-nek), a program már nem jelöli leggyengébbnek, hanem kiírja, melyik buildnek kell. A pontszámok nem változnak. (Dzsoza1 észrevétele alapján)
+- New "Also suits" row under the best builds: up to 2 more builds that especially look for a good mod of the item, with the item's score for them. (Reported by Dzsoza1)
+  HU: Új "Ezeknek is jó lehet" sor a legjobb buildek alatt: legfeljebb 2 további build, amely kifejezetten keresi az item egyik jó modját, az itemnek náluk elért pontszámával. (Dzsoza1 észrevétele alapján)
+
 ## v0.9.3 (2026-12-22)
 
 - Fairer scores: items with mediocre mods no longer score high because of a popular ring / amulet base, a single "rare" mod whose real roll weight is unknown, or a hybrid defence mod. Many average items score 0.3-1 lower, a few rings and amulets more. (Reported by day48590)
