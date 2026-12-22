@@ -22,6 +22,7 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .msg{padding:18px 12px;color:#aaa;text-align:center}
 .bl{font-size:11px;color:#6f8f9f}
 #foot-l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}.foot>span:last-child{white-space:nowrap}
+@media(max-width:330px){.foot>span:last-child{white-space:normal;text-align:right}}
 .key{outline:1px solid #b8912f;outline-offset:1px;border-radius:3px}.star{color:#ffcf4d;margin-right:3px}
 .keyline{display:block;padding:4px 8px;border-radius:3px;background:#3a3014;color:#ffe08a;border:1px solid #b8912f;font-size:12px;margin-top:6px}
 
