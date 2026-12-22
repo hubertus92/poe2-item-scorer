@@ -82,7 +82,7 @@ export function render(r) {
   left.append(el("div", it.rarity === "Magic" ? "magic" : it.rarity === "Rare" ? "rare" : "normal", it.name || it.base || ""));
   left.lastChild.style.fontWeight = "600";
   const sub = el("div", "dim", [it.name ? it.base : "", it.baseClass, it.ilvl ? `ilvl ${it.ilvl}` : ""].filter(Boolean).join(" · ") + "  ");
-  if (it.baseClass !== "Jewel") sub.append(el("span", "tag", `${t("base")} ${r.baseBonus > 0 ? "+" : ""}${r.baseBonus.toFixed(1)}`));
+  if (it.baseClass !== "Jewel") sub.append(el("span", "tag", `${t("base")} ${r.baseBonus >= 0.05 ? "+" : ""}${r.baseBonus.toFixed(1).replace("-0.0", "0.0")}`));
   for (const g of ["p", "s"]) if (r.open?.[g] > 0) sub.append(el("span", "tag opn", t(g === "p" ? "tagOpenP" : "tagOpenS", { n: r.open[g] })));
   left.append(sub);
   if (r.slots && (r.slots[0] !== 3 || r.slots[1] !== 3) && !r.special?.length)
@@ -96,6 +96,8 @@ export function render(r) {
   hd.append(left, scoreEl);
   head.append(hd);
   if (r.lowDataInfo) head.append(el("div", "y", t("lowData", { cls: r.lowDataInfo.cls, n: r.lowDataInfo.n })));
+  if (r.weightsUnknown) head.append(el("div", "y note", t("weightsUnknown")));
+  if (r.special?.length) head.append(el("div", "dim note", t("spScore")));
   const keys = r.mods.filter((m) => m.core > 0);
   if (keys.length >= 2) {
     const weak = r.mods.filter((m) => m.w < 0.15).length;
@@ -125,6 +127,7 @@ export function render(r) {
     modRows.push({ row, m });
   }
   // Special mods (Genesis Tree, Bloodmarks, special desecrated, corrupted implicit): flagged, 0 points
+  if (r.special?.length) { const h = el("div", "sphead", t("spHead")); h.title = t("spTip"); mods.append(h); }
   for (const m of r.special || []) {
     const row = el("div", "mod sp");
     row.title = t("spTip");
@@ -154,11 +157,13 @@ export function render(r) {
     }
   const unrev = (it.unrevealed?.p || 0) + (it.unrevealed?.s || 0);
   for (let i = 0; i < unrev; i++) extra(t("unrevealed"), sign(r.unrevealedPts));
+  if (r.powerPts != null) extra(t(r.power.kind === "dps" ? "dpsRow" : "defence"), sign(r.powerPts), "");
   if (r.coreBonus > 0) extra(t("coreRow"), sign(r.coreBonus), "");
   if (r.missPen > 0) extra(t("missRow", { m: r.missing.map(cleanText).join(", ") }), sign(-r.missPen), "");
   if (it.baseClass !== "Jewel") extra(t("baseRow", { b: it.base }), sign(r.baseBonus), "");
   if (r.buildBonus !== null) extra(t("buildBonus"), sign(r.buildBonus), "");
   else if (Math.abs(r.shrinkAdj) >= 0.05) extra(t("shrink"), sign(r.shrinkAdj));
+  if (Math.abs(r.limitAdj) >= 0.05) extra(t("limitRow"), sign(r.limitAdj));
   const sg = r.suggestion;
   // exalt / chaos / desecrate results are random: say so wherever they are listed
   const luckNote = () => el("div", "luck", t("luckNote"));
@@ -205,14 +210,29 @@ export function render(r) {
     }
     return ts;
   };
+  // Lord omen rows: short title (the omen's own name when only one lord is worth it), the best outcome, what has to go for it,
+  // and which omens count as "lord omen"
+  const LORD_NAME = { Amanamu: "Liege", Ulaman: "Sovereign", Kurgal: "Blackblooded" };
+  const omenTitle = (c) => c.lord ? [c.lords.length > 1 ? t("lordOmen") : c.parts[1], ...c.parts.slice(2).map((p) => p.replace("Omen of ", ""))].join(" + ") : c.parts.slice(1).join(" + ") || "Desecrate";
+  const lordDet = (c) => {
+    const line = (label, ...rest) => { const d = el("div", "dim bl2"); d.append(el("b", "", t(label)), ...rest); return d; };
+    const names = Object.keys(LORD_NAME).filter((l) => c.lords.includes(l)).map((l) => LORD_NAME[l]);
+    const list = names.length > 1 ? names.slice(0, -1).join(", ") + ` ${t("or")} ` + names.at(-1) : names[0];
+    return [
+      line("lordBest", rangeText(c.text) + " → ", el("b", "g", c.best.toFixed(1))),
+      c.removes ? line("lordRem", cleanText(c.removes) + (c.removes === weakest ? t("lordWeakest") : "")) : el("div", "dim bl2", t("desOpen")),
+      names.length > 1 ? el("div", "dim bl", t("lordNote", { l: list })) : null,
+    ];
+  };
   const desSec = () => {
     const ds = section(t("desTitle"));
     ds.append(luckNote());
     for (const c of r.desecrate) {
       const row = el("div", "trow");
-      const top = el("div", "tline"); const bt = el("b", "", c.parts.slice(1).join(" + ") || "Desecrate"); bt.title = t("boneTip", { bone: c.parts[0] }); top.append(bt);
+      const top = el("div", "tline"); const bt = el("b", "", omenTitle(c)); bt.title = t("boneTip", { bone: c.parts[0] }); top.append(bt);
       const nums = el("span", "n dim"); nums.append(`${t("targAvg")} `, el("b", "", c.avg.toFixed(1)), ` · ${t("targBest")} `, el("b", "g", c.best.toFixed(1)));
       top.append(nums);
+      if (c.lord) { row.append(top, ...lordDet(c).filter(Boolean)); ds.append(row); continue; }
       row.append(top, el("div", "dim", t("desBest") + rangeText(c.text) + "  " + t(c.gen === "p" ? "prefix" : "suffix")));
       if (c.omenGain != null) row.append(el("div", "dim bl", t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })));
       row.append(el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")));
@@ -294,9 +314,9 @@ export function render(r) {
         hl: { cand: (m) => (r.open?.[c.gen] || 0) === 0 ? m.gen === c.gen : true, lucky: c.removes },
         det: [el("div", "dim bl", t("targIf") + cleanText(c.removes) + " · " + t("targP", { p: Math.round(c.pImprove * 100) })), buildLine(c.builds)] });
     for (const c of r.desecrate || [])
-      mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lords: c.lords, bone: c.parts[0], title: c.parts.slice(1).join(" + ") || "Desecrate", sub: `${slot(c.gen)} · ${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
+      mv.push({ chip: "chipDes", grp: c.fill ? "fill" : "rep", lords: c.lords, bone: c.parts[0], title: omenTitle(c), hint: c.lord && "lordHint", sub: c.lord ? "" : `${slot(c.gen)} · ${t("targBest")} ${c.best.toFixed(1)}` + (c.omenGain != null ? ` · ${t("omenGain", { g: (c.omenGain > 0 ? "+" : "") + c.omenGain.toFixed(1) })}` : ""), score: c.avg, avg: true,
         hl: c.fill ? { fillGens: [c.gen] } : { cand: (m) => m.gen === c.gen, lucky: c.removes },
-        det: [c.lordMod ? el("div", "dim bl", t("lordMod", { m: rangeText(c.lordMod.text), s: c.lordMod.score.toFixed(1) })) : null, el("div", "dim bl", t("desBest") + rangeText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), c.tiers ? tierList(c.tiers, r.score) : null, buildLine(c.builds)] });
+        det: c.lord ? lordDet(c) : [el("div", "dim bl", t("desBest") + rangeText(c.text) + " (" + slot(c.gen) + ")"), el("div", "dim bl", c.removes ? t("desRem") + cleanText(c.removes) : t("desOpen")), c.tiers ? tierList(c.tiers, r.score) : null, buildLine(c.builds)] });
     if (!mv.length) return null;
     // fixed category order, best first inside each category
     const GRP = { chipExalt: "fill", chipExalt2: "fill", chipEss: "targ", chipAlloy: "targ", chipLiquid: "targ" };
@@ -317,7 +337,7 @@ export function render(r) {
       lastG = g;
       const row = el("div", "move");
       const top = el("div", "mtop");
-      const mid = el("div", "mmid"); const ttl = el("div", "", m.title); mid.append(ttl); if (m.det.some(Boolean)) mid.append(el("div", "dim bl hint", t("rowHint"))); else if (m.sub) mid.append(el("div", "dim bl", m.sub));
+      const mid = el("div", "mmid"); const ttl = el("div", "", m.title); mid.append(ttl); if (m.det.some(Boolean)) mid.append(el("div", "dim bl hint", t(m.hint || "rowHint"))); else if (m.sub) mid.append(el("div", "dim bl", m.sub));
       top.append(el("span", "chip c-" + m.chip, m.lords?.length > 1 ? t("chipDesLords") : m.lords?.length ? t("chipDesLord", { l: m.lords[0] }) : m.chip === "chipDes" && g === "rep" ? t("chipDesRep") : t(m.chip)), mid, el("span", "n", (m.avg ? "ø " : "") + m.score.toFixed(1)));
       if (m.rnd) top.children[0].classList.add("rnd");
       if (m.bone) top.children[0].title = t("boneTip", { bone: m.bone });
@@ -439,6 +459,7 @@ tauri?.event.listen("settings-changed", (e) => applyOpacity(e.payload));
 document.getElementById("help")?.addEventListener("click", (e) => { e.preventDefault(); showHelp(); });
 document.getElementById("gear")?.addEventListener("click", () => tauri?.core.invoke("open_settings"));
 const hide = () => tauri?.core.invoke("hide_panel");
+document.getElementById("esc").addEventListener("click", (e) => { e.preventDefault(); hide(); });
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
 window.addEventListener("blur", hide);
 let updVer = null;

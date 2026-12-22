@@ -6,6 +6,22 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Fairer scores: items with mediocre mods no longer score high because of a popular ring / amulet base, a single "rare" mod whose real roll weight is unknown, or a hybrid defence mod. Many average items score 0.3-1 lower, a few rings and amulets more.
+  HU: Igazságosabb pontszámok: a közepes modokkal rendelkező itemek már nem kapnak magas pontot egy népszerű gyűrű / amulett base, egyetlen "ritka", de valójában ismeretlen weightű mod vagy egy hibrid védelmi mod miatt. Sok átlagos item 0,3-1 ponttal kevesebbet kap, néhány gyűrű és amulett többel is.
+- Open prefix / suffix slots are worth half as much as before.
+  HU: A nyitott prefix / suffix helyek feleannyi pontot érnek, mint eddig.
+- Wands and staves: "Gain % of Damage as Extra Fire / Cold / Lightning / Chaos" is worth the same good points for every element.
+  HU: Wand és staff: a "Gain % of Damage as Extra Fire / Cold / Lightning / Chaos" minden elemnél ugyanolyan jó pontot ér.
+- The rows of the mods list now add up to the score: new DPS / Defence row on weapons and armour.
+  HU: A modok listájának sorai most már kiadják a pontszámot: új DPS / Védelem sor a fegyvereken és páncélokon.
+- A small yellow note shows when the exact mod weights are not known yet for the item, so its score may be inaccurate.
+  HU: Kis sárga jelzés mutatja, ha az itemnél még nem ismert minden mod pontos weightje, ezért a pontszám pontatlan lehet.
+- Simpler text for Desecrate with a lord omen.
+  HU: Egyszerűbb szöveg a lord omenes Desecrate-nél.
+- The "Esc" text at the bottom is now a clickable "Close (Esc)" button.
+  HU: Az alsó "Esc" felirat most kattintható "Bezár (Esc)" gomb.
+- Special mods have their own header, and the panel says that the score does not include them.
+  HU: A speciális modok saját fejlécet kaptak, és a panel kiírja, hogy a pontszámban nincsenek benne.
 - Linux (XWayland): the automatic copy now works with the hotkey on systems where you had to copy the item by hand first. (Reported and first fixed by Bandi158, #23)
   HU: Linux (XWayland): a gyorsgombbal az automatikus másolás azokon a gépeken is működik, ahol eddig előbb kézzel kellett kimásolni az itemet. (Bandi158 jelentette és javította először, #23)
 

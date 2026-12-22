@@ -45,6 +45,8 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .c-chipRandom{background:transparent;color:#6c6c72;border:1px dashed #44444a}
 .sp{background:#fff;color:#d00000;font-weight:700;border-radius:3px;margin:1px -4px;padding:2px 4px;cursor:help}.sp .t{background:#f2c4c4;color:#a00}
 .spstar{color:#ff2a2a;margin-right:4px;cursor:help}.score .spstar{font-size:22px;vertical-align:middle}
+.sphead{color:#ff6b6b;font-size:11px;font-weight:600;margin:6px 0 2px;cursor:help}.note{font-size:11.5px;margin-top:3px}
+.bl2{font-size:12px;line-height:1.5}.bl2 b:first-child{color:#ddd}
 .hd{font-size:11px;margin:6px 0 2px;font-style:italic}
 .chip.rnd{outline:1px dashed #666;outline-offset:1px}
 .mgrp{border:1px solid #33333a;border-radius:4px;padding:2px 7px 4px;margin:6px 0}.mgrp .hd{margin-top:3px}.mgrp-fill{border-color:#4a4420}.mgrp .move:nth-child(2){border-top:0}

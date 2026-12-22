@@ -1,0 +1,13 @@
+Item Class: Wands
+Rarity: Rare
+Test Wand
+Dueling Wand
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "x" (Tier: 1) }
+Gain 30(28-30)% of Damage as Extra Fire Damage
+{ Suffix Modifier "of the Sage" (Tier: 3) }
++27(25-27) to Intelligence
+{ Suffix Modifier "x" (Tier: 1) }
+30(29-32)% increased Cast Speed
