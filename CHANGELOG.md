@@ -8,6 +8,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 - Armour is now scored for the builds that really wear that type of base: the base's type (Strength, Dexterity, Intelligence or mixed) selects the builds first, then the mods decide which of them fits best, and the base itself is scored last. A mod no longer gets points because of a build that could never wear the item (e.g. Spirit on a Strength body armour).
   HU: A páncélokat a program mostantól azokhoz a buildekhez méri, amelyek tényleg ilyen alapú páncélt hordanak: először a base típusa (Strength, Dexterity, Intelligence vagy vegyes) választja ki a buildeket, aztán a modok döntik el, melyikhez illik legjobban, és legvégül kap pontot maga a base. Egy mod többé nem kap pontot olyan build miatt, amelyik az itemet fel sem tudná venni (pl. Spirit egy Strength alapú body armouron).
+- Simpler builds area: the blue bar at the top always says which build the score is measured for. The "Best builds" and "Also suits" rows are gone, the "All builds" list shows the top 3 and a button opens the rest. A build further down that especially wants a good mod of the item gets a "◆ wants" mark.
+  HU: Egyszerűbb build rész: a felső kék sáv mindig kiírja, melyik buildre vonatkozik a pontszám. A "Legjobb buildek" és az "Ezeknek is jó lehet" sor megszűnt, az "Összes build" lista a top 3-at mutatja, a többit egy gomb nyitja ki. Ha egy hátrébb álló build kifejezetten keresi az item egyik jó modját, azt "◆ ez kell neki" jel mutatja.
 - The "Key mod bonus" row now names its mods, and the bottom line says clearly what armour is compared with.
   HU: A "Kulcsmod bónusz" sor kiírja, melyik modokért jár, és az alsó sorban érthetően látszik, mihez méri a program a páncélt.
 

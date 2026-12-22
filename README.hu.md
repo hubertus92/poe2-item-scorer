@@ -16,7 +16,7 @@ Találtál egy rare itemet a földön a Path of Exile 2 endgame-jében (65+ item
 
 ## Nézd meg a pontszámot bármelyik buildre
 
-A fő pontszám azt mutatja, mennyire jó az item annak a buildnek, amelyikhez a legjobban illik. Te mással játszol? Nyisd le a panel alján az **Összes build** listát (a Simple elrendezésben a Buildek fülön találod): itt az adatbázis összes olyan buildje szerepel az item pontszámával, amelyikhez van elég adat az adott itemtípusból. Keress rá a classodra vagy a skilledre, és kattints rá: a pontok, a leggyengébb mod és a craft ötletek innentől arra a buildre vonatkoznak. A **Vissza** gombbal térhetsz vissza a szokásos nézethez.
+A fő pontszám azt mutatja, mennyire jó az item annak a buildnek, amelyikhez a legjobban illik. Te mással játszol? A panel alján az **Összes build** lista (a Simple elrendezésben a Buildek fülön találod) a top 3 buildre mutatja az item pontszámát, egy gombbal pedig kinyithatod az összes többit, amelyikhez van elég adat az adott itemtípusból. Keress rá a classodra vagy a skilledre, és kattints rá: a pontok, a leggyengébb mod és a craft ötletek innentől arra a buildre vonatkoznak. A **Vissza** gombbal térhetsz vissza a szokásos nézethez.
 
 <table>
 <tr><th width="50%">1. Válassz egy buildet a listából</th><th width="50%">2. Nézd meg, mennyit ér neki az item</th></tr>

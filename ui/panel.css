@@ -59,7 +59,6 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .mod.rm-cand{outline:1px dashed #e05555;outline-offset:1px;border-radius:3px}
 .mod.rm-lucky>div>span:not(.star):not(.r){text-decoration:line-through;text-decoration-color:#ff6b6b}
 .mod.op-hl{border-style:solid;background:#1d3a24;box-shadow:0 0 0 1px #5fd06b}
-.tag.blink{cursor:pointer}.tag.blink:hover{background:#3a3a44;color:#fff}
 .mgrp-targ{border-color:#2f4a6a}
 /* every mod row has the same box, so key / weak / removable frames line up exactly */
 .mod{margin:1px -4px;padding:2px 4px;border-radius:3px}
@@ -92,10 +91,10 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 [hidden]{display:none!important}
 .bview{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:#22324a;border-bottom:1px solid #35507a}.bview .dim{font-size:11px;color:#9fb2cc}
 .bback{border:1px solid #6f9be0;border-radius:4px;padding:3px 10px;color:#9cc1ff;cursor:pointer;white-space:nowrap}.bback:hover{background:#2d4364}
-.blinkout{color:#7f8fa6;cursor:pointer}.blinkout:hover{color:#fff}.tag.blink.on{background:#22324a;color:#cfe3ff}
-.blist{margin-top:6px}.blhead{border:1px solid #33333a;border-radius:4px;padding:4px 8px;color:#8fb8ff;cursor:pointer}.blhead:hover{background:#1d1d22}
-.blist input{width:100%;margin:5px 0;padding:5px 8px;background:#1b1b20;border:1px solid #33333a;border-radius:4px;color:#ddd;font:inherit}
+.blinkout{color:#7f8fa6;cursor:pointer}.blinkout:hover{color:#fff}
+.blhead{margin-top:5px;border:1px solid #33333a;border-radius:4px;padding:4px 8px;color:#8fb8ff;cursor:pointer}.blhead:hover{background:#1d1d22}
+.sec>input{width:100%;margin:0 0 5px;padding:5px 8px;background:#1b1b20;border:1px solid #33333a;border-radius:4px;color:#ddd;font:inherit}
 .blrows{max-height:230px;overflow-y:auto;border:1px solid #26262a;border-radius:4px}.blrows::-webkit-scrollbar{width:6px}.blrows::-webkit-scrollbar-thumb{background:#333}
-.blrow{display:flex;justify-content:space-between;padding:4px 8px;cursor:pointer}.blrow:nth-child(even){background:#18181b}.blrow:hover{background:#2a2a32}.blrow.on{background:#22324a}
+.blrow{display:flex;justify-content:space-between;padding:4px 8px;cursor:pointer}.blrow:nth-child(even){background:#18181b}.blrow:hover{background:#2a2a32}.blrow.on{background:#22324a}.blwant{font-size:11px;color:#8fb8ff}.blgap{text-align:center;color:#777;line-height:14px}
 /* Item Rarity: loot, not power */
 .loot{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;font-size:10px;background:#3a2c10;color:#f0c060;border:1px solid #7a5c20;cursor:help}

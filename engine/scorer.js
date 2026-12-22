@@ -847,11 +847,13 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     // mods below the marked one get a note instead (without a mark only the lowest one)
     const noted = new Map((weakestX ? byValue.slice(0, byValue.indexOf(weakestX)) : byValue.slice(0, 1)).filter((x) => x.w < CFG.wantedW).map((x) => [x.pm, wantedBy(x.pm)]));
     // Builds outside the top 3 that look for a good (T1 / T2) mod of this item much more than players in general do.
-    const alsoSuits = builds.slice(3).filter((r) => sizeOf(r.g) >= CFG.wantedMinN && r.score >= CFG.suitsMinScore * best.score && item.mods.some((pm) => {
-      if (!pm.match || !pm.tier || pm.tier > 2) return false;
-      const w = wOf(pm.match, r.g);
-      return w >= CFG.wantedW && w >= CFG.suitsLift * wOf(pm.match, all);
-    })).slice(0, 2).map((r) => ({ build: r.g.build, score: round1(r.score), n: r.g.n }));
+    const suitedMod = (g) => item.mods.filter((pm) => pm.match && pm.tier && pm.tier <= 2)
+      .map((pm) => ({ pm, w: wOf(pm.match, g) }))
+      .filter(({ pm, w }) => w >= CFG.wantedW && w >= CFG.suitsLift * wOf(pm.match, all))
+      .sort((a, b) => b.w - a.w)[0]?.pm;
+    const alsoSuits = builds.slice(3).filter((r) => sizeOf(r.g) >= CFG.wantedMinN && r.score >= CFG.suitsMinScore * best.score)
+      .map((r) => ({ build: r.g.build, pm: suitedMod(r.g) })).filter((x) => x.pm).slice(0, 2)
+      .map((x) => ({ build: x.build, mod: x.pm.lines.join(" / ") }));
     const suggestion = (() => {
       if (item.corrupted) return null;
       const fm = weakestX || byValue[0] || null;
