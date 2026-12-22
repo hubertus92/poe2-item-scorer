@@ -61,7 +61,7 @@ Per **build archetype** `b` (currently 10 builds, ~320 chars) plus `global`, per
 
 ## 8. Mixed scoring (v0.7, 2026-12-18)
 - Rare score in every group: `9*M + baseBonus`, baseBonus = −0.5 + 1.5·(baseShare/maxShare), −0.5 if the base is unseen. Magic unchanged.
-- Rare armour (base has a `*_armour` tag other than `body_armour`, TYPE group n ≥ 30): mods are measured in the `TYPE:<attr>|<class>` group (all builds with that armour type); final = power blend(9·M_type + baseBonus_type) + build bonus `min(0.5, 2·max(0, bestBuildM − M_type))`. No small-build shrink.
+- (Replaced by section 11.) Rare armour (base has a `*_armour` tag other than `body_armour`, TYPE group n ≥ 30): mods are measured in the `TYPE:<attr>|<class>` group (all builds with that armour type); final = power blend(9·M_type + baseBonus_type) + build bonus `min(0.5, 2·max(0, bestBuildM − M_type))`. No small-build shrink.
 - Everything else: best build group as before, with small-build shrink (shown as a "Small-build correction" row).
 - Suggestions are scored through the same pipeline (all affected groups), both open slots are evaluated, fire/cold/lightning res are one row.
 
@@ -82,7 +82,7 @@ All constants are in `CFG` (`engine/scorer.js`).
 - **Open slots** on rares are worth half of the former value (`openRareMul`). Unrevealed slots, magic items and the belt multipliers are unchanged.
 - **Ideal item:** may contain at most one essence / alloy mod of the class (`data/targeted.json`) if that raises the ideal.
 - **Wand / staff "Gain x% of Damage as Extra fire / cold / lightning / chaos"** is one family: `w = max(own w, min(1, sum of the four shares / maxStat), 0.5 x the same in the ALL group)`, at most 2 of them in the ideal item.
-- **Rows add up:** every row is returned scaled by the share of the mods part (1 − power weight), plus a DPS / defence row (`powerPts`) and, only when the 0–10 limits cut the score, `limitAdj`. The build bonus is not scaled.
+- **Rows add up:** every row is returned scaled by the share of the mods part (1 − power weight), plus a DPS / defence row (`powerPts`) and, only when the 0–10 limits cut the score, `limitAdj`.
 - **`weightsUnknown`** (panel note): `"all"` when the item type has no real weight at all (every weight is 1, or no table), else the list of the item's key mods with weight 1, else `null`. Weights only change the key mod bonus, so an unknown weight on any other mod gives no note. Jewels don't use roll weights.
 - Dagger lift was rebuilt with real weights from the 1204 character dump (`poe2_chars_v2_2026-12-19.json`), the one `data/scoring_data.json` is built from.
 - **Tier value vs top characters:** `tiers` in the ALL groups of `data/scoring_data.json` = [n, share of T1, T2, ...] on the top characters' items. `q = min(q0, (1 - t) x q0 + t x share)`, where q0 is the fixed table value, share = part of those items with this tier or worse, `t = topTierW x n / (n + topTierK)`. It only lowers a value; newer data tightens it by itself. What counts as a key mod (T1 / T2) still uses q0.
@@ -93,5 +93,14 @@ All constants are in `CFG` (`engine/scorer.js`).
 - **"Weakest" mark:** not on a mod with a fixed tier value of at least 0.6 (`wantedQ`) that another build with 30+ items (`wantedMinN`) wants (w >= 0.4, `wantedW`); the next worst mod is marked, or none if the displayed build wants that one (w >= 0.4). The skipped mods get `wantedBy` (the build with the highest w). Display and replacement target only, points don't change.
 - **`alsoSuits`:** up to 2 builds outside the top 3 (30+ items) that want a T1 / T2 mod of the item (w >= 0.4) at least 3 times as much as the ALL group, if the item scores at least 60% of its best build score there.
 - **Jewel desecration (Cranium):** normal jewel mods only, best of 2: one of the 3 offered mods is a desecrated-only one, which is a special mod and not scored.
-- **Per-build view (`score(text, { build })`):** points, weakest mod and suggestions for one build. Rare armour is then measured against the build's own items, not the base type. `allBuilds` lists every build with its score.
+- **Per-build view (`score(text, { build })`):** points, weakest mod and suggestions for one build. On rare armour only the builds of section 11 can be picked. `allBuilds` lists every build with its score.
 - **Item Rarity:** no part of the ideal item, the stat maximum, key mods or missing-mod penalties (weight 0). Each Rarity mod gets `rarityMax x average ideal mod x tier value x f`, where f = clamp((R - 0.35) / (0.7 - 0.35), 0, 1) and R = sum of the other mods' v / ideal of the slots without Rarity. It is never marked "weakest".
+
+## 11. Armour per build (2026-12-22)
+Applies to rare items whose base has an attribute type (`str_armour`, `dex_armour`, `str_dex_armour`, ...). Order: the attribute type selects the builds that really wear it, the explicits pick the best of them, the concrete base is scored last by how much that build uses it. The item's score is the score for that build.
+- **Data:** `armour` in `data/scoring_data.json`, key `<class>|<attr>_armour`, built by `armour_groups()` in `tools/build_scoring_data.py`. `n` = the build's pieces of this type, `tot` = its pieces of the class.
+- **A build is listed** with at least 10 rares of the class, at least 3 of this type, and the type being at least 5% of them.
+- **Shares** are blended with the type, 12 pieces' worth (K = 12, chosen by leave-one-out test): `(n x own + 12 x prior) / (n + 12)`. The prior is the type's share. For non-defence stats it is first moved by the build's other pieces of the class (m of them): `(m x other + 12 x type) / (m + 12)`. Local defence stats depend on the type, so they skip that step. Base shares: `(n x own + 12 x type) / (n + 12)`.
+- **`ALL`** is the whole type, with 12 pieces' worth of the class average blended into its non-defence stats. It scores the item when no build is listed (shields, bucklers, Strength/Dexterity/Intelligence bodies).
+- These groups get no small-build correction, they are already blended. A mod can no longer borrow weight from a build that does not wear the type, and there is no build bonus.
+- Lift, tier shares, roll weights and the low-data note still use the whole class. `wantedMinN` (30) looks at `tot`.

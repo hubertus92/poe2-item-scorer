@@ -6,6 +6,11 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Armour is now scored for the builds that really wear that type of base: the base's type (Strength, Dexterity, Intelligence or mixed) selects the builds first, then the mods decide which of them fits best, and the base itself is scored last. A mod no longer gets points because of a build that could never wear the item (e.g. Spirit on a Strength body armour).
+  HU: A páncélokat a program mostantól azokhoz a buildekhez méri, amelyek tényleg ilyen alapú páncélt hordanak: először a base típusa (Strength, Dexterity, Intelligence vagy vegyes) választja ki a buildeket, aztán a modok döntik el, melyikhez illik legjobban, és legvégül kap pontot maga a base. Egy mod többé nem kap pontot olyan build miatt, amelyik az itemet fel sem tudná venni (pl. Spirit egy Strength alapú body armouron).
+- The "Key mod bonus" row now names its mods, and the bottom line says clearly what armour is compared with.
+  HU: A "Kulcsmod bónusz" sor kiírja, melyik modokért jár, és az alsó sorban érthetően látszik, mihez méri a program a páncélt.
+
 ## v0.9.4 (2026-12-22)
 
 - New: see the score for any build. Click a build, or open the "All builds" list, search in it and pick one: the points, the weakest mod and the crafting ideas are then all shown for that build. "Back" returns to the normal view, and the ↗ next to a build still opens poe.ninja.

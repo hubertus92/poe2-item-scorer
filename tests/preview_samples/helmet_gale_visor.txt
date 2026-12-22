@@ -1,0 +1,32 @@
+Item Class: Helmets
+Rarity: Rare
+Gale Visor
+Imperial Greathelm
+--------
+Quality: +20% (augmented)
+Armour: 1403 (augmented)
+--------
+Requires: Level 80, 115 Str
+--------
+Sockets: S 
+--------
+Item Level: 81
+--------
+18% increased Armour, Evasion and Energy Shield (rune)
+--------
+{ Prefix Modifier "Impregnable" (Tier: 1) — Armour }
+93(92-100)% increased Armour
+{ Prefix Modifier "Virile" (Tier: 3) — Life }
++136(120-139) to maximum Life
+{ Desecrated Prefix Modifier "Encased" (Tier: 2) — Armour }
++180(160-190) to Armour
+{ Fractured Suffix Modifier "of the Titan" (Tier: 1) — Attribute }
++33(31-33) to Strength
+{ Suffix Modifier "of Furring" (Tier: 1) — Armour, Elemental }
++38(38-43)% of Armour also applies to Elemental Damage
+{ Suffix Modifier "of the Volcano" (Tier: 3) — Elemental, Fire, Resistance }
++31(31-35)% to Fire Resistance
+--------
+Fractured Item
+--------
+Note: ~b/o 70 divine

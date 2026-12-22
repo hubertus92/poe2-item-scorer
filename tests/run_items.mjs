@@ -22,7 +22,7 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".txt")).sort()) {
   if (verbose) {
     for (const m of r.mods) console.log(`    ${m.points.toFixed(2)}  w=${m.w} T${m.tier} ${m.fractured ? "[F] " : ""}${m.matched ? "" : "?? "}${m.text}`);
     if (r.power) console.log(`    power ${JSON.stringify(r.power)}`);
-    console.log(`    open ${JSON.stringify(r.open)} base ${r.baseBonus} bb ${r.buildBonus} shr ${r.shrinkAdj} ref ${r.ref.build}  top ${r.topBuilds.map((b) => b.build + " " + b.score).join(", ")}`);
+    console.log(`    open ${JSON.stringify(r.open)} base ${r.baseBonus} shr ${r.shrinkAdj} ref ${r.ref.build}  top ${r.topBuilds.map((b) => b.build + " " + b.score).join(", ")}`);
     if (r.suggestion) console.log(`    weakest: ${r.suggestion.weakest} (${r.suggestion.weakestPoints.toFixed(2)}) -> ${r.suggestion.replacements.map((c) => `${c.text}: ${c.tiers.map((t) => `T${t.tier} +${t.gain.toFixed(1)}=${t.newScore.toFixed(1)}`).join(" ")}`).join(" | ")}`);
   }
 }

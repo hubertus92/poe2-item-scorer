@@ -186,12 +186,16 @@ export function render(r) {
   const unrev = (it.unrevealed?.p || 0) + (it.unrevealed?.s || 0);
   for (let i = 0; i < unrev; i++) extra(t("unrevealed"), sign(r.unrevealedPts));
   if (r.powerPts != null) extra(t(r.power.kind === "dps" ? "dpsRow" : "defence"), sign(r.powerPts), "");
-  if (r.coreBonus > 0) extra(t("coreRow"), sign(r.coreBonus), "");
+  if (r.coreBonus > 0) {
+    const names = keys.map((m) => cleanText(m.text)).join(" + ");
+    const lab = extra(t("coreRow", { m: names }), sign(r.coreBonus), "").children[1];
+    lab.classList.add("cut");
+    lab.title = names;
+  }
   if (r.missPen > 0) extra(t("missRow", { m: r.missing.map(cleanText).join(", ") }), sign(-r.missPen), "");
   if (r.lowPen > 0) extra(t("lowRow", { m: r.low.map(cleanText).join(", ") }), sign(-r.lowPen), "");
   if (it.baseClass !== "Jewel") extra(t("baseRow", { b: it.base }), sign(r.baseBonus), "");
-  if (r.buildBonus !== null) extra(t("buildBonus"), sign(r.buildBonus), "");
-  else if (Math.abs(r.shrinkAdj) >= 0.05) extra(t("shrink"), sign(r.shrinkAdj));
+  if (Math.abs(r.shrinkAdj) >= 0.05) extra(t("shrink"), sign(r.shrinkAdj));
   if (Math.abs(r.limitAdj) >= 0.05) extra(t("limitRow"), sign(r.limitAdj));
   const sg = r.suggestion;
   // exalt / chaos / desecrate results are random: say so wherever they are listed
@@ -216,6 +220,7 @@ export function render(r) {
     return sec;
   };
   const buildsSec = () => {
+    if (!r.topBuilds.length) return null; // e.g. shields: too few of them on any one build
     const b = section(t("bestBuilds"));
     const tags = (list) => {
       for (const x of list) {
@@ -455,13 +460,13 @@ export function render(r) {
     const tabs = r.reveal ? [
       ["tabMods", () => [mods, notesSec()], 0],
       ["tabVeiled", () => fillList, r.reveal.plain.length + r.reveal.lord.length],
-      ["tabBuilds", () => [buildsSec()], 0],
+      r.topBuilds.length && ["tabBuilds", () => [buildsSec()], 0],
     ].filter(Boolean) : [
       ["tabMods", () => [mods, notesSec()], 0],
       [isFill ? "tabFill" : "tabReplace", () => fillList, fillList.length ? (sg.replacements.length + (sg.both ? 1 : 0) + (sg.replace ? 1 : 0)) : 0],
       ["tabCrafts", () => [r.targeted && targetedSec(), r.desecrate && desSec()], (r.targeted?.length || 0) + (r.desecrate?.length || 0)],
-      ["tabBuilds", () => [buildsSec()], 0],
-    ].filter((x, i, a) => i === 0 || i === a.length - 1 || x[2] > 0);
+      ["tabBuilds", () => [buildsSec()], r.topBuilds.length ? 0 : -1],
+    ].filter((x, i, a) => i === 0 || x[2] > 0 || (i === a.length - 1 && x[2] === 0));
     const bar = el("div", "tabs"), pane = el("div");
     const show = (i) => {
       [...bar.children].forEach((b, j) => b.classList.toggle("on", i === j));
@@ -478,11 +483,12 @@ export function render(r) {
     $body.append(mods);
     const mvs = r.reveal ? revealSec() : movesSec();
     if (mvs) $body.append(mvs);
-    $body.append(buildsSec());
+    const bs = buildsSec(); if (bs) $body.append(bs);
     const n = notesSec(); if (n) $body.append(n);
   }
 
-  const parts = [r.ref.build.startsWith("TYPE:") ? t("vs", { x: `${r.ref.build.slice(5).replace("_armour", "").replace("_", "/")} ${t("armour")} (${r.ref.n})` }) : t("vs", { x: r.ref.build === "ALL" ? t("allBuilds") : r.ref.build })];
+  const attrName = r.ref.attr?.replace("_armour", "").split("_").map((a) => ({ str: "Strength", dex: "Dexterity", int: "Intelligence" })[a]).join("/");
+  const parts = [attrName ? t(r.ref.build === "ALL" ? "vsType" : "vsArmour", { b: r.ref.build, n: r.ref.n, a: attrName }) : t("vs", { x: r.ref.build === "ALL" ? t("allBuilds") : r.ref.build })];
   if (r.power) parts.push(r.power.kind === "dps" ? `DPS ${r.power.value}${r.power.percentile != null ? ` (p${r.power.percentile})` : ""}` : `${t("defence")}${r.power.percentile != null ? ` p${r.power.percentile}` : ""}`);
   $footL.textContent = parts.join(" · ");
 }
