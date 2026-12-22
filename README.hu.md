@@ -16,7 +16,7 @@ Találtál egy rare itemet a földön a Path of Exile 2 endgame-jében (65+ item
 
 ## Nézd meg a pontszámot bármelyik buildre
 
-A fő pontszám azt mutatja, mennyire jó az item annak a buildnek, amelyikhez a legjobban illik. Te mással játszol? Nyisd le a panel alján az **Összes build** listát (a Simple elrendezésben a Buildek fülön találod): itt az adatbázis összes olyan buildje szerepel az item pontszámával, amelyikhez van elég adat az adott itemtípusból. Keress rá a classodra vagy a skilledre, és kattints rá: a pontok, a leggyengébb mod és a craft ötletek innentől arra a buildre vonatkoznak. A **Vissza** gombbal térhetsz vissza a szokásos nézethez.
+A fő pontszám azt mutatja, mennyire jó az item annak a buildnek, amelyikhez a legjobban illik. Te mással játszol? A panel alján az **Összes build** lista (a Simple elrendezésben a Buildek fülön találod) a top 3 buildre mutatja az item pontszámát, egy gombbal pedig kinyithatod az összes többit, amelyikhez van elég adat az adott itemtípusból. Keress rá a classodra vagy a skilledre, és kattints rá: a pontok, a leggyengébb mod és a craft ötletek innentől arra a buildre vonatkoznak. A **Vissza** gombbal térhetsz vissza a szokásos nézethez.
 
 <table>
 <tr><th width="50%">1. Válassz egy buildet a listából</th><th width="50%">2. Nézd meg, mennyit ér neki az item</th></tr>
@@ -30,7 +30,7 @@ Elsősorban azoknak, akik még tanulják a játékot, nem a profi craftolóknak.
 ## Hogyan működik
 
 - **Pontszám 0-tól 10-ig.** Az item prefixeit és suffixeit, valamint a base itemet (az itemtípust) összeveti azzal, amit a jelenleg legnépszerűbb buildek ténylegesen viselnek. A jó, buildhez illő modok emelik a pontszámot, a haszontalanok lehúzzák.
-- **Build.** Itt a build ascendancy + fő skill (például *Infernalist / Ravenous Swarm*). Jelenleg 35 build és kb. 1200 karakter adatából dolgozik, a [poe.ninja](https://poe.ninja) alapján. A panel megmutatja, melyik buildekhez illik legjobban az item, és bármelyik másik buildre is megnézheted a pontszámát.
+- **Build.** Itt a build ascendancy + fő skill (például *Infernalist / Ravenous Swarm*). Jelenleg 35 build és kb. 1200 karakter adatából dolgozik, a [poe.ninja](https://poe.ninja) alapján. A panel megmutatja, melyik buildekhez illik legjobban az item, és bármelyik másik buildre is megnézheted a pontszámát. Páncélnál csak azok a buildek számítanak, amelyek tényleg ilyen alapú (Strength, Dexterity, Intelligence vagy vegyes) páncélt hordanak.
 - **A Rarity bónusz.** A Rarity több lootot hoz, de a karaktert nem teszi erősebbé. Ha nincs az itemen, azért nem jár levonás, ha pedig van, csak akkor ad pontot, ha a többi mod is jó.
 - **Néhány crafting ötlet.** A pontszám mellett a panel pár alap crafting lehetőséget javasol (szabad hely kitöltése, gyenge mod cseréje, essence, desecrate ...), és megmutatja, mennyit mozdíthat a pontszámon. Egy javaslatra kattintva minden tiert látsz az értéktartományával és azzal a pontszámmal, amit adna (zöld = jobb, piros = rosszabb, mint most). Csak olyan tier szerepel, amit az item level megenged.
 - **Csak endgame-re: 65-ös vagy magasabb item level.** Az itemeket endgame karakterek felszereléséhez hasonlítja, ezért a szintezős felszerelés pontszáma félrevezető lenne. 65-ös item level alatt a panel ezt írja ki pontszám helyett.

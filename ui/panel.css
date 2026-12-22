@@ -11,17 +11,18 @@ html,body{margin:0;background:#121214;color:#ddd;font:13px/1.35 "Segoe UI",Arial
 .tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:11px;background:#2a2a30;color:#bbb;margin:0 4px 4px 0}
 .mod{display:grid;grid-template-columns:38px 1fr 38px;gap:6px;align-items:center;padding:2px 0}
 .mod .t{font-size:10px;background:#2b2b33;border-radius:3px;text-align:center;color:#ccc}
+.mod .cut{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mod .n{text-align:right;font-variant-numeric:tabular-nums}
 .bar{height:4px;background:#2a2a30;border-radius:2px;margin-top:2px}.bar i{display:block;height:4px;border-radius:2px;background:#6fb36f}
 .weak{background:#3a1d1d;border-radius:3px;margin:0 -4px;padding:2px 4px}
 table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:right;font-variant-numeric:tabular-nums}
-.foot{font-size:11px;color:#888;padding:6px 10px;border-top:1px solid #26262a;display:flex;justify-content:space-between}
+.foot{font-size:11px;color:#888;padding:6px 10px;border-top:1px solid #26262a;display:flex;flex-wrap:wrap;justify-content:space-between}
 .des{background:#16301c;border-radius:3px;margin:0 -4px;padding:2px 4px}.cra{background:#142a33;border-radius:3px;margin:0 -4px;padding:2px 4px}.fra{background:#332d14;border-radius:3px;margin:0 -4px;padding:2px 4px}
 .warn{display:block;padding:3px 7px;border-radius:3px;font-size:12px;margin-bottom:4px}
 .w-bad{background:#3a1d1d;color:#ff9b9b}.w-fra{background:#332d14;color:#ffd24d}.w-good{background:#16301c;color:#8fe39b}.w-info{background:#2a2a30;color:#bbb}
 .msg{padding:18px 12px;color:#aaa;text-align:center}
 .bl{font-size:11px;color:#6f8f9f}
-#foot-l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}.foot>span:last-child{white-space:nowrap}
+#foot-l{flex:1 1 auto;margin-right:8px}.foot>span:last-child{white-space:nowrap}
 @media(max-width:330px){.foot>span:last-child{white-space:normal;text-align:right}}
 .key{outline:1px solid #b8912f;outline-offset:1px;border-radius:3px}.star{color:#ffcf4d;margin-right:3px}
 .keyline{display:block;padding:4px 8px;border-radius:3px;background:#3a3014;color:#ffe08a;border:1px solid #b8912f;font-size:12px;margin-top:6px}
@@ -58,7 +59,6 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 .mod.rm-cand{outline:1px dashed #e05555;outline-offset:1px;border-radius:3px}
 .mod.rm-lucky>div>span:not(.star):not(.r){text-decoration:line-through;text-decoration-color:#ff6b6b}
 .mod.op-hl{border-style:solid;background:#1d3a24;box-shadow:0 0 0 1px #5fd06b}
-.tag.blink{cursor:pointer}.tag.blink:hover{background:#3a3a44;color:#fff}
 .mgrp-targ{border-color:#2f4a6a}
 /* every mod row has the same box, so key / weak / removable frames line up exactly */
 .mod{margin:1px -4px;padding:2px 4px;border-radius:3px}
@@ -91,10 +91,10 @@ table{border-collapse:collapse;width:100%}td{padding:2px 4px}td.n{text-align:rig
 [hidden]{display:none!important}
 .bview{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:#22324a;border-bottom:1px solid #35507a}.bview .dim{font-size:11px;color:#9fb2cc}
 .bback{border:1px solid #6f9be0;border-radius:4px;padding:3px 10px;color:#9cc1ff;cursor:pointer;white-space:nowrap}.bback:hover{background:#2d4364}
-.blinkout{color:#7f8fa6;cursor:pointer}.blinkout:hover{color:#fff}.tag.blink.on{background:#22324a;color:#cfe3ff}
-.blist{margin-top:6px}.blhead{border:1px solid #33333a;border-radius:4px;padding:4px 8px;color:#8fb8ff;cursor:pointer}.blhead:hover{background:#1d1d22}
-.blist input{width:100%;margin:5px 0;padding:5px 8px;background:#1b1b20;border:1px solid #33333a;border-radius:4px;color:#ddd;font:inherit}
+.blinkout{color:#7f8fa6;cursor:pointer}.blinkout:hover{color:#fff}
+.blhead{margin-top:5px;border:1px solid #33333a;border-radius:4px;padding:4px 8px;color:#8fb8ff;cursor:pointer}.blhead:hover{background:#1d1d22}
+.sec>input{width:100%;margin:0 0 5px;padding:5px 8px;background:#1b1b20;border:1px solid #33333a;border-radius:4px;color:#ddd;font:inherit}
 .blrows{max-height:230px;overflow-y:auto;border:1px solid #26262a;border-radius:4px}.blrows::-webkit-scrollbar{width:6px}.blrows::-webkit-scrollbar-thumb{background:#333}
-.blrow{display:flex;justify-content:space-between;padding:4px 8px;cursor:pointer}.blrow:nth-child(even){background:#18181b}.blrow:hover{background:#2a2a32}.blrow.on{background:#22324a}
+.blrow{display:flex;justify-content:space-between;padding:4px 8px;cursor:pointer}.blrow:nth-child(even){background:#18181b}.blrow:hover{background:#2a2a32}.blrow.on{background:#22324a}.blwant{font-size:11px;color:#8fb8ff}.blgap{text-align:center;color:#777;line-height:14px}
 /* Item Rarity: loot, not power */
 .loot{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;font-size:10px;background:#3a2c10;color:#f0c060;border:1px solid #7a5c20;cursor:help}

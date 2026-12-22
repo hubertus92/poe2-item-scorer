@@ -4,11 +4,11 @@ import { parseItem, normLine } from "./parser.js";
 import { itemPower, socketRule, QUALITY } from "./power.js";
 
 export const CFG = {
-  minIlvl: 65, typeMinN: 30, buildBonusMax: 0.5, buildCoreW: 0.75, buildBonusK: 2, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
+  minIlvl: 65, statCap: { local_accuracy_rating: 0.3, accuracy_rating: 0.3 }, offBuildV: -0.07, vOpenRare: 0.35, vOpenMagic: 0.5, offBuildW: 0.15, goodFracW: 0.5, goodFracMul: 1.15, badFracV: -0.3,
   unseenBase: 0.1, res3: 0.4, essTh: 0.9, essPen: 0.8, essCap: 1.6, essPenStat: { "base_movement_velocity_+%": 2.5 }, openMulByClass: { Belt: { p: 0.4, s: 1.0 } }, baseMulByClass: { Belt: 0.5 }, resMulByClass: { Belt: { ele: 1.1, chaos: 1.0 } }, targetQ: 0.95, baseSigClasses: ["Ring", "Amulet"], baseSigMax: 1.0, baseSigR0: 1.5, baseSigR1: 4.5, liftMin: 0.6, liftMax: 1.3, powerWeight: { dps: 0.3, "Body Armour": 0.25, def: 0.15 }, shrinkK: 8, pairBonus: 0, tripleBonus: 0, lowDataN: 50, unknownTierQ: 0.7,
   openRareMul: 0.5, coreModMax: 1.0, coreMax: 3, baseFullM: 0.4, eleFamClasses: ["Wand", "Staff"], eleFamAllW: 0.5,
   topTierW: 0.5, topTierK: 20, lowTierShare: 0.07, weaponFocusMin: 0.77, wantedW: 0.4, wantedMinN: 30, wantedQ: 0.6, suitsLift: 3, suitsMinScore: 0.6,
-  rarityMax: 1.0, rarityFrom: 0.35, rarityFull: 0.7,
+  leadGap: 0.3, rarityMax: 1.0, rarityFrom: 0.35, rarityFull: 0.7,
 };
 // poe2db lists weight 1 when it has no data for a mod.
 const UNKNOWN_WEIGHT = 1;
@@ -65,15 +65,28 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     push(byText, m.g + m.norm, m);
   }
   const groupsByClass = new Map();
-  for (const [key, g] of Object.entries(data.groups)) {
-    const [build, cls] = key.split("|");
+  const initGroup = (g, build, cls) => {
     g.build = build;
     g.cls = cls;
     g.wCache = new Map();
     g.maxStat = Math.max(...Object.entries(g.stat).filter(([k]) => k !== RARITY).map(([, v]) => v), 1e-9);
     g.maxBase = Math.max(...Object.values(g.base), 1e-9);
-    g.pairSet = new Set(g.pairs.map((p) => p[0] + "|" + p[1]));
-    g.tripleSet = new Set(g.triples.map((p) => p.slice(0, 3).join("|")));
+    g.pairSet = new Set((g.pairs || []).map((p) => p[0] + "|" + p[1]));
+    g.tripleSet = new Set((g.triples || []).map((p) => p.slice(0, 3).join("|")));
+    return g;
+  };
+  // Rare armour: per class and attribute type, only the builds that really wear that type, plus "ALL" (the whole type).
+  // Their shares are already blended with the type (tools/build_scoring_data.py), so they need no small-build correction.
+  const armourGroups = new Map();
+  for (const [key, gs] of Object.entries(data.armour || {})) {
+    const [cls, attr] = key.split("|");
+    armourGroups.set(key, Object.entries(gs).map(([build, g]) => Object.assign(initGroup(g, build, cls), { attr })));
+  }
+  // rares of the class behind a group: an armour group's n is only the pieces of one attribute type
+  const sizeOf = (g) => g.tot ?? g.n;
+  for (const [key, g] of Object.entries(data.groups)) {
+    const [build, cls] = key.split("|");
+    initGroup(g, build, cls);
     if (!groupsByClass.has(cls)) groupsByClass.set(cls, []);
     groupsByClass.get(cls).push(g);
   }
@@ -289,12 +302,12 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     return pool.ess.get(g.build);
   }
 
-  function scoreInGroup(item, g, pool, wBoost) {
+  function scoreInGroup(item, g, pool) {
     const isMagic = item.rarity !== "Rare";
     const [nP, nS] = item.slots;
     const vOpen = item.corrupted ? 0 : isMagic ? CFG.vOpenMagic : CFG.vOpenRare * CFG.openRareMul;
     const modsV = item.mods.map((pm) => {
-      const w = pm.match ? Math.max(wOf(pm.match, g), wBoost ? wBoost(pm.match) : 0) : 0;
+      const w = pm.match ? wOf(pm.match, g) : 0;
       const v = modValue(pm, w, pool);
       return { pm, w, v, v1: v };
     });
@@ -380,7 +393,6 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
   }
 
   const ELE_RES = new Set(["base_fire_damage_resistance_%", "base_cold_damage_resistance_%", "base_lightning_damage_resistance_%"]);
-  const clamp10 = (x) => Math.max(0, Math.min(10, x));
 
   // ctx: { disp, score, pts, sim, real, now }: score / sim are for one build, now / real for the item. sim and real(removed mod or null, [added mods]) is the score the changed item would really get:
   // the hypothetical item goes through the very same evaluate() as a real one, so a prediction cannot drift from the result.
@@ -706,7 +718,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
   // The whole scoring pipeline for an item whose mods are already matched. Used for the real item and, by simulator(),
   // for every hypothetical one.
   // focus: a build name = everything is measured against that build only (the per-build view of the panel).
-  function evaluate(item, pool, groupsAll, groups, focus) {
+  function evaluate(item, pool, groups, focus) {
     const cls = item.baseClass;
     const used = { p: item.unrevealed.p, s: item.unrevealed.s };
     for (const pm of item.mods) used[pm.gen]++;
@@ -741,41 +753,30 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     // Small builds are pulled towards the all-builds score (less data = less trust).
     const allR = results.find((r) => r.g.build === "ALL");
     for (const r of results) {
-      if (r === allR) continue;
+      if (r === allR || r.g.attr) continue;
       const t = r.g.n / (r.g.n + CFG.shrinkK);
       r.score = t * r.score + (1 - t) * allR.score;
       r.factor *= t;
     }
     const builds = results.filter((r) => r.g.build !== "ALL").sort((a, b) => b.score - a.score);
+    // Armour: builds with nearly the same score are led by the one that wears this armour type the most, so a build with a
+    // few such pieces does not win by a tenth of a point.
+    if (!focus && builds[0]?.g.attr) {
+      const share = (r) => r.g.n / r.g.tot, gap = (r) => Math.round(builds[0].score * 10) - Math.round(r.score * 10);
+      const lead = builds.filter((r) => gap(r) <= CFG.leadGap * 10).reduce((a, b) => (share(b) > share(a) ? b : a));
+      builds.unshift(...builds.splice(builds.indexOf(lead), 1));
+    }
     const globalR = results.find((r) => r.g.build === "ALL");
     const best = builds.find((r) => r.g.build === focus) || builds[0] || globalR;
     const pwEff = pct === null ? 0 : pw;
     const blend = (x) => (1 - pwEff) * x + pwEff * 10 * (pct ?? 0);
-    let disp = best, scale = 1 - pwEff, finalScore = best.score, shrinkAdj = 0, buildBonus = null;
-    // Rare armour: mods are measured against the base type (e.g. str armour gloves, all builds), no shrink,
-    // plus a small bonus when the best build values the mods more than the type does.
-    const attr = attrOf(item.base);
-    const tg = item.rarity === "Rare" && attr && groupsAll.find((g) => g.build === "TYPE:" + attr);
-    if (tg && tg.n >= CFG.typeMinN && best.g.build !== focus) {
-      // Build-defining mods (e.g. +minion levels for minion builds) are rare on the type as a whole:
-      // a mod that a top build has on nearly every item counts at that build's weight (shrunk by its size).
-      const coreW = (m) => Math.max(0, ...builds.slice(0, 3).map((r) => {
-        const wb = wOf(m, r.g);
-        return wb >= CFG.buildCoreW ? wb * (r.g.n / (r.g.n + CFG.shrinkK)) : 0;
-      }));
-      const rt = scoreInGroup(item, tg, pool, coreW);
-      const bonusOf = (Mt, Mb) => Math.min(CFG.buildBonusMax, CFG.buildBonusK * Math.max(0, Mb - Mt));
-      disp = rt;
-      buildBonus = bonusOf(rt.M, builds.length ? Math.max(...builds.map((r) => r.M)) : rt.M);
-      finalScore = clamp10(blend(rt.mw * rt.M + rt.fixed) + buildBonus);
-    } else {
-      shrinkAdj = best.score - blend(best.raw);
-    }
-    return { power, pwEff, powerPts: pwEff * 10 * (pct ?? 0), builds, globalR, best, allR, disp, scale, finalScore, shrinkAdj, buildBonus };
+    // what the small-build correction moved the score by (0 on armour)
+    const shrinkAdj = best.score - blend(best.raw);
+    return { power, pwEff, powerPts: pwEff * 10 * (pct ?? 0), builds, globalR, best, allR, disp: best, scale: 1 - pwEff, finalScore: best.score, shrinkAdj };
   }
 
   // (removed mod or null, [mods to add], revealed slot type) => evaluate() of the item after that change, average rolls.
-  function simulator(item, pool, groupsAll, groups, focus) {
+  function simulator(item, pool, groups, focus) {
     const cache = new Map();
     const pmOf = (m) => ({ gen: m.g, name: m.n, tier: Math.max(0, pool.types.get(m.t)?.indexOf(m) ?? 0) + 1, lines: [], match: m, roll: 0.5, fractured: false });
     return (rem, adds, reveal) => {
@@ -783,7 +784,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       if (!cache.has(key)) {
         const unrevealed = { ...item.unrevealed };
         if (reveal) unrevealed[reveal]--;
-        cache.set(key, evaluate({ ...item, unrevealed, mods: [...item.mods.filter((pm) => pm !== rem), ...adds.map(pmOf)] }, pool, groupsAll, groups, focus));
+        cache.set(key, evaluate({ ...item, unrevealed, mods: [...item.mods.filter((pm) => pm !== rem), ...adds.map(pmOf)] }, pool, groups, focus));
       }
       return cache.get(key);
     };
@@ -801,7 +802,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const cls = item.baseClass;
     if (!cls || cls === "FishingRod" || cls === "HiddenItem") return unsupported;
     const groupsAll = groupsByClass.get(cls);
-    let groups = groupsAll && groupsAll.filter((g) => !g.build.startsWith("TYPE:"));
+    let groups = (item.rarity === "Rare" && armourGroups.get(cls + "|" + attrOf(item.base))) || groupsAll;
     // A build that hardly cares about its weapon finds nearly every mod fine, so it can't be what a weapon is measured by.
     if (groups && bases[item.base]?.t?.includes("weapon")) {
       const all = groups.find((g) => g.build === "ALL");
@@ -824,22 +825,22 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     }
     item.slots = slots;
     for (const pm of item.mods) pm.match = matchMod(pm, pool);
-    const all = groups.find((g) => g.build === "ALL");
+    const all = groups.find((g) => g.build === "ALL"), classN = groupsAll.find((g) => g.build === "ALL").n;
     const focus = groups.some((g) => g.build === opts.build && g !== all) ? opts.build : null;
-    const ev = evaluate(item, pool, groupsAll, groups, focus);
-    const { power, pwEff, powerPts, builds, globalR, best, allR, disp, scale, finalScore, shrinkAdj, buildBonus } = ev;
+    const ev = evaluate(item, pool, groups, focus);
+    const { power, pwEff, powerPts, builds, globalR, best, allR, disp, scale, finalScore, shrinkAdj } = ev;
     const pts = (v) => (10 * disp.modW * v * scale) / disp.ideal;
-    // Suggestions are scored for the top 3 builds (not just the best one); armour is measured against its type instead.
-    const simulate = simulator(item, pool, groupsAll, groups, focus);
+    // Suggestions are scored for the top 3 builds (not just the best one).
+    const simulate = simulator(item, pool, groups, focus);
     const real = (...a) => simulate(...a).finalScore;
     const mkVariant = (b) => {
       if (b === best) return { label: b.g.build, ctx: { disp, score: finalScore, now: finalScore, pts, sim: real, real } };
       const sim = (...a) => simulate(...a).builds.find((r) => r.g.build === b.g.build).score;
       return { label: b.g.build, ctx: { disp: b, score: b.score, now: finalScore, real, pts: (v) => (10 * b.modW * v * scale) / b.ideal, sim } };
     };
-    const variants = focus || buildBonus !== null || best === allR ? [mkVariant(best)] : builds.slice(0, 3).map(mkVariant);
+    const variants = focus || best === allR ? [mkVariant(best)] : builds.slice(0, 3).map(mkVariant);
     // The points come from one build, but a decent mod that another build wants is not junk: it is never marked "weakest".
-    const others = groups.filter((g) => g.build !== "ALL" && g.n >= CFG.wantedMinN);
+    const others = groups.filter((g) => g.build !== "ALL" && sizeOf(g) >= CFG.wantedMinN);
     const plainQ = (pm) => tierQ(pm.tier, pool.types.get(pm.match.t)?.length);
     const wantedBy = (pm) => {
       if (focus || !pm.match || plainQ(pm) < CFG.wantedQ) return null; // for a chosen build only its own wishes count
@@ -853,11 +854,13 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     // mods below the marked one get a note instead (without a mark only the lowest one)
     const noted = new Map((weakestX ? byValue.slice(0, byValue.indexOf(weakestX)) : byValue.slice(0, 1)).filter((x) => x.w < CFG.wantedW).map((x) => [x.pm, wantedBy(x.pm)]));
     // Builds outside the top 3 that look for a good (T1 / T2) mod of this item much more than players in general do.
-    const alsoSuits = builds.slice(3).filter((r) => r.g.n >= CFG.wantedMinN && r.score >= CFG.suitsMinScore * best.score && item.mods.some((pm) => {
-      if (!pm.match || !pm.tier || pm.tier > 2) return false;
-      const w = wOf(pm.match, r.g);
-      return w >= CFG.wantedW && w >= CFG.suitsLift * wOf(pm.match, all);
-    })).slice(0, 2).map((r) => ({ build: r.g.build, score: round1(r.score), n: r.g.n }));
+    const suitedMod = (g) => item.mods.filter((pm) => pm.match && pm.tier && pm.tier <= 2)
+      .map((pm) => ({ pm, w: wOf(pm.match, g) }))
+      .filter(({ pm, w }) => w >= CFG.wantedW && w >= CFG.suitsLift * wOf(pm.match, all))
+      .sort((a, b) => b.w - a.w)[0]?.pm;
+    const alsoSuits = builds.slice(3).filter((r) => sizeOf(r.g) >= CFG.wantedMinN && r.score >= CFG.suitsMinScore * best.score)
+      .map((r) => ({ build: r.g.build, pm: suitedMod(r.g) })).filter((x) => x.pm).slice(0, 2)
+      .map((x) => ({ build: x.build, mod: x.pm.lines.join(" / ") }));
     const suggestion = (() => {
       if (item.corrupted) return null;
       const fm = weakestX || byValue[0] || null;
@@ -891,7 +894,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const reveal = revealFor(item, variants, pool);
     // The rows of the panel (mods, open slots, power, base, ...) add up to the score; limitAdj is what the 0-10 limits cut off.
     const nUnrev = item.unrevealed.p + item.unrevealed.s;
-    const rows = pts(disp.sumV) + powerPts + scale * (disp.bb + disp.coreBonus - disp.missPen - disp.lowPen) + (buildBonus ?? shrinkAdj);
+    const rows = pts(disp.sumV) + powerPts + scale * (disp.bb + disp.coreBonus - disp.missPen - disp.lowPen) + shrinkAdj;
     return {
       item,
       score: round1(finalScore),
@@ -901,6 +904,8 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       alsoSuits,
       focus: focus && { build: focus, n: best.g.n },
       allBuilds: builds.map((r) => ({ build: r.g.build, score: round1(r.score), n: r.g.n })),
+      // the leading build is not the one with the highest score (see leadGap)
+      leadByWear: !focus && builds.length > 1 && round1(builds[0].score) < round1(builds[1].score),
       topBuilds: builds.slice(0, 3).map((r) => ({ build: r.g.build, score: round1(r.score), n: r.g.n })),
       baseBonus: +(scale * disp.bb).toFixed(2),
       coreBonus: +(scale * disp.coreBonus).toFixed(2),
@@ -910,10 +915,10 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       powerPts: pwEff ? +powerPts.toFixed(2) : null,
       limitAdj: +(finalScore - rows).toFixed(2),
       missing: disp.missList,
-      buildBonus: buildBonus === null ? null : +buildBonus.toFixed(2),
-      ref: { build: disp.g.build, n: disp.g.n },
-      lowDataInfo: all.n < CFG.lowDataN ? { cls, n: all.n } : null,
-      lowData: all.n < CFG.lowDataN ? `Few data for ${cls} (${all.n} rares)` : null,
+      // attr: the armour type the item is compared within (n = pieces of that type), null on other items
+      ref: { build: disp.g.build, n: disp.g.n, attr: disp.g.attr || null },
+      lowDataInfo: classN < CFG.lowDataN ? { cls, n: classN } : null,
+      lowData: classN < CFG.lowDataN ? `Few data for ${cls} (${classN} rares)` : null,
       weightsUnknown: weightsUnknownFor(item, disp.modsV),
       mods: disp.modsV.map((x) => ({
         text: x.pm.lines.join(" / "), gen: x.pm.gen, tier: x.pm.tier, fractured: x.pm.fractured,

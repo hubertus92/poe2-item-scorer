@@ -16,7 +16,7 @@ Found a rare item on the ground in the endgame of Path of Exile 2 (item level 65
 
 ## See the score for any build
 
-The main score shows how good the item is for the build it fits best. Playing something else? Open the **All builds** list at the bottom of the panel (in the Simple layout: on the Builds tab), which shows the item's score for every build in the database that has enough data for this item type. Search for your class or skill and click it: the points, the weakest mod and the crafting ideas are now shown for that build. **Back** takes you to the normal view.
+The main score shows how good the item is for the build it fits best. Playing something else? The **All builds** list at the bottom of the panel (in the Simple layout: on the Builds tab) shows the item's score for the top 3 builds, and a button opens every other build that has enough data for this item type. Search for your class or skill and click it: the points, the weakest mod and the crafting ideas are now shown for that build. **Back** takes you to the normal view.
 
 <table>
 <tr><th width="50%">1. Pick a build from the list</th><th width="50%">2. See the item scored for that build</th></tr>
@@ -30,7 +30,7 @@ Mainly for players who are still learning the game, not for expert crafters. It 
 ## How it works
 
 - **Score from 0 to 10.** The prefixes and suffixes of the item, and also its base item type, are compared with what the currently most popular builds actually wear. Good, build-relevant mods raise the score, useless ones pull it down.
-- **Builds.** A "build" here means ascendancy + main skill (for example *Infernalist / Ravenous Swarm*). Right now the data covers 35 builds and about 1,200 characters from [poe.ninja](https://poe.ninja). The panel shows which builds fit the item best, and you can check the score for any other build too.
+- **Builds.** A "build" here means ascendancy + main skill (for example *Infernalist / Ravenous Swarm*). Right now the data covers 35 builds and about 1,200 characters from [poe.ninja](https://poe.ninja). The panel shows which builds fit the item best, and you can check the score for any other build too. Armour is only compared with builds that really wear that type of base (Strength, Dexterity, Intelligence or mixed).
 - **Item Rarity is a bonus.** Rarity brings more loot but does not make a character stronger. A missing Rarity mod never lowers the score, and it only adds points when the other mods on the item are good.
 - **A few crafting ideas.** Besides the score, the panel suggests a few basic crafting options (filling an open slot, replacing a weak mod, essences, desecration, ...) and shows how much each one could move the score. Click a suggestion to see every tier with its value range and the score it would give (green = better, red = worse than now). Only tiers that the item level allows are listed.
 - **Endgame only: item level 65 or higher.** Items are compared with what endgame characters wear, so a score for levelling gear would be misleading. Below item level 65 the panel tells you this instead of a score.

@@ -7,6 +7,8 @@ If <out_dir>/mod_weights.json exists (tools/extract_poe2db_weights.py), each ALL
 scoring_data.json groups rare items by (build, item class) and (ALL, item class):
   n, base{name:share}, stat{stat_id:desire-weighted share}, fam{mod_type:share}, pairs, triples
   ALL groups also: tiers{mod_type: [n, share of T1, share of T2, ...]} = the tiers top characters really wear
+"armour" has the groups rare armour is scored with, per "<class>|<attribute type>" (see armour_groups):
+  {"ALL": the whole type, "<build>": a build that really wears it}, each n, tot, base, stat
 mods_slim.json: affix mods the scorer needs (parse + replacement suggestions) and bases.
 """
 import json, sys, os, itertools, collections
@@ -16,6 +18,9 @@ SKIP_CLASSES = {"AssassinCoin", "Claw", "Flail", "One Hand Axe", "Two Hand Axe"}
 MIN_TIER_N = 15           # tier shares need at least this many items with the mod
 MIN_BUILD_N = 10          # smaller build groups are ignored by the scorer
 PAIR_MIN, TRIPLE_MIN = 0.20, 0.12
+ARMOUR_PRIOR = 12         # an armour build group is blended with this many pieces' worth of its attribute type
+ARMOUR_MIN_N = 3          # a build wears an armour type from this many pieces ...
+ARMOUR_MIN_SHARE = 0.05   # ... and this share of its pieces of the class
 AFFIX_DOMAINS = {"item", "desecrated", "crafted", "misc"}
 # Interchangeable stats are counted as one (which elemental res is on the item rarely matters, only its tier).
 ALIAS = {
@@ -39,6 +44,61 @@ def spawnable(md, tags):
         if w["tag"] in tags:
             return w["weight"] > 0
     return False
+
+
+def is_local_defence(stat):
+    return stat.startswith("local_") and any(x in stat for x in ("armour", "evasion", "energy_shield", "damage_reduction"))
+
+
+def armour_groups(pieces):
+    """Groups per (class, attribute type) from pieces = [{build, cls, attr, base, stats}].
+
+    Few top characters of one build wear the same type, so each build is blended with its type. How much a build wants a
+    non-defence stat also shows on its other pieces of the class, so those move the blend first; defence stats depend on the type.
+    """
+    def shares(items):
+        c = collections.Counter()
+        for i in items:
+            c.update(i["stats"])
+        return {k: v / len(items) for k, v in c.items()}
+
+    def base_shares(items):
+        return {k: v / len(items) for k, v in collections.Counter(i["base"] for i in items).items()}
+
+    def mix(a, na, b, nb):
+        return {k: (na * a.get(k, 0) + nb * b.get(k, 0)) / (na + nb) for k in {**a, **b}}
+
+    def split(stats):
+        return ({k: v for k, v in stats.items() if is_local_defence(k)}, {k: v for k, v in stats.items() if not is_local_defence(k)})
+
+    def packed(items, tot, stat, base):
+        top = lambda d: {k: round(v, 4) for k, v in sorted(d.items(), key=lambda x: (-x[1], x[0])) if v >= 0.00005}
+        return {"n": len(items), "tot": tot, "base": top(base), "stat": top(stat)}
+
+    by_type, by_class, by_build = (collections.defaultdict(list) for _ in range(3))
+    for i in pieces:
+        by_type[i["cls"], i["attr"]].append(i)
+        by_class[i["cls"]].append(i)
+        by_build[i["cls"], i["build"]].append(i)
+    out = {}
+    for (cls, attr), items in by_type.items():
+        own = shares(items)
+        # the class average steadies types with few pieces
+        type_stat = mix(own, len(items), {**split(own)[0], **split(shares(by_class[cls]))[1]}, ARMOUR_PRIOR)
+        type_base = base_shares(items)
+        groups = {"ALL": packed(items, len(by_class[cls]), type_stat, type_base)}
+        for (c, build), worn in by_build.items():
+            mine = [i for i in worn if i["attr"] == attr]
+            if c != cls or len(worn) < MIN_BUILD_N or len(mine) < ARMOUR_MIN_N or len(mine) / len(worn) < ARMOUR_MIN_SHARE:
+                continue
+            prior, other = type_stat, [i for i in worn if i["attr"] != attr]
+            if other:
+                defence, rest = split(type_stat)
+                prior = {**defence, **mix(split(shares(other))[1], len(other), rest, ARMOUR_PRIOR)}
+            groups[build] = packed(mine, len(worn), mix(shares(mine), len(mine), prior, ARMOUR_PRIOR),
+                                   mix(base_shares(mine), len(mine), type_base, ARMOUR_PRIOR))
+        out[f"{cls}|{attr}"] = groups
+    return out
 
 
 def main(chars_p, mods_p, bases_p, out_dir):
@@ -75,6 +135,7 @@ def main(chars_p, mods_p, bases_p, out_dir):
                                               "fam": collections.Counter(), "pairs": collections.Counter(),
                                               "triples": collections.Counter()})
     tiers = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))
+    armour_pieces = []
     for ch in chars:
         for it in ch["items"] + ch.get("jewels", []):
             if it.get("rarity") != "Rare":
@@ -102,8 +163,9 @@ def main(chars_p, mods_p, bases_p, out_dir):
                         for sid in (tg if isinstance(tg, list) else [tg]):
                             stats[sid] = max(stats.get(sid, 0), wgt)
             attr = next((t for t in b.get("tags", []) if t.endswith("_armour") and t != "body_armour"), None)
-            keys = [ch["build"] + "|" + cls, "ALL|" + cls] + (["TYPE:" + attr + "|" + cls] if attr else [])
-            for key in keys:
+            if attr:
+                armour_pieces.append({"build": ch["build"], "cls": cls, "attr": attr, "base": it["base"], "stats": stats})
+            for key in (ch["build"] + "|" + cls, "ALL|" + cls):
                 g = groups[key]
                 g["n"] += 1
                 g["base"][it["base"]] += 1
@@ -158,7 +220,7 @@ def main(chars_p, mods_p, bases_p, out_dir):
     out = {"alias": ALIAS, "league": league, "chars": len(chars), "minBuildN": MIN_BUILD_N, "groups": {}}
     for key, g in groups.items():
         n = g["n"]
-        if n < MIN_BUILD_N and not key.startswith(("ALL|", "TYPE:")):
+        if n < MIN_BUILD_N and not key.startswith("ALL|"):
             continue
         sh = lambda c: {k: round(v / n, 4) for k, v in c.most_common()}
         out["groups"][key] = {
@@ -176,6 +238,7 @@ def main(chars_p, mods_p, bases_p, out_dir):
         g = out["groups"].get("ALL|" + cls)
         if g is not None:
             g["lift"] = {t: round((lift_obs[cls][t] / n) / (e / n), 2) for t, e in lift_exp[cls].items() if e / n >= 0.005}
+    out["armour"] = armour_groups(armour_pieces)
     json.dump(out, open(out_dir + "/scoring_data.json", "w", encoding="utf-8"), separators=(",", ":"))
 
     slim_mods = {}

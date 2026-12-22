@@ -83,18 +83,25 @@ export function render(r) {
   }
   const it = r.item;
 
-  if (r.focus) {
-    const bar = el("div", "bview"), name = el("div"), back = el("a", "bback", t("bvBack"));
+  // what the score is measured against: the best build, the one picked from the list, or everybody when no build has enough data
+  const attrName = r.ref.attr?.replace("_armour", "").split("_").map((a) => ({ str: "Strength", dex: "Dexterity", int: "Intelligence" })[a]).join("/");
+  const onBuild = r.ref.build !== "ALL";
+  const bar = el("div", "bview"), name = el("div");
+  const what = el("b", "", onBuild ? r.ref.build : attrName ? t("bvType", { n: r.ref.n, a: attrName }) : t("allBuilds"));
+  if (onBuild) {
     const link = el("a", "blinkout", " ↗");
     link.title = t("buildTip");
-    link.addEventListener("click", () => openUrl(ninjaUrl(r.focus.build)));
-    const b = el("b", "", r.focus.build);
-    b.append(link);
-    name.append(el("div", "dim", t("bvFor", { n: r.focus.n })), b);
-    back.addEventListener("click", () => showBuild(null));
-    bar.append(name, back);
-    $body.append(bar);
+    link.addEventListener("click", () => openUrl(ninjaUrl(r.ref.build)));
+    what.append(link);
   }
+  name.append(el("div", "dim", r.focus ? t("bvFor", { n: r.focus.n }) : t(onBuild ? "bvBest" : "bvAgainst")), what);
+  bar.append(name);
+  if (r.focus) {
+    const back = el("a", "bback", t("bvBack"));
+    back.addEventListener("click", () => showBuild(null));
+    bar.append(back);
+  }
+  $body.append(bar);
   const head = section();
   const hd = el("div", "head");
   const left = el("div");
@@ -186,12 +193,16 @@ export function render(r) {
   const unrev = (it.unrevealed?.p || 0) + (it.unrevealed?.s || 0);
   for (let i = 0; i < unrev; i++) extra(t("unrevealed"), sign(r.unrevealedPts));
   if (r.powerPts != null) extra(t(r.power.kind === "dps" ? "dpsRow" : "defence"), sign(r.powerPts), "");
-  if (r.coreBonus > 0) extra(t("coreRow"), sign(r.coreBonus), "");
+  if (r.coreBonus > 0) {
+    const names = keys.map((m) => cleanText(m.text)).join(" + ");
+    const lab = extra(t("coreRow", { m: names }), sign(r.coreBonus), "").children[1];
+    lab.classList.add("cut");
+    lab.title = names;
+  }
   if (r.missPen > 0) extra(t("missRow", { m: r.missing.map(cleanText).join(", ") }), sign(-r.missPen), "");
   if (r.lowPen > 0) extra(t("lowRow", { m: r.low.map(cleanText).join(", ") }), sign(-r.lowPen), "");
   if (it.baseClass !== "Jewel") extra(t("baseRow", { b: it.base }), sign(r.baseBonus), "");
-  if (r.buildBonus !== null) extra(t("buildBonus"), sign(r.buildBonus), "");
-  else if (Math.abs(r.shrinkAdj) >= 0.05) extra(t("shrink"), sign(r.shrinkAdj));
+  if (Math.abs(r.shrinkAdj) >= 0.05) extra(t("shrink"), sign(r.shrinkAdj));
   if (Math.abs(r.limitAdj) >= 0.05) extra(t("limitRow"), sign(r.limitAdj));
   const sg = r.suggestion;
   // exalt / chaos / desecrate results are random: say so wherever they are listed
@@ -216,42 +227,43 @@ export function render(r) {
     return sec;
   };
   const buildsSec = () => {
-    const b = section(t("bestBuilds"));
-    const tags = (list) => {
-      for (const x of list) {
-        const a = el("span", "tag blink" + (x.build === r.focus?.build ? " on" : ""), `${x.build} ${x.score.toFixed(1)}`), out = el("span", "blinkout", " ↗");
-        a.title = t("bvTip");
-        out.title = t("buildTip");
-        a.addEventListener("click", () => showBuild(x.build));
-        out.addEventListener("click", (e) => { e.stopPropagation(); openUrl(ninjaUrl(x.build)); });
-        a.append(out);
-        b.append(a);
-      }
+    if (!r.allBuilds.length) return null; // e.g. shields: too few of them on any one build
+    const sec = section(t("bvAll"), t("bvScore"));
+    const main = mainResult?.allBuilds ? mainResult : r;
+    const wants = new Map(main.alsoSuits.map((x) => [x.build, x.mod]));
+    const find = el("input"), rows = el("div", "blrows"), more = el("div", "blhead");
+    find.placeholder = t("bvSearch");
+    // the order of the normal view stays while one build is viewed
+    const list = main.allBuilds.map((x, i) => {
+      const on = x.build === r.ref.build, mod = wants.get(x.build);
+      const row = el("div", "blrow" + (on ? " on" : "")), lab = el("div", "", `${i + 1}. ${x.build}`);
+      if (i === 0 && main.leadByWear) lab.append(el("div", "blwant", t("bvLead")));
+      if (mod) lab.append(el("div", "blwant", t("bvWants", { m: cleanText(mod) })));
+      row.title = t("bvTip");
+      row.append(lab, el("b", scoreCls(x.score), x.score.toFixed(1)));
+      row.addEventListener("click", () => showBuild(x.build === main.bestBuild ? null : x.build));
+      return { row, name: x.build.toLowerCase(), short: i < 3 || on || !!mod };
+    });
+    const show = () => {
+      const words = listOpen ? find.value.toLowerCase().split(/\s+/).filter(Boolean) : [];
+      const out = [];
+      let last = -1;
+      list.forEach((x, i) => {
+        if (listOpen ? !words.every((w) => x.name.includes(w)) : !x.short) return;
+        if (!listOpen && i > last + 1) out.push(el("div", "blgap", "⋮"));
+        last = i;
+        out.push(x.row);
+      });
+      rows.replaceChildren(...out);
+      find.hidden = !listOpen;
+      more.textContent = listOpen ? `▾ ${t("bvLess")}` : `▸ ${t("bvMore", { n: list.length })}`;
     };
-    tags(r.topBuilds);
-    if (r.alsoSuits?.length) { const h = el("div", "dim hd", t("alsoSuits")); h.title = t("alsoSuitsTip"); b.append(h); tags(r.alsoSuits); }
-    if (r.allBuilds.length > 3) {
-      const wrap = el("div", "blist"), head = el("div", "blhead"), box = el("div"), find = el("input"), rows = el("div", "blrows");
-      find.placeholder = t("bvSearch");
-      r.allBuilds.forEach((x, i) => {
-        const row = el("div", "blrow" + (x.build === r.focus?.build ? " on" : ""));
-        row.title = t("bvTip");
-        row.append(el("span", "", `${i + 1}. ${x.build}`), el("b", scoreCls(x.score), x.score.toFixed(1)));
-        row.addEventListener("click", () => showBuild(x.build));
-        rows.append(row);
-      });
-      find.addEventListener("input", () => {
-        const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
-        r.allBuilds.forEach((x, i) => { rows.children[i].hidden = !words.every((w) => x.build.toLowerCase().includes(w)); });
-      });
-      box.append(find, rows);
-      const show = () => { box.hidden = !listOpen; head.textContent = `${listOpen ? "▾" : "▸"} ${t("bvAll", { n: r.allBuilds.length })}`; };
-      head.addEventListener("click", () => { listOpen = !listOpen; show(); fitAndShow(); if (listOpen) wrap.scrollIntoView({ block: "nearest" }); });
-      show();
-      wrap.append(head, box);
-      b.append(wrap);
-    }
-    return b;
+    find.addEventListener("input", show);
+    more.addEventListener("click", () => { listOpen = !listOpen; find.value = ""; show(); fitAndShow(); if (listOpen) sec.scrollIntoView({ block: "nearest" }); });
+    show();
+    sec.append(find, rows);
+    if (list.some((x) => !x.short)) sec.append(more);
+    return sec;
   };
   const targetedSec = () => {
     const ts = section(t("targTitle"));
@@ -455,13 +467,13 @@ export function render(r) {
     const tabs = r.reveal ? [
       ["tabMods", () => [mods, notesSec()], 0],
       ["tabVeiled", () => fillList, r.reveal.plain.length + r.reveal.lord.length],
-      ["tabBuilds", () => [buildsSec()], 0],
+      r.topBuilds.length && ["tabBuilds", () => [buildsSec()], 0],
     ].filter(Boolean) : [
       ["tabMods", () => [mods, notesSec()], 0],
       [isFill ? "tabFill" : "tabReplace", () => fillList, fillList.length ? (sg.replacements.length + (sg.both ? 1 : 0) + (sg.replace ? 1 : 0)) : 0],
       ["tabCrafts", () => [r.targeted && targetedSec(), r.desecrate && desSec()], (r.targeted?.length || 0) + (r.desecrate?.length || 0)],
-      ["tabBuilds", () => [buildsSec()], 0],
-    ].filter((x, i, a) => i === 0 || i === a.length - 1 || x[2] > 0);
+      ["tabBuilds", () => [buildsSec()], r.topBuilds.length ? 0 : -1],
+    ].filter((x, i, a) => i === 0 || x[2] > 0 || (i === a.length - 1 && x[2] === 0));
     const bar = el("div", "tabs"), pane = el("div");
     const show = (i) => {
       [...bar.children].forEach((b, j) => b.classList.toggle("on", i === j));
@@ -478,11 +490,11 @@ export function render(r) {
     $body.append(mods);
     const mvs = r.reveal ? revealSec() : movesSec();
     if (mvs) $body.append(mvs);
-    $body.append(buildsSec());
+    const bs = buildsSec(); if (bs) $body.append(bs);
     const n = notesSec(); if (n) $body.append(n);
   }
 
-  const parts = [r.ref.build.startsWith("TYPE:") ? t("vs", { x: `${r.ref.build.slice(5).replace("_armour", "").replace("_", "/")} ${t("armour")} (${r.ref.n})` }) : t("vs", { x: r.ref.build === "ALL" ? t("allBuilds") : r.ref.build })];
+  const parts = [attrName ? t(r.ref.build === "ALL" ? "vsType" : "vsArmour", { b: r.ref.build, n: r.ref.n, a: attrName }) : t("vs", { x: r.ref.build === "ALL" ? t("allBuilds") : r.ref.build })];
   if (r.power) parts.push(r.power.kind === "dps" ? `DPS ${r.power.value}${r.power.percentile != null ? ` (p${r.power.percentile})` : ""}` : `${t("defence")}${r.power.percentile != null ? ` p${r.power.percentile}` : ""}`);
   $footL.textContent = parts.join(" · ");
 }
