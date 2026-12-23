@@ -1,0 +1,34 @@
+# Daily check: has poe2db published mod weights for tower shields, crest shields and targes?
+# When it has, an issue is opened (GitHub sends an e-mail about it). Delete this file afterwards.
+name: watch-weights
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+permissions:
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title="Megjelentek a shield mod gyakoriságok a poe2db-n"
+          found=""
+          for page in Tower_Shields Crest_Shields Targes; do
+            html=$(curl -sfL --retry 3 "https://poe2db.tw/us/$page")
+            values=$(grep -oE '"DropChance": *"?[0-9]+' <<<"$html" | grep -oE '[0-9]+$' || true)
+            # no numbers at all means the page changed: fail, so that GitHub reports it
+            [ -n "$values" ] || { echo "$page: no DropChance on the page"; exit 1; }
+            known=$(awk '$1 > 1' <<<"$values" | wc -l)
+            echo "$page: $known known weights"
+            if [ "$known" -gt 0 ]; then found="$found https://poe2db.tw/us/$page"; fi
+          done
+          [ -n "$found" ] || exit 0
+          open=$(gh issue list --state all --search "in:title \"$title\"" --json number --jq length)
+          [ "$open" = "0" ] || exit 0
+          gh issue create --title "$title" --assignee "${GITHUB_REPOSITORY_OWNER}" \
+            --body "@${GITHUB_REPOSITORY_OWNER} már van adat:$found . Szólj Claude-nak, hogy építse be az esélyeket."
