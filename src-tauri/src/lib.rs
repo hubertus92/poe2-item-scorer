@@ -41,6 +41,7 @@ pub struct Settings {
     pub language: String,    // "en" | "hu"
     pub layout: String,      // "merged" | "tabs"
     pub seen_changelog: String, // id of the last "What's new" section the user has seen
+    pub hide_notice: bool,   // "don't show again" of the start message
     #[serde(default)]
     pub width_rev: u8,       // 0 = saved before the default width grew from 340 to 440
 }
@@ -59,6 +60,7 @@ impl Default for Settings {
             language: "en".into(),
             layout: "merged".into(),
             seen_changelog: String::new(),
+            hide_notice: false,
             width_rev: 1,
         }
     }
@@ -174,6 +176,7 @@ fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
     let old = st.settings.lock().unwrap().clone();
     let mut s = settings;
     s.seen_changelog = old.seen_changelog.clone();
+    s.hide_notice = old.hide_notice;
     s.width_rev = 1;
     s.panel_width = s.panel_width.clamp(260.0, 700.0);
     s.opacity = s.opacity.clamp(40, 100);
@@ -238,6 +241,42 @@ fn ack_changelog(app: AppHandle) {
     let mut cur = st.settings.lock().unwrap();
     cur.seen_changelog = id;
     if let Some(p) = settings_path(&app) {
+        if let Ok(j) = serde_json::to_string_pretty(&*cur) {
+            let _ = std::fs::write(p, j);
+        }
+    }
+}
+
+/// Start message (final version, own responsibility). It never takes the focus from the game.
+fn show_notice(app: &AppHandle) {
+    if app.state::<AppState>().settings.lock().unwrap().hide_notice || app.get_webview_window("notice").is_some() {
+        return;
+    }
+    let _ = tauri::WebviewWindowBuilder::new(app, "notice", tauri::WebviewUrl::App("notice.html".into()))
+        .title("PoE2 Item Scorer")
+        .inner_size(420.0, 230.0)
+        .resizable(false)
+        .center()
+        .always_on_top(true)
+        .focused(false)
+        .build();
+}
+
+#[tauri::command]
+fn ack_notice(app: AppHandle, hide: bool) {
+    if let Some(w) = app.get_webview_window("notice") {
+        let _ = w.close();
+    }
+    if !hide {
+        return;
+    }
+    let st = app.state::<AppState>();
+    let mut cur = st.settings.lock().unwrap();
+    cur.hide_notice = true;
+    if let Some(p) = settings_path(&app) {
+        if let Some(d) = p.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
         if let Ok(j) = serde_json::to_string_pretty(&*cur) {
             let _ = std::fs::write(p, j);
         }
@@ -456,7 +495,7 @@ pub fn run() {
             updater_ok: AtomicBool::new(false),
             check_asked: AtomicBool::new(false),
         })
-        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, pause_hotkey, save_settings, open_settings, ack_changelog, take_pending, close_window, get_update, check_update_now, take_check])
+        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, pause_hotkey, save_settings, open_settings, ack_changelog, ack_notice, take_pending, close_window, get_update, check_update_now, take_check])
         .setup(|app| {
             if let Some(p) = settings_path(app.handle()) {
                 if let Ok(txt) = std::fs::read_to_string(p) {
@@ -476,6 +515,19 @@ pub fn run() {
             };
             if published_id().map(|id| id != seen).unwrap_or(false) {
                 show_whatsnew(app.handle());
+                // one window at a time: the start message comes after "What's new" is closed
+                if let Some(w) = app.get_webview_window("whatsnew") {
+                    let h = app.handle().clone();
+                    w.on_window_event(move |ev| {
+                        if let tauri::WindowEvent::Destroyed = ev {
+                            // a new window must not be built inside the event handler (deadlock on Windows)
+                            let h = h.clone();
+                            std::thread::spawn(move || show_notice(&h));
+                        }
+                    });
+                }
+            } else {
+                show_notice(app.handle());
             }
             // Auto-update: check shortly after start and then every 6 hours. Failures (offline, no key yet) are only logged.
             if let Err(e) = app.handle().plugin(tauri_plugin_updater::Builder::new().build()) {
