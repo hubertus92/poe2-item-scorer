@@ -70,4 +70,11 @@ Ez egy nyílt béta (0.9.x): a pontozási súlyok még finomodnak, ezért ha fur
 
 ## Adatforrások, licenc
 
-A build statisztikák a [poe.ninja](https://poe.ninja), a mod- és itemadatok a [RePoE](https://github.com/repoe-fork/repoe) és a [poe2db.tw](https://poe2db.tw) oldalról származnak. Licenc: [MIT](LICENSE).
+**Licenc.** A [LICENSE](LICENSE) fájlban lévő MIT licenc csak a program kódjára vonatkozik. A `data/` mappa fájljaira nem.
+
+- A Path of Exile játékadatok a Grinding Gear Games tulajdonát képezik.
+- A mod- és alaptárgy-adatok a [RePoE](https://github.com/repoe-fork/repoe) projektből származnak; az ott generált adatfájlok a Grinding Gear Games tulajdonát képezik.
+- A modsúlyok és a craft-táblák a [PoE2DB](https://poe2db.tw) oldalról származnak, vagy abból készültek. A PoE2DB a wikitartalmát, ahol mást nem jelez, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) licenc alatt teszi közzé; a `data/` mappa innen származó részei ugyanezen feltételekkel adhatók tovább (nem kereskedelmi célra, a forrás megjelölésével, azonos licenccel). Az eredeti táblákat átalakítottuk és összesítettük.
+- A build statisztikák a [poe.ninja](https://poe.ninja) adataiból készült összesítések.
+
+Ez a program semmilyen módon nem áll kapcsolatban a Grinding Gear Gamesszel, és a Grinding Gear Games nem hagyta jóvá; ugyanez igaz a poe.ninja, a PoE2DB és a RePoE oldalakra.
