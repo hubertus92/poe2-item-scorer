@@ -5,6 +5,8 @@ Format: English line, then Hungarian line (`HU:`).
 Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a fresh `## Unreleased` above it. The app shows the newest numbered section once after install (and from the tray menu, "What's new").
 
 ## Unreleased
+
+## v0.9.7 (2026-12-23)
 - "Uncertain score" note on an otherwise good item that has a top mod no known build looks for. The score is not changed.
   HU: „Bizonytalan pontszám” jelzés olyan, egyébként jó itemen, amin egy top modot egyik ismert build sem keres. A pontszám nem változik.
 - A short message at program start: no database expansion is expected, use at your own responsibility.
