@@ -4,6 +4,9 @@
 <p align="center"><a href="README.md">English</a> | <b>Magyar</b></p>
 <p align="center"><b><a href="../../releases/latest">⬇ Letöltés</a></b> &nbsp;·&nbsp; <a href="https://discord.gg/TWQjbKbwtS">Discord</a> &nbsp;·&nbsp; <a href="https://github.com/hubertus92/poe2-item-scorer/issues/new?template=bug_report.yml">Hibajelentés</a></p>
 
+> [!IMPORTANT]
+> **Ez a végleges verzió.** A build adatok a 2026. december 23-i állapotot mutatják, és előreláthatólag nem lesz adatbázis-bővítés, így a később népszerűvé váló buildek nincsenek benne. Mindenki saját felelősségére használja.
+
 Találtál egy rare itemet a földön a Path of Exile 2 endgame-jében (65+ item level), és nem tudod, megéri-e foglalkozni vele? Húzd az egeret az itemre, és nyomd meg a gyorsgombot (alapértelmezés: Ctrl+Q, a Beállításokban átállítható), és az overlay megmondja.
 
 ## Két elrendezés (Beállítások)
@@ -41,7 +44,7 @@ Elsősorban azoknak, akik még tanulják a játékot, nem a profi craftolóknak.
 
 - **Nem mindenre.** Ha egy itemtípust a jelenlegi ligában túl kevés top build használ (például Quarterstaff), nincs mihez megbízhatóan viszonyítani, ezért a panel ezt írja ki ahelyett, hogy kamu pontszámot adna. Az ilyen item attól még lehet értékes.
 - **Ingyenes**: nincs bejelentkezés, fiók vagy előfizetés. A pontozás teljesen offline működik, és az app nem küld el rólad vagy az itemeidről semmilyen adatot. Az egyetlen netes kapcsolat egy kis ellenőrzés a GitHubon, hogy van-e új verzió (indításkor és pár óránként), és annak letöltése; a talált frissítés az app bezárásakor települ. Kézzel is kereshetsz frissítést a Beállításokban.
-- **Dátumozott adatok**: a build adatok a 2026. december 23-i állapotot mutatják, ezt a dátumot a panel is kiírja. Előreláthatólag nem lesz adatbázis-bővítés a jövőben, így a később népszerűvé váló buildek nincsenek benne.
+- **Dátumozott adatok**: a panel kiírja a build adatok dátumát.
 - Az item szövegét a vágólapról olvassa (gyorsgombonként egyetlen másolás-billentyű, hogy a játék a teljes szöveget adja), a játék memóriájához nem nyúl.
 - A felület angol és magyar nyelven is elérhető (Beállítások).
 

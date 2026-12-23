@@ -4,6 +4,9 @@
 <p align="center"><b>English</b> | <a href="README.hu.md">Magyar</a></p>
 <p align="center"><b><a href="../../releases/latest">⬇ Download</a></b> &nbsp;·&nbsp; <a href="https://discord.gg/TWQjbKbwtS">Discord</a> &nbsp;·&nbsp; <a href="https://github.com/hubertus92/poe2-item-scorer/issues/new?template=bug_report.yml">Report a bug</a></p>
 
+> [!IMPORTANT]
+> **This is the final version.** The build data is a snapshot of 23 December 2026 and no database expansion is expected, so builds that become popular later are not in it. Use at your own responsibility.
+
 Found a rare item on the ground in the endgame of Path of Exile 2 (item level 65+) and not sure if it is worth your time? Move your mouse over it, press the hotkey (default: Ctrl+Q, changeable in Settings), and this overlay tells you.
 
 ## Two layouts (Settings)
@@ -41,7 +44,7 @@ Mainly for players who are still learning the game, not for expert crafters. It 
 
 - **Not for everything.** If too few top builds use an item type in the current league (for example Quarterstaves), there is nothing reliable to compare against, so the panel says that instead of guessing a score. Such an item can still be valuable.
 - **Free to use**: no login, no account, no subscription. Scoring works fully offline and no data about you or your items is sent anywhere. The only internet use is a small check for a new version on GitHub (and the download of it), at start and every few hours; a found update is installed when you close the app. You can also check by hand in Settings.
-- **Dated data**: the build data is a snapshot from 23 December 2026, and the panel shows this date. No database expansion is expected in the future, so builds that become popular later are not in it.
+- **Dated data**: the panel shows the date of the build data.
 - It reads the item text from the clipboard (one copy keystroke per hotkey press, so the game gives the full item text) and never touches game memory.
 - Scoring rules: [docs/SCORING.md](docs/SCORING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 - The interface is available in English and Hungarian (Settings).
