@@ -6,6 +6,21 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+- Fresh database: the program now compares items with 1997 top characters instead of 1204 (state of 23 December), and with 16,639 rare items instead of 10,588. More characters per build, so scores depend less on a few players.
+  HU: Friss adatbázis: a program mostantól 1204 helyett 1997 top karakterhez (december 23-i állapot), 10 588 helyett 16 639 rare itemhez méri az itemeket. Több karakter jut egy buildre, így a pontszám kevésbé múlik néhány játékoson.
+- New builds: Knight / Holyflame Link, Knight / Shield Wall, and Dark Consequences for Infernalist, Acolyte of Chayula and Blood Mage. Master at Arms / Sunder is gone: it is no longer among the popular builds.
+  HU: Új buildek: Knight / Holyflame Link, Knight / Shield Wall, valamint a Dark Consequences Infernalist, Acolyte of Chayula és Blood Mage kaszttal. Kikerült a Master at Arms / Sunder, mert már nincs a népszerű buildek között.
+- Skills that the same players use together are now one build, so the build list is shorter and clearer: 20 builds instead of 35 (counted the same way it was 16 before).
+  HU: Azok a skillek, amelyeket ugyanazok a játékosok használnak együtt, mostantól egy buildnek számítanak, így a lista rövidebb és átláthatóbb: 35 helyett 20 build (ugyanígy számolva eddig 16 volt).
+- Where it is clear, a build is now named after the skill that deals the most damage, so it is easier to recognise: Infiltrator / Blazing Vortex is now Gas Arrow, Stormweaver / Frost Bomb is now Firestorm.
+  HU: Ahol egyértelmű, a build a legtöbbet sebző skillről kapja a nevét, így könnyebb felismerni: az Infiltrator / Blazing Vortex új neve Gas Arrow, a Stormweaver / Frost Bomb új neve Firestorm.
+- Belts: flat Armour no longer counts as a key mod, maximum Life (T1-T2) is the key prefix.
+  HU: Övek: a sima Armour már nem számít kulcsmodnak, a kulcs prefix a maximum Life (T1-T2).
+- Sceptres, shields and foci: scores now also use how hard their mods are to roll.
+  HU: Sceptre, pajzs és focus: a pontszám már azt is figyelembe veszi, mennyire nehéz kidobni a modjaikat.
+- Still little data (scores are less certain): Spear, Trap, One Hand Sword, Talisman, Crest Shield, Targe, Buckler and Quarterstaff. More characters come in a later update.
+  HU: Még kevés az adat (bizonytalanabb pontszám): Spear, Trap, One Hand Sword, Talisman, Crest Shield, Targe, Buckler és Quarterstaff. További karakterek egy későbbi frissítésben jönnek.
+
 ## v0.9.5 (2026-12-22)
 
 - Armour is now scored for the builds that really wear that type of base: the base's type (Strength, Dexterity, Intelligence or mixed) selects the builds first, then the mods decide which of them fits best, and the base itself is scored last. A mod no longer gets points because of a build that could never wear the item (e.g. Spirit on a Strength body armour). When several builds are within 0.3 points, the one that wears this type of armour the most is used.
