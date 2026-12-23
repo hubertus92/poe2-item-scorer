@@ -30,7 +30,7 @@ Mainly for players who are still learning the game, not for expert crafters. It 
 ## How it works
 
 - **Score from 0 to 10.** The prefixes and suffixes of the item, and also its base item type, are compared with what the currently most popular builds actually wear. Good, build-relevant mods raise the score, useless ones pull it down.
-- **Builds.** A "build" here means ascendancy + main skill (for example *Infernalist / Ravenous Swarm*). Right now the data covers 35 builds and about 1,200 characters from [poe.ninja](https://poe.ninja). The panel shows which builds fit the item best, and you can check the score for any other build too. Armour is only compared with builds that really wear that type of base (Strength, Dexterity, Intelligence or mixed).
+- **Builds.** A "build" here means ascendancy + main skill (for example *Infernalist / Ravenous Swarm*). Right now the data covers 20 builds and about 2,000 characters from [poe.ninja](https://poe.ninja). The panel shows which builds fit the item best, and you can check the score for any other build too. Armour is only compared with builds that really wear that type of base (Strength, Dexterity, Intelligence or mixed).
 - **Item Rarity is a bonus.** Rarity brings more loot but does not make a character stronger. A missing Rarity mod never lowers the score, and it only adds points when the other mods on the item are good.
 - **A few crafting ideas.** Besides the score, the panel suggests a few basic crafting options (filling an open slot, replacing a weak mod, essences, desecration, ...) and shows how much each one could move the score. Click a suggestion to see every tier with its value range and the score it would give (green = better, red = worse than now). Only tiers that the item level allows are listed.
 - **Endgame only: item level 65 or higher.** Items are compared with what endgame characters wear, so a score for levelling gear would be misleading. Below item level 65 the panel tells you this instead of a score.
@@ -41,7 +41,7 @@ Mainly for players who are still learning the game, not for expert crafters. It 
 
 - **Not for everything.** If too few top builds use an item type in the current league (for example Quarterstaves), there is nothing reliable to compare against, so the panel says that instead of guessing a score. Such an item can still be valuable.
 - **Free to use**: no login, no account, no subscription. Scoring works fully offline and no data about you or your items is sent anywhere. The only internet use is a small check for a new version on GitHub (and the download of it), at start and every few hours; a found update is installed when you close the app. You can also check by hand in Settings.
-- **Fresh data**: the build data is refreshed about once a week and shipped with new versions.
+- **Dated data**: the build data is a snapshot from 23 December 2026, and the panel shows this date. No database expansion is expected in the future, so builds that become popular later are not in it.
 - It reads the item text from the clipboard (one copy keystroke per hotkey press, so the game gives the full item text) and never touches game memory.
 - Scoring rules: [docs/SCORING.md](docs/SCORING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 - The interface is available in English and Hungarian (Settings).

@@ -30,7 +30,7 @@ Elsősorban azoknak, akik még tanulják a játékot, nem a profi craftolóknak.
 ## Hogyan működik
 
 - **Pontszám 0-tól 10-ig.** Az item prefixeit és suffixeit, valamint a base itemet (az itemtípust) összeveti azzal, amit a jelenleg legnépszerűbb buildek ténylegesen viselnek. A jó, buildhez illő modok emelik a pontszámot, a haszontalanok lehúzzák.
-- **Build.** Itt a build ascendancy + fő skill (például *Infernalist / Ravenous Swarm*). Jelenleg 35 build és kb. 1200 karakter adatából dolgozik, a [poe.ninja](https://poe.ninja) alapján. A panel megmutatja, melyik buildekhez illik legjobban az item, és bármelyik másik buildre is megnézheted a pontszámát. Páncélnál csak azok a buildek számítanak, amelyek tényleg ilyen alapú (Strength, Dexterity, Intelligence vagy vegyes) páncélt hordanak.
+- **Build.** Itt a build ascendancy + fő skill (például *Infernalist / Ravenous Swarm*). Jelenleg 20 build és kb. 2000 karakter adatából dolgozik, a [poe.ninja](https://poe.ninja) alapján. A panel megmutatja, melyik buildekhez illik legjobban az item, és bármelyik másik buildre is megnézheted a pontszámát. Páncélnál csak azok a buildek számítanak, amelyek tényleg ilyen alapú (Strength, Dexterity, Intelligence vagy vegyes) páncélt hordanak.
 - **A Rarity bónusz.** A Rarity több lootot hoz, de a karaktert nem teszi erősebbé. Ha nincs az itemen, azért nem jár levonás, ha pedig van, csak akkor ad pontot, ha a többi mod is jó.
 - **Néhány crafting ötlet.** A pontszám mellett a panel pár alap crafting lehetőséget javasol (szabad hely kitöltése, gyenge mod cseréje, essence, desecrate ...), és megmutatja, mennyit mozdíthat a pontszámon. Egy javaslatra kattintva minden tiert látsz az értéktartományával és azzal a pontszámmal, amit adna (zöld = jobb, piros = rosszabb, mint most). Csak olyan tier szerepel, amit az item level megenged.
 - **Csak endgame-re: 65-ös vagy magasabb item level.** Az itemeket endgame karakterek felszereléséhez hasonlítja, ezért a szintezős felszerelés pontszáma félrevezető lenne. 65-ös item level alatt a panel ezt írja ki pontszám helyett.
@@ -41,7 +41,7 @@ Elsősorban azoknak, akik még tanulják a játékot, nem a profi craftolóknak.
 
 - **Nem mindenre.** Ha egy itemtípust a jelenlegi ligában túl kevés top build használ (például Quarterstaff), nincs mihez megbízhatóan viszonyítani, ezért a panel ezt írja ki ahelyett, hogy kamu pontszámot adna. Az ilyen item attól még lehet értékes.
 - **Ingyenes**: nincs bejelentkezés, fiók vagy előfizetés. A pontozás teljesen offline működik, és az app nem küld el rólad vagy az itemeidről semmilyen adatot. Az egyetlen netes kapcsolat egy kis ellenőrzés a GitHubon, hogy van-e új verzió (indításkor és pár óránként), és annak letöltése; a talált frissítés az app bezárásakor települ. Kézzel is kereshetsz frissítést a Beállításokban.
-- **Friss adatok**: a build adatokat kb. hetente frissítem, és az új verziókkal érkeznek.
+- **Dátumozott adatok**: a build adatok a 2026. december 23-i állapotot mutatják, ezt a dátumot a panel is kiírja. Előreláthatólag nem lesz adatbázis-bővítés a jövőben, így a később népszerűvé váló buildek nincsenek benne.
 - Az item szövegét a vágólapról olvassa (gyorsgombonként egyetlen másolás-billentyű, hogy a játék a teljes szöveget adja), a játék memóriájához nem nyúl.
 - A felület angol és magyar nyelven is elérhető (Beállítások).
 

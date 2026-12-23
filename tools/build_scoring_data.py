@@ -9,9 +9,11 @@ scoring_data.json groups rare items by (build, item class) and (ALL, item class)
   ALL groups also: tiers{mod_type: [n, share of T1, share of T2, ...]} = the tiers top characters really wear
 "armour" has the groups rare armour is scored with, per "<class>|<attribute type>" (see armour_groups):
   {"ALL": the whole type, "<build>": a build that really wears it}, each n, tot, base, stat
+Same builds are merged and named by tools/builds.py; a character counts once in each of its builds and once in ALL.
 mods_slim.json: affix mods the scorer needs (parse + replacement suggestions) and bases.
 """
 import json, sys, os, itertools, collections
+from builds import load_builds
 
 JEWEL_BASES = {"Ruby", "Emerald", "Sapphire"}
 SKIP_CLASSES = {"AssassinCoin", "Claw", "Flail", "One Hand Axe", "Two Hand Axe"}
@@ -51,7 +53,7 @@ def is_local_defence(stat):
 
 
 def armour_groups(pieces):
-    """Groups per (class, attribute type) from pieces = [{build, cls, attr, base, stats}].
+    """Groups per (class, attribute type) from pieces = [{builds, cls, attr, base, stats}].
 
     Few top characters of one build wear the same type, so each build is blended with its type. How much a build wants a
     non-defence stat also shows on its other pieces of the class, so those move the blend first; defence stats depend on the type.
@@ -79,7 +81,8 @@ def armour_groups(pieces):
     for i in pieces:
         by_type[i["cls"], i["attr"]].append(i)
         by_class[i["cls"]].append(i)
-        by_build[i["cls"], i["build"]].append(i)
+        for build in i["builds"]:
+            by_build[i["cls"], build].append(i)
     out = {}
     for (cls, attr), items in by_type.items():
         own = shares(items)
@@ -103,7 +106,8 @@ def armour_groups(pieces):
 
 def main(chars_p, mods_p, bases_p, out_dir):
     chars = json.load(open(chars_p, encoding="utf-8"))
-    league, chars = chars.get("league"), chars["chars"]
+    league, date, builds_of, report = chars.get("league"), (chars.get("exported") or "")[:10], *load_builds(chars)
+    chars = chars["chars"]
     mods = json.load(open(mods_p, encoding="utf-8"))
     bases_raw = json.load(open(bases_p, encoding="utf-8"))
     base_by_name = {}
@@ -136,7 +140,7 @@ def main(chars_p, mods_p, bases_p, out_dir):
                                               "triples": collections.Counter()})
     tiers = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))
     armour_pieces = []
-    for ch in chars:
+    for ch, builds in zip(chars, builds_of):
         for it in ch["items"] + ch.get("jewels", []):
             if it.get("rarity") != "Rare":
                 continue
@@ -164,8 +168,8 @@ def main(chars_p, mods_p, bases_p, out_dir):
                             stats[sid] = max(stats.get(sid, 0), wgt)
             attr = next((t for t in b.get("tags", []) if t.endswith("_armour") and t != "body_armour"), None)
             if attr:
-                armour_pieces.append({"build": ch["build"], "cls": cls, "attr": attr, "base": it["base"], "stats": stats})
-            for key in (ch["build"] + "|" + cls, "ALL|" + cls):
+                armour_pieces.append({"builds": builds, "cls": cls, "attr": attr, "base": it["base"], "stats": stats})
+            for key in (*(b + "|" + cls for b in builds), "ALL|" + cls):
                 g = groups[key]
                 g["n"] += 1
                 g["base"][it["base"]] += 1
@@ -206,6 +210,8 @@ def main(chars_p, mods_p, bases_p, out_dir):
                     continue
                 attr = next((t for t in b.get("tags", []) if t.endswith("_armour") and t != "body_armour"), "-")
                 page = f'{b["item_class"]}|{attr}'
+                if page not in weights:   # shields, bucklers and foci have one page per class
+                    page = f'{b["item_class"]}|-'
                 if page not in weights:
                     continue
                 cls = b["item_class"]
@@ -217,7 +223,7 @@ def main(chars_p, mods_p, bases_p, out_dir):
                         for t in {mods[x["id"]]["type"] for x in lst if x["id"] in mods}:
                             lift_obs[cls][t] += 1
 
-    out = {"alias": ALIAS, "league": league, "chars": len(chars), "minBuildN": MIN_BUILD_N, "groups": {}}
+    out = {"alias": ALIAS, "league": league, "date": date, "chars": len(chars), "minBuildN": MIN_BUILD_N, "groups": {}}
     for key, g in groups.items():
         n = g["n"]
         if n < MIN_BUILD_N and not key.startswith("ALL|"):
@@ -251,6 +257,7 @@ def main(chars_p, mods_p, bases_p, out_dir):
     slim_bases = {name: {"c": v["item_class"], "t": v.get("tags", []), "p": v.get("properties", {})} for name, v in base_by_name.items()}
     json.dump({"mods": slim_mods, "bases": slim_bases}, open(out_dir + "/mods_slim.json", "w", encoding="utf-8"),
               separators=(",", ":"))
+    print("\n".join(report))
     print("groups:", len(out["groups"]), "mods:", len(slim_mods), "bases:", len(slim_bases))
     for key in sorted(k for k in out["groups"] if k.startswith("ALL|")):
         print(f"  {key[4:]:20s} n={out['groups'][key]['n']}")

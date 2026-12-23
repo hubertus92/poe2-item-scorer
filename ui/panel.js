@@ -32,6 +32,7 @@ async function load() {
   const j = async (f) => (await fetch(`data/${f}`)).json();
   const [data, slim, power, weights, targeted, special] = await Promise.all([j("scoring_data.json"), j("mods_slim.json"), j("power_ref.json"), j("mod_weights.json"), j("targeted.json"), j("special_mods.json")]);
   leagueId = data.league || leagueId;
+  if (data.date) document.getElementById("data-date").textContent = ` (${data.date})`;
   scorer = createScorer(data, slim, power, weights, targeted, special);
   $body.replaceChildren(el("div", "msg", t("ready")));
 }

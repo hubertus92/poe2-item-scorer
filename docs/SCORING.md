@@ -89,7 +89,7 @@ All constants are in `CFG` (`engine/scorer.js`).
 - **Low movement speed tier:** if less than `lowTierShare` (7%) of the top boots have this tier or worse, the item gets `2.5 x (1 - share / 7%)` of the missing-movement-speed penalty (`lowPen`, own row).
 - **Weapon DPS reference** (`tools/build_power_ref.mjs`): only builds whose median DPS is at least 60% of the best build's median. `power_ref.json` is now built from the same dump as the scoring data.
 - **Weapon builds:** a build whose most common weapon stat is under 77% (`weaponFocusMin`) of the all-builds one is not used for that weapon class (today: Dart Traps and Cluster Trap on daggers).
-- Shields, bucklers and foci use the `<class>|-` page of `mod_weights.json` (they never found their weights before). Their lift in `tools/build_scoring_data.py` is still missing: do it with the next data round.
+- Shields, bucklers and foci use the `<class>|-` page of `mod_weights.json` (they never found their weights before). Their lift is built since the 2026-12-23 data.
 - **"Weakest" mark:** not on a mod with a fixed tier value of at least 0.6 (`wantedQ`) that another build with 30+ items (`wantedMinN`) wants (w >= 0.4, `wantedW`); the next worst mod is marked, or none if the displayed build wants that one (w >= 0.4). The skipped mods get `wantedBy` (the build with the highest w). Display and replacement target only, points don't change.
 - **`alsoSuits`:** up to 2 builds outside the top 3 (30+ items) that want a T1 / T2 mod of the item (w >= 0.4) at least 3 times as much as the ALL group, if the item scores at least 60% of its best build score there. The panel marks them in the build list ("◆ wants") with the mod they want most (`mod`).
 - **Jewel desecration (Cranium):** normal jewel mods only, best of 2: one of the 3 offered mods is a desecrated-only one, which is a special mod and not scored.
@@ -105,3 +105,13 @@ Applies to rare items whose base has an attribute type (`str_armour`, `dex_armou
 - **Close scores (`leadGap`, 0.3):** among the builds within 0.3 of the highest score (rounded to one decimal), the one with the largest `n / tot` leads the list and gives the item's score. The panel says so in the list when another build scores higher (`leadByWear`).
 - These groups get no small-build correction, they are already blended. A mod can no longer borrow weight from a build that does not wear the type, and there is no build bonus.
 - Lift, tier shares, roll weights and the low-data note still use the whole class. `wantedMinN` (30) looks at `tot`.
+
+## 12. Data round 2026-12-23
+- `poe2_chars_v6_2026-12-23.json`: 1997 characters, 16639 rares (before: `poe2_chars_v2_2026-12-19.json`, 1204 and 10588).
+- **Builds** (`tools/builds.py`): skills played by the same people are one build (`variantOf` in the export's `meta`). A character counts once in each of its builds and once in ALL. "<class> / other" characters (326) only count in the all-builds and armour type groups.
+- **Build names:** the highest DPS skill, if it is the strongest one for at least 40% of the build and at least 65% play it. Heralds, companions, summons and basic attacks don't count. Otherwise the most played skill stays. Spark is no Stormweaver name: 56% play it, it is the strongest for 12%.
+- **Rebuild:** `python tools/build_scoring_data.py <chars> <mods.min> <base_items.min> data`, `python tools/builds.py <chars> builds.json`, `node tools/build_power_ref.mjs <chars> <mods.min> <base_items.min> data/power_ref.json builds.json`.
+- Lift is now also built for Sceptre, shields, bucklers and foci.
+- ALL is not weighted by the number of players per build.
+- Collection stopped in "Knight / other": the later "other" groups and the rare weapon top-up are missing.
+- **Missing common mod:** the penalty counts missing mods, not stats ("Adds X to Y Damage" has two stats, min and max).
