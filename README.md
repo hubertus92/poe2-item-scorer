@@ -71,10 +71,16 @@ Please tell us! Open an issue on [GitHub Issues](https://github.com/hubertus92/p
 
 ## Data credits
 
-- Character and build statistics: [poe.ninja](https://poe.ninja)
-- Mod and base item data: [RePoE](https://github.com/repoe-fork/repoe) (PoE2 fork) and [poe2db.tw](https://poe2db.tw)
+**Licence.** The MIT licence in [LICENSE](LICENSE) covers the program code only. It does not cover the files in `data/`.
 
-Path of Exile is a trademark of Grinding Gear Games. This project is not affiliated with or endorsed by Grinding Gear Games, poe.ninja or poe2db.
+- Path of Exile game data belongs to Grinding Gear Games.
+- Mod and base item data comes from [RePoE](https://github.com/repoe-fork/repoe); its generated data files are owned by Grinding Gear Games.
+- Mod weights and crafting tables are taken or derived from [PoE2DB](https://poe2db.tw). PoE2DB publishes its wiki content under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) unless otherwise noted; the parts of `data/` that come from it are shared under the same terms (non-commercial, with attribution, share alike). We converted and aggregated the original tables.
+- Build statistics are aggregated from [poe.ninja](https://poe.ninja).
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way, nor by poe.ninja, PoE2DB or RePoE.
+
+Path of Exile is a trademark of Grinding Gear Games.
 
 ## For developers
 
