@@ -6,8 +6,12 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+## v0.9.6 (2026-12-23)
+
 - Fresh database: the program now compares items with 1997 top characters instead of 1204 (state of 23 December), and with 16,639 rare items instead of 10,588. More characters per build, so scores depend less on a few players.
   HU: Friss adatbázis: a program mostantól 1204 helyett 1997 top karakterhez (december 23-i állapot), 10 588 helyett 16 639 rare itemhez méri az itemeket. Több karakter jut egy buildre, így a pontszám kevésbé múlik néhány játékoson.
+- The panel now shows the date of the build data at the bottom. This is a snapshot from 23 December 2026, no regular data refresh is planned after it.
+  HU: A panel alján mostantól látszik a build adatok dátuma. Ez a 2026. december 23-i állapot, utána rendszeres adatfrissítést nem tervezek.
 - New builds: Knight / Holyflame Link, Knight / Shield Wall, and Dark Consequences for Infernalist, Acolyte of Chayula and Blood Mage. Master at Arms / Sunder is gone: it is no longer among the popular builds.
   HU: Új buildek: Knight / Holyflame Link, Knight / Shield Wall, valamint a Dark Consequences Infernalist, Acolyte of Chayula és Blood Mage kaszttal. Kikerült a Master at Arms / Sunder, mert már nincs a népszerű buildek között.
 - Skills that the same players use together are now one build, so the build list is shorter and clearer: 20 builds instead of 35 (counted the same way it was 16 before).
@@ -20,8 +24,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
   HU: Sceptre, pajzs és focus: a pontszám már azt is figyelembe veszi, mennyire nehéz kidobni a modjaikat.
 - Fix: a missing "Adds X to Y Damage" mod was subtracted twice, so some swords and crossbows scored up to 0.6 points too low.
   HU: Javítás: egy hiányzó "Adds X to Y Damage" modért kétszer vont le pontot a program, így néhány kard és crossbow akár 0,6 ponttal kevesebbet kapott.
-- Still little data (scores are less certain): Spear, Trap, One Hand Sword, Talisman, Crest Shield, Targe, Buckler and Quarterstaff. More characters come in a later update.
-  HU: Még kevés az adat (bizonytalanabb pontszám): Spear, Trap, One Hand Sword, Talisman, Crest Shield, Targe, Buckler és Quarterstaff. További karakterek egy későbbi frissítésben jönnek.
+- Still little data (scores are less certain): Spear, Trap, One Hand Sword, Talisman, Crest Shield, Targe, Buckler and Quarterstaff.
+  HU: Még kevés az adat (bizonytalanabb pontszám): Spear, Trap, One Hand Sword, Talisman, Crest Shield, Targe, Buckler és Quarterstaff.
 
 ## v0.9.5 (2026-12-22)
 

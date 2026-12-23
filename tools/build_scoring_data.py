@@ -106,7 +106,7 @@ def armour_groups(pieces):
 
 def main(chars_p, mods_p, bases_p, out_dir):
     chars = json.load(open(chars_p, encoding="utf-8"))
-    league, builds_of, report = chars.get("league"), *load_builds(chars)
+    league, date, builds_of, report = chars.get("league"), (chars.get("exported") or "")[:10], *load_builds(chars)
     chars = chars["chars"]
     mods = json.load(open(mods_p, encoding="utf-8"))
     bases_raw = json.load(open(bases_p, encoding="utf-8"))
@@ -223,7 +223,7 @@ def main(chars_p, mods_p, bases_p, out_dir):
                         for t in {mods[x["id"]]["type"] for x in lst if x["id"] in mods}:
                             lift_obs[cls][t] += 1
 
-    out = {"alias": ALIAS, "league": league, "chars": len(chars), "minBuildN": MIN_BUILD_N, "groups": {}}
+    out = {"alias": ALIAS, "league": league, "date": date, "chars": len(chars), "minBuildN": MIN_BUILD_N, "groups": {}}
     for key, g in groups.items():
         n = g["n"]
         if n < MIN_BUILD_N and not key.startswith("ALL|"):
