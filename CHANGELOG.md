@@ -18,6 +18,8 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
   HU: Övek: a sima Armour már nem számít kulcsmodnak, a kulcs prefix a maximum Life (T1-T2).
 - Sceptres, shields and foci: scores now also use how hard their mods are to roll.
   HU: Sceptre, pajzs és focus: a pontszám már azt is figyelembe veszi, mennyire nehéz kidobni a modjaikat.
+- Fix: a missing "Adds X to Y Damage" mod was subtracted twice, so some swords and crossbows scored up to 0.6 points too low.
+  HU: Javítás: egy hiányzó "Adds X to Y Damage" modért kétszer vont le pontot a program, így néhány kard és crossbow akár 0,6 ponttal kevesebbet kapott.
 - Still little data (scores are less certain): Spear, Trap, One Hand Sword, Talisman, Crest Shield, Targe, Buckler and Quarterstaff. More characters come in a later update.
   HU: Még kevés az adat (bizonytalanabb pontszám): Spear, Trap, One Hand Sword, Talisman, Crest Shield, Targe, Buckler és Quarterstaff. További karakterek egy későbbi frissítésben jönnek.
 

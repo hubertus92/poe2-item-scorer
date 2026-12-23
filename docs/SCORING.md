@@ -114,3 +114,4 @@ Applies to rare items whose base has an attribute type (`str_armour`, `dex_armou
 - Lift is now also built for Sceptre, shields, bucklers and foci.
 - ALL is not weighted by the number of players per build.
 - Collection stopped in "Knight / other": the later "other" groups and the rare weapon top-up are missing.
+- **Missing common mod:** the penalty counts missing mods, not stats ("Adds X to Y Damage" has two stats, min and max).

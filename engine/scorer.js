@@ -333,7 +333,14 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const essList = isMagic || item.baseClass === "Jewel" ? [] : essentialsOf(g, pool);
     const haveCnt = new Map();
     for (const pm of item.mods) if (pm.match) for (const q of pm.match.s) for (const t of aliasList(q[0])) haveCnt.set(t, (haveCnt.get(t) || 0) + 1);
-    const miss = essList.filter((k) => !(haveCnt.get(k) > 0));
+    // one entry per missing mod: "Adds X to Y Damage" has two stats (min and max), but it is one mod
+    const missMods = new Map();
+    for (const k of essList) {
+      if (haveCnt.get(k) > 0) continue;
+      const m = [...pool.types.values()].find((l) => l[0].s.some((q) => aliasList(q[0]).includes(k)))?.[0];
+      if (!missMods.has(m?.t ?? k)) missMods.set(m?.t ?? k, { k, text: m ? clean(m.tx) : k });
+    }
+    const miss = [...missMods.values()].map((x) => x.k);
     const missPen = miss.reduce((a, k) => a + (CFG.essPenStat[k] || 0), 0) + Math.min(CFG.essCap, CFG.essPen * miss.filter((k) => !CFG.essPenStat[k]).length);
     // A tier almost no top item has (e.g. T6 movement speed) is close to not having the stat at all: it gets that share of the penalty.
     let lowPen = 0;
@@ -389,7 +396,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       mw = 9; fixed = bb + C + coreBonus - missPen - lowPen; modW = 0.9;
     }
     const score = Math.max(0, Math.min(10, mw * M + fixed));
-    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, vOpenP, vOpenS, unrevV, unit, mw, fixed, modW, bb, coreSum, coreBonus, missPen, lowPen, low, missList: miss.map((k) => { for (const l of pool.types.values()) if (l[0].s.some((q) => aliasList(q[0]).includes(k))) return clean(l[0].tx); return k; }) };
+    return { g, score, M, B, C, ideal, sumV, modsV, vOpen: vOpenU, vOpenP, vOpenS, unrevV, unit, mw, fixed, modW, bb, coreSum, coreBonus, missPen, lowPen, low, missList: [...missMods.values()].map((x) => x.text) };
   }
 
   const ELE_RES = new Set(["base_fire_damage_resistance_%", "base_cold_damage_resistance_%", "base_lightning_damage_resistance_%"]);
