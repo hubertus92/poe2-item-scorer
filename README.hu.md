@@ -41,7 +41,7 @@ Elsősorban azoknak, akik még tanulják a játékot, nem a profi craftolóknak.
 
 - **Nem mindenre.** Ha egy itemtípust a jelenlegi ligában túl kevés top build használ (például Quarterstaff), nincs mihez megbízhatóan viszonyítani, ezért a panel ezt írja ki ahelyett, hogy kamu pontszámot adna. Az ilyen item attól még lehet értékes.
 - **Ingyenes**: nincs bejelentkezés, fiók vagy előfizetés. A pontozás teljesen offline működik, és az app nem küld el rólad vagy az itemeidről semmilyen adatot. Az egyetlen netes kapcsolat egy kis ellenőrzés a GitHubon, hogy van-e új verzió (indításkor és pár óránként), és annak letöltése; a talált frissítés az app bezárásakor települ. Kézzel is kereshetsz frissítést a Beállításokban.
-- **Dátumozott adatok**: a build adatok a 2026. december 23-i állapotot mutatják, ezt a dátumot a panel is kiírja. Rendszeres frissítést nem tervezek, így a később népszerűvé váló buildek nincsenek benne.
+- **Dátumozott adatok**: a build adatok a 2026. december 23-i állapotot mutatják, ezt a dátumot a panel is kiírja. Előreláthatólag nem lesz adatbázis-bővítés a jövőben, így a később népszerűvé váló buildek nincsenek benne.
 - Az item szövegét a vágólapról olvassa (gyorsgombonként egyetlen másolás-billentyű, hogy a játék a teljes szöveget adja), a játék memóriájához nem nyúl.
 - A felület angol és magyar nyelven is elérhető (Beállítások).
 
