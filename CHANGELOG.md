@@ -6,6 +6,12 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+## v0.9.7 (2026-12-23)
+- "Uncertain score" note on an otherwise good item that has a top mod no known build looks for. The score is not changed.
+  HU: „Bizonytalan pontszám” jelzés olyan, egyébként jó itemen, amin egy top modot egyik ismert build sem keres. A pontszám nem változik.
+- A short message at program start: no database expansion is expected, use at your own responsibility.
+  HU: Rövid üzenet a program indulásakor: előreláthatólag nem lesz adatbázis-bővítés, mindenki saját felelősségére használja.
+
 ## v0.9.6 (2026-12-23)
 
 - Fresh database: the program now compares items with 1997 top characters instead of 1204 (state of 23 December), and with 16,639 rare items instead of 10,588. More characters per build, so scores depend less on a few players.

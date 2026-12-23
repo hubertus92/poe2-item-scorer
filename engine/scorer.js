@@ -868,6 +868,17 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
     const alsoSuits = builds.slice(3).filter((r) => sizeOf(r.g) >= CFG.wantedMinN && r.score >= CFG.suitsMinScore * best.score)
       .map((r) => ({ build: r.g.build, pm: suitedMod(r.g) })).filter((x) => x.pm).slice(0, 2)
       .map((x) => ({ build: x.build, mod: x.pm.lines.join(" / ") }));
+    // "Uncertain score": a top build-defining mod (T1 / T2) that no known build wants, on an item that otherwise makes sense (3+ other good
+    // mods for one and the same build). Such a mod may belong to a build we have no data on. The score is not changed.
+    const uncertain = (() => {
+      const known = groups.filter((g) => g !== all), matched = item.mods.filter((pm) => pm.match && !isRarity(pm.match));
+      // only mods that can define a build (skill levels, damage, Spirit): junk like Accuracy is unwanted, not unknown
+      const buildMod = (pm) => { const tx = pm.lines.join(" "); return /to Level of|Damage|Spirit/.test(tx) && !/Leech|Recoup|taken/i.test(tx); };
+      const odd = matched.filter((pm) => pm.tier && pm.tier <= 2 && buildMod(pm) && known.every((g) => wOf(pm.match, g) < CFG.wantedW));
+      if (!odd.length) return null;
+      const good = matched.filter((pm) => !odd.includes(pm) && plainQ(pm) >= CFG.wantedQ);
+      return known.some((g) => good.filter((pm) => wOf(pm.match, g) >= CFG.wantedW).length >= 3) ? odd.map((pm) => pm.lines.join(" / ")) : null;
+    })();
     const suggestion = (() => {
       if (item.corrupted) return null;
       const fm = weakestX || byValue[0] || null;
@@ -927,6 +938,7 @@ export function createScorer(data, slim, powerRef = {}, modWeights = {}, targete
       lowDataInfo: classN < CFG.lowDataN ? { cls, n: classN } : null,
       lowData: classN < CFG.lowDataN ? `Few data for ${cls} (${classN} rares)` : null,
       weightsUnknown: weightsUnknownFor(item, disp.modsV),
+      uncertain,
       mods: disp.modsV.map((x) => ({
         text: x.pm.lines.join(" / "), gen: x.pm.gen, tier: x.pm.tier, fractured: x.pm.fractured,
         desecrated: !!x.pm.desecrated, crafted: !!x.pm.crafted,

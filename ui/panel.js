@@ -123,7 +123,9 @@ export function render(r) {
   hd.append(left, scoreEl);
   head.append(hd);
   if (r.lowDataInfo) head.append(el("div", "y", t("lowData", { cls: r.lowDataInfo.cls, n: r.lowDataInfo.n })));
-  if (r.weightsUnknown) head.append(el("div", "y note", r.weightsUnknown === "all" ? t("weightsUnknown", { cls: r.item.baseClass }) : t("weightsUnknownMods", { list: r.weightsUnknown.map(cleanText).join(", ") })));
+  // one yellow note at a time: "uncertain score" says more than the one about unknown weights
+  if (r.uncertain) head.append(el("div", "y note", t("uncertain", { list: r.uncertain.map(cleanText).join(", ") })));
+  else if (r.weightsUnknown) head.append(el("div", "y note", r.weightsUnknown === "all" ? t("weightsUnknown", { cls: r.item.baseClass }) : t("weightsUnknownMods", { list: r.weightsUnknown.map(cleanText).join(", ") })));
   if (r.special?.length) head.append(el("div", "dim note", t("spScore")));
   const keys = r.mods.filter((m) => m.core > 0);
   if (keys.length >= 2) {
