@@ -1,11 +1,9 @@
-import { t, setLang } from "./i18n.js";
 const tauri = window.__TAURI__;
 const $ = (id) => document.getElementById(id);
 async function main() {
   let lang = "en", seen = "";
-  try { const st = await tauri.core.invoke("get_settings"); lang = st.language; seen = st.seen_changelog || ""; } catch {}
-  setLang(lang);
-  $("title").textContent = t("newTitle");
+  try { const st = (await tauri.core.invoke("get_boot")).settings; lang = st.language; seen = st.seen_changelog || ""; } catch {}
+  $("title").textContent = lang === "hu" ? "Újdonságok" : "What's new";
   $("ok").textContent = "OK";
   const all = await (await fetch("changelog.json")).json();
   // every numbered section newer than the last one seen; if none is new, the latest one; before any release: the unreleased notes

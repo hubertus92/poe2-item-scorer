@@ -1,0 +1,519 @@
+{
+ "TowerShield": [
+  [
+   "Strength",
+   "Strength",
+   1
+  ],
+  [
+   "FireResistance",
+   "Fire resist",
+   3
+  ],
+  [
+   "ColdResistance",
+   "Cold resist",
+   3
+  ],
+  [
+   "LightningResistance",
+   "Lightning resist",
+   3
+  ],
+  [
+   "ChaosResistance",
+   "Chaos resist",
+   3
+  ],
+  [
+   "IncreasedLife",
+   "Life",
+   3
+  ],
+  [
+   "LocalAttributeRequirements",
+   "Kisebb attribute követelmény",
+   1
+  ],
+  [
+   "StunThreshold",
+   "Stun Threshold",
+   1
+  ],
+  [
+   "ThornsPhysicalDamage",
+   "Thorns",
+   1
+  ],
+  [
+   "LocalIncreasedBlockPercentage",
+   "% Block chance",
+   3
+  ],
+  [
+   "ReducedPhysicalDamageTaken",
+   "Physical Damage Reduction",
+   3
+  ],
+  [
+   "MaximumFireResist",
+   "Maximum Fire resist",
+   3
+  ],
+  [
+   "MaximumColdResist",
+   "Maximum Cold resist",
+   3
+  ],
+  [
+   "MaximumLightningResistance",
+   "Maximum Lightning resist",
+   3
+  ],
+  [
+   "MaximumChaosResistance",
+   "Maximum Chaos resist",
+   3
+  ],
+  [
+   "MaximumElementalResistance",
+   "Maximum összes elemi resist",
+   4
+  ],
+  [
+   "ArmourAppliesToElementalDamage",
+   "Armour elemi sebzés ellen is",
+   4
+  ]
+ ],
+ "CrestShield": [
+  [
+   "Strength",
+   "Strength",
+   1
+  ],
+  [
+   "FireResistance",
+   "Fire resist",
+   3
+  ],
+  [
+   "ColdResistance",
+   "Cold resist",
+   3
+  ],
+  [
+   "LightningResistance",
+   "Lightning resist",
+   3
+  ],
+  [
+   "ChaosResistance",
+   "Chaos resist",
+   3
+  ],
+  [
+   "IncreasedLife",
+   "Life",
+   3
+  ],
+  [
+   "LocalAttributeRequirements",
+   "Kisebb attribute követelmény",
+   1
+  ],
+  [
+   "StunThreshold",
+   "Stun Threshold",
+   1
+  ],
+  [
+   "ThornsPhysicalDamage",
+   "Thorns",
+   1
+  ],
+  [
+   "LocalIncreasedBlockPercentage",
+   "% Block chance",
+   3
+  ],
+  [
+   "MaximumFireResist",
+   "Maximum Fire resist",
+   3
+  ],
+  [
+   "MaximumColdResist",
+   "Maximum Cold resist",
+   3
+  ],
+  [
+   "MaximumLightningResistance",
+   "Maximum Lightning resist",
+   3
+  ],
+  [
+   "MaximumChaosResistance",
+   "Maximum Chaos resist",
+   3
+  ],
+  [
+   "MaximumElementalResistance",
+   "Maximum összes elemi resist",
+   4
+  ],
+  [
+   "ArmourAppliesToElementalDamage",
+   "Armour elemi sebzés ellen is",
+   4
+  ],
+  [
+   "Intelligence",
+   "Intelligence",
+   1
+  ],
+  [
+   "AllResistances",
+   "Összes elemi resist",
+   3
+  ],
+  [
+   "EnergyShieldRegeneration",
+   "Energy Shield Recharge Rate",
+   1
+  ]
+ ],
+ "Targe": [
+  [
+   "Strength",
+   "Strength",
+   1
+  ],
+  [
+   "FireResistance",
+   "Fire resist",
+   3
+  ],
+  [
+   "ColdResistance",
+   "Cold resist",
+   3
+  ],
+  [
+   "LightningResistance",
+   "Lightning resist",
+   3
+  ],
+  [
+   "ChaosResistance",
+   "Chaos resist",
+   3
+  ],
+  [
+   "IncreasedLife",
+   "Life",
+   3
+  ],
+  [
+   "LocalAttributeRequirements",
+   "Kisebb attribute követelmény",
+   1
+  ],
+  [
+   "StunThreshold",
+   "Stun Threshold",
+   1
+  ],
+  [
+   "ThornsPhysicalDamage",
+   "Thorns",
+   1
+  ],
+  [
+   "LocalIncreasedBlockPercentage",
+   "% Block chance",
+   3
+  ],
+  [
+   "MaximumFireResist",
+   "Maximum Fire resist",
+   3
+  ],
+  [
+   "MaximumColdResist",
+   "Maximum Cold resist",
+   3
+  ],
+  [
+   "MaximumLightningResistance",
+   "Maximum Lightning resist",
+   3
+  ],
+  [
+   "MaximumChaosResistance",
+   "Maximum Chaos resist",
+   3
+  ],
+  [
+   "MaximumElementalResistance",
+   "Maximum összes elemi resist",
+   4
+  ],
+  [
+   "ArmourAppliesToElementalDamage",
+   "Armour elemi sebzés ellen is",
+   4
+  ],
+  [
+   "Dexterity",
+   "Dexterity",
+   1
+  ],
+  [
+   "ReducedExtraDamageFromCrits",
+   "Kisebb extra sebzés kritikusból rajtad",
+   1
+  ],
+  [
+   "EvasionAppliesToDeflection",
+   "Deflection az Evasion alapján",
+   2
+  ]
+ ],
+ "Buckler": [
+  [
+   "FireResistance",
+   "Fire resist",
+   3
+  ],
+  [
+   "ColdResistance",
+   "Cold resist",
+   3
+  ],
+  [
+   "LightningResistance",
+   "Lightning resist",
+   3
+  ],
+  [
+   "ChaosResistance",
+   "Chaos resist",
+   3
+  ],
+  [
+   "IncreasedLife",
+   "Life",
+   3
+  ],
+  [
+   "LocalAttributeRequirements",
+   "Kisebb attribute követelmény",
+   1
+  ],
+  [
+   "StunThreshold",
+   "Stun Threshold",
+   1
+  ],
+  [
+   "ThornsPhysicalDamage",
+   "Thorns",
+   1
+  ],
+  [
+   "LocalIncreasedBlockPercentage",
+   "% Block chance",
+   3
+  ],
+  [
+   "MaximumFireResist",
+   "Maximum Fire resist",
+   3
+  ],
+  [
+   "MaximumColdResist",
+   "Maximum Cold resist",
+   3
+  ],
+  [
+   "MaximumLightningResistance",
+   "Maximum Lightning resist",
+   3
+  ],
+  [
+   "MaximumChaosResistance",
+   "Maximum Chaos resist",
+   3
+  ],
+  [
+   "MaximumElementalResistance",
+   "Maximum összes elemi resist",
+   4
+  ],
+  [
+   "Dexterity",
+   "Dexterity",
+   1
+  ],
+  [
+   "EvasionAppliesToDeflection",
+   "Deflection az Evasion alapján",
+   2
+  ]
+ ],
+ "Focus": [
+  [
+   "FireResistance",
+   "Fire resist",
+   3
+  ],
+  [
+   "ColdResistance",
+   "Cold resist",
+   3
+  ],
+  [
+   "LightningResistance",
+   "Lightning resist",
+   3
+  ],
+  [
+   "ChaosResistance",
+   "Chaos resist",
+   3
+  ],
+  [
+   "LocalAttributeRequirements",
+   "Kisebb attribute követelmény",
+   1
+  ],
+  [
+   "Intelligence",
+   "Intelligence",
+   1
+  ],
+  [
+   "EnergyShieldRegeneration",
+   "Energy Shield Recharge Rate",
+   1
+  ],
+  [
+   "IncreasedMana",
+   "Mana",
+   1
+  ],
+  [
+   "FocusMoreSpellDamage",
+   "% more Spell Damage",
+   4
+  ],
+  [
+   "GlobalIncreaseSpellSkillGemLevel",
+   "+ szint: Spell skillek",
+   4
+  ],
+  [
+   "ManaRegeneration",
+   "Mana regen",
+   1
+  ],
+  [
+   "IncreasedCastSpeed",
+   "Cast Speed",
+   3
+  ],
+  [
+   "SpellCriticalStrikeChance",
+   "Spell Critical Hit Chance",
+   3
+  ],
+  [
+   "SpellCriticalStrikeMultiplier",
+   "Spell Critical Damage",
+   3
+  ]
+ ],
+ "Quiver": [
+  [
+   "Dexterity",
+   "Dexterity",
+   1
+  ],
+  [
+   "PhysicalDamage",
+   "Adds Physical damage",
+   3
+  ],
+  [
+   "FireDamage",
+   "Adds Fire damage",
+   2
+  ],
+  [
+   "ColdDamage",
+   "Adds Cold damage",
+   3
+  ],
+  [
+   "LightningDamage",
+   "Adds Lightning damage",
+   3
+  ],
+  [
+   "GlobalIncreaseProjectileSkillGemLevel",
+   "+ szint: Projectile skillek",
+   4
+  ],
+  [
+   "LifeGainedFromEnemyDeath",
+   "Life ölésenként",
+   1
+  ],
+  [
+   "ManaGainedFromEnemyDeath",
+   "Mana ölésenként",
+   1
+  ],
+  [
+   "IncreasedAttackSpeed",
+   "Attack speed",
+   4
+  ],
+  [
+   "IncreasedAccuracy",
+   "Accuracy",
+   1
+  ],
+  [
+   "AttackCriticalStrikeChance",
+   "Attack Critical Hit Chance",
+   3
+  ],
+  [
+   "AttackCriticalStrikeMultiplier",
+   "Attack Critical Damage",
+   3
+  ],
+  [
+   "ChanceToPierce",
+   "Pierce esély",
+   1
+  ],
+  [
+   "AdditionalArrowChanceCanExceed100%",
+   "Plusz nyíl esély",
+   2
+  ],
+  [
+   "ProjectileSpeed",
+   "Projectile Speed",
+   1
+  ],
+  [
+   "DamageWithBowSkills",
+   "Damage bow skillekkel",
+   4
+  ]
+ ]
+}

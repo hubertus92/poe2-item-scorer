@@ -1,0 +1,201 @@
+import { L, tx } from "./i18n.js";
+import { TYPES } from "./types.js";
+import { normLine } from "./parser.js";
+import { changesDps } from "./weapons.js";
+import { gzipSync, strToU8 } from "./fflate.js";
+// A search link for the official trade site. Only a link: the program itself never calls the trade site.
+export const GREEN = 4.5; // from this many points a mod counts as good (green dot)
+export const YELLOW = 2; // from here up to GREEN: medium (yellow dot)
+const KIND = { f: "fractured", d: "desecrated", c: "crafted" };
+
+// lowest roll of the mod's own tier (the rolled value when the tier is not known); "Adds 5 to 9" is searched by its average
+function lowest(S, x) {
+  const own = x.tier ? S.full.types.get(x.type)?.[x.tier - 1] : null;
+  const lines = own ? own.tx.split("\n") : x.text.split(" / ").map((l) => l.replace(/(^|[^\d.])\((-?[\d.]+)-+([\d.]+)\)/g, (_, b, lo, hi) => b + Math.min(+lo, +hi))); // a mod not on the item yet has only its range
+  return lines.map((l) => {
+    if (/(^|\s)-\(/.test(l)) return null; // "-(8-3)": a minimum would mean the opposite, any value is searched
+    const n = [...l.replace(/\[[^\]|]*\|([^\]]*)\]/g, "$1").matchAll(own ? /\((-?[\d.]+)-(-?[\d.]+)\)|(-?[\d.]+)/g : /(-?[\d.]+)(?:\(-?[\d.]+-+[\d.]+\))?/g)].map((m) => (own ? (m[3] !== undefined ? +m[3] : Math.min(+m[1], +m[2])) : +m[1])); // "(40-36)% reduced" is written the other way round
+    return n.length ? Math.round((n.reduce((a, v) => a + v, 0) / n.length) * 100) / 100 : null;
+  });
+}
+function filtersOf(S, x, ids) {
+  if (x.special) return x.text.split(" / ").flatMap((l) => {
+    const o = ids["t:" + normLine(l)];
+    if (!o) return [];
+    const id = (e) => `${x.fractured && e.k.includes("f") ? KIND.f : "explicit"}.${e.h}`;
+    return [{ id: id(o), ...(/\d/.test(l) ? { value: { min: firstLow(l) } } : {}), ...(o.a ? { alts: o.a.map(id) } : {}) }];
+  });
+  const m = (x.tier && S.full.types.get(x.type)?.[x.tier - 1]) || x.m;
+  if (!m) return [];
+  const hits = new Map(); // one entry per trade id, in the order of the mod's stats
+  for (const [id] of m.s) if (ids[id]) hits.set(ids[id].h, ids[id]);
+  const mins = lowest(S, x);
+  const flag = x.fractured ? "f" : x.desecrated ? "d" : x.crafted ? "c" : "";
+  return [...hits.values()].map((o, i) => {
+    const min = hits.size === mins.length ? mins[i] : null;
+    const idOf = (e) => `${flag && e.k.includes(flag) ? KIND[flag] : "explicit"}.${e.h}`;
+    return { id: idOf(o), ...(min === null ? {} : { value: { min } }), ...(o.a ? { alts: o.a.map(idOf) } : {}) };
+  });
+}
+// Elemental resistances are searched by their total ("pseudo" on the trade site): 30 + 30 + 40 is worth the same in any order.
+// The site counts the base's own resistance too, and "all elemental resistances" three times.
+const PSEUDO_ELE = "pseudo.pseudo_total_elemental_resistance";
+// only the wearer's own: "Allies in your Presence have +16% to all Elemental Resistances" or a minion's resistance is another stat (Hubi 2026-12-24)
+const eleOf = (text) => (!/^[+-]?[\d(]/.test(text.trim()) || /to maximum|Maximum/.test(text) || !/Resistance/i.test(text) ? 0 : /all (?:Elemental )?Resistances/i.test(text) ? 3 : (text.match(/Fire|Cold|Lightning/g) || []).length);
+const firstLow = (text) => { const m = text.match(/\((-?[\d.]+)-/) || text.match(/(-?[\d.]+)/); return m ? +m[1] : 0; };
+
+// Armour pieces: the total defences, as on the site (20% quality, no runes), and none of the kinds the base does not have
+const DEFS = [["ar", "armour", /Armour/], ["ev", "evasion", /Evasion/], ["es", "energy_shield", /Energy Shield/]];
+const LOCAL_DEF = /^local_(base_)?(physical_damage_reduction_rating|evasion_rating|energy_shield|armour_and_)/;
+// Free prefix / suffix slots are part of the price: at least as many are asked for. A corrupted or mirrored item can't use them.
+const EMPTY = [["p", "pseudo.pseudo_number_of_empty_prefix_mods", "prefix"], ["s", "pseudo.pseudo_number_of_empty_suffix_mods", "suffix"]];
+const emptyOf = (S, now) => (S.it.corrupted || S.it.mirrored ? [] : EMPTY.filter(([g]) => now.open[g] > 0).map(([g, id, name]) => ({ id, name, n: now.open[g] })));
+// what the search really asks for, in words: `on` = switched on in the link, `out` = left out or switched off. Same rules as groupsOf.
+export function searchedOf(S, now, ids, may = null) {
+  const name = (r) => r.x.text.replace(/(\d)\(-?[\d.]+--?[\d.]+\)/g, "$1"), on = [], out = [], defs = Object.entries(defencesOf(S)).filter(([, v]) => v);
+  const has = (x) => filtersOf(S, x, ids).length > 0, own = new Set(Object.entries(ids).filter(([id]) => LOCAL_DEF.test(id)).map(([, o]) => o.h));
+  for (const x of S.specials) (has(x) ? on : out).push(name({ x }));
+  const rows = now.rows.filter((r) => !may?.rows.some((m) => m.x === r.x)), ele = rows.filter((r) => eleOf(r.x.text) > 0), eleOn = ele.some((r) => r.worth >= YELLOW) && !S.specials.length;
+  for (const r of rows) {
+    if (inDps(now, r)) continue;
+    if (ele.includes(r)) { if (!eleOn) out.push(name(r)); continue; }
+    if (!(r.worth >= GREEN || (r.worth >= YELLOW && !S.specials.length)) || !has(r.x)) { out.push(name(r)); continue; }
+    // the defence part of a mod is searched as the item's total; what else the mod gives stays a search of its own
+    const f = filtersOf(S, r.x, ids), rest = defs.length && !r.x.fractured ? f.filter((o) => !own.has(o.id.split(".")[1])) : f;
+    if (rest.length === f.length) on.push(name(r)); else if (rest.length) on.push(name(r).split(" / ").slice(-rest.length).join(" / "));
+  }
+  if (eleOn) on.push((L.en ? `Elemental Resistance total (${ele.length} mod${ele.length === 1 ? "" : "s"}${S.it.implicits.some((im) => im.lines.some((l) => eleOf(l) > 0)) ? (L.en ? " and the base" : " és a base") : ""})` : `Elemental Resistance összesen (${ele.length} mod${S.it.implicits.some((im) => im.lines.some((l) => eleOf(l) > 0)) ? (L.en ? " and the base" : " és a base") : ""})`));
+  if (defs.length) on.push((L.en ? `${DEFS.filter(([k]) => defs.some(([d]) => d === k)).map(([, k]) => ({ armour: "Armour", evasion: "Evasion", energy_shield: "Energy Shield" })[k]).join((L.en ? " and " : " és "))} total` : `${DEFS.filter(([k]) => defs.some(([d]) => d === k)).map(([, k]) => ({ armour: "Armour", evasion: "Evasion", energy_shield: "Energy Shield" })[k]).join((L.en ? " and " : " és "))} összesen`));
+  const dps = dpsFilter(now);
+  if (dps) on.push((L.en ? `${dps.name}: at least ${dps.min}` : `${dps.name}: legalább ${dps.min}`));
+  for (const e of emptyOf(S, now)) on.push((L.en ? `at least ${e.n} empty ${e.name} slot${e.n === 1 ? "" : "s"}` : `legalább ${e.n} üres ${e.name} hely`));
+  return { on, out, may: may ? mayOf(S, now, may).map((m) => ({ on: m.on, gone: m.x === may.gone, name: name(m) })) : [] };
+}
+const LOWER = 0.85; // the search starts this far below the item's own value
+// attack weapons: the DPS of the stronger side (both together on a mixed one) instead of the single damage mods
+function dpsFilter(now) {
+  const d = now.dps || now.dpsInfo;
+  if (!d) return null;
+  const [key, name, v] = d.mixed ? ["dps", "DPS", d.p + d.e] : d.side === "p" ? ["pdps", "Physical DPS", d.p] : ["edps", "Elemental DPS", d.e];
+  return { key, name, min: Math.floor((v * LOWER) / 5) * 5 };
+}
+const inDps = (now, r) => !!dpsFilter(now) && !r.x.fractured && changesDps(r.x);
+export function defencesOf(S) {
+  const out = {};
+  if (!TYPES[S.cls].armour || !DEFS.some(([, k]) => S.props?.[k]?.max)) return out;
+  const st = {};
+  for (const x of S.all) {
+    // the item's own lines, in any order: "+90(76-95) to Armour" is flat, "41(39-42)% increased Armour" is a percentage
+    for (const l of x.text.split(" / ")) {
+      const v = +(l.match(/-?[\d.]+/) || [0])[0], inc = /% increased .*(Armour|Evasion|Energy Shield)/.test(l) && !/Rate/.test(l), flat = /^\+?[\d.(). -]+to (Armour|Evasion Rating|maximum Energy Shield)( and .*)?$/.test(l);
+      if (inc || flat) for (const [key, , re] of DEFS) if (re.test(l)) { const o = (st[key] ||= { flat: 0, inc: 0 }); o[inc ? "inc" : "flat"] += v; }
+    }
+  }
+  for (const [key, prop] of DEFS) {
+    const base = S.props[prop]?.max, o = st[key] || { flat: 0, inc: 0 };
+    out[key] = base ? Math.round((base + o.flat) * (1 + o.inc / 100) * 1.2) : 0;
+  }
+  return out;
+}
+
+// two mods with the same trade id (prefix and suffix rarity) are one line on the item: their values add up
+function merge(list) {
+  const out = new Map();
+  for (const f of list) { const o = out.get(f.id); if (o?.value && f.value) o.value.min += f.value.min; else if (!o) out.set(f.id, structuredClone(f)); }
+  return [...out.values()];
+}
+// `may` (crafted): the mods of which one goes at random. They get a group of their own, the one we hope to lose switched off (Hubi).
+function groupsOf(S, now, ids, may) {
+  const isEle = (r) => eleOf(r.x.text) > 0, get = (l) => l.flatMap((r) => filtersOf(S, r.x, ids));
+  const free = (r) => !may?.rows.some((m) => m.x === r.x);
+  const rows = now.rows.filter((r) => !inDps(now, r) && free(r));
+  const green = rows.filter((r) => r.worth >= GREEN && !isEle(r)), yellow = rows.filter((r) => r.worth >= YELLOW && r.worth < GREEN && !isEle(r)), ele = now.rows.filter((r) => isEle(r) && free(r));
+  // unrated special mods are what may give the price: they are searched first, and the medium mods only wait switched off
+  const rare = S.specials.flatMap((x) => filtersOf(S, x, ids));
+  const all = merge(get([...green, ...yellow])), wanted = new Set(get(yellow).map((f) => f.id));
+  const and = (filters) => ({ type: "and", filters });
+  // each line switched off, not the group: the site folds a switched-off group, so its lines could not be seen
+  const off = (filters) => and(filters.map((f) => ({ ...f, disabled: true })));
+  // the same mods without the fracture, switched off: easy to swap when there are too few hits. A total where the item has the mod twice.
+  const good = [...green, ...yellow], plain = (l) => l.flatMap((r) => filtersOf(S, { ...r.x, fractured: false }, ids));
+  const swap = new Set(plain(good.filter((r) => r.x.fractured)).map((f) => f.id));
+  const swaps = merge(plain(good)).filter((f) => swap.has(f.id));
+  // a stat with several ids is a "count" group of its own: any one of the ids is enough
+  const either = ({ alts, id, ...f }) => {
+    const more = swaps.filter((o) => o.alts && o.alts.length === alts.length && o.id.split(".")[1] === id.split(".")[1] && o.id !== id);
+    return { type: "count", value: { min: 1 }, filters: [...[id, ...alts].map((i) => ({ id: i, ...f })), ...more.flatMap((o) => [o.id, ...o.alts].map((i) => ({ id: i, value: o.value, disabled: true })))] };
+  };
+  const groups = (l) => [and(l.filter((f) => !f.alts)), ...l.filter((f) => f.alts).map(either)];
+  const out = [...groups(merge(get(green))), ...(rare.length ? [off(all.filter((f) => wanted.has(f.id) && !f.alts))] : groups(all.filter((f) => wanted.has(f.id))))];
+  out.unshift(...groups(merge(rare))); // yellow ones apart, so they can be switched off
+  if (may) {
+    const main = new Map(out.flatMap((g) => g.filters).map((f) => [f.id, f.value?.min || 0]));
+    out.push(and(mayOf(S, now, may).flatMap(({ x, on, total }) => (total ? [{ id: PSEUDO_ELE, value: { min: total } }] : filtersOf(S, x, ids).map(({ alts, ...f }) => ({ ...f, ...(f.value ? { value: { min: f.value.min + (main.get(f.id) || 0) } } : {}) }))).map((f) => ({ ...f, ...(on ? {} : { disabled: true }) })))));
+  }
+  // each fractured mod in a group of its own with its plain version, switched off, right under it (Hubi)
+  for (const r of good.filter((o) => o.x.fractured)) {
+    const twins = swaps.filter((f) => !f.alts && plain([r]).some((o) => o.id === f.id)), marked = new Set(twins.map((f) => "fractured." + f.id.split(".")[1])), pair = [];
+    for (const g of out) if (g.type === "and") { pair.push(...g.filters.filter((f) => marked.has(f.id))); g.filters = g.filters.filter((f) => !marked.has(f.id)); }
+    if (twins.length) out.push({ ...and([...pair, ...twins.map((f) => ({ ...f, disabled: true }))]) });
+  }
+  if (ele.some((r) => r.worth >= YELLOW)) {
+    const total = ele.reduce((a, r) => a + eleOf(r.x.text) * (lowest(S, r.x)[0] || 0), 0) + S.it.implicits.reduce((a, im) => a + im.lines.reduce((b, l) => b + eleOf(l) * firstLow(l), 0), 0);
+    // one group: the total, and the exact ones right under it, switched off (Hubi)
+    out.push(and([{ id: PSEUDO_ELE, value: { min: total }, ...(rare.length ? { disabled: true } : {}) }, ...off(merge(get(ele))).filters]));
+  }
+  if (Object.keys(defencesOf(S)).length) {
+    // the total defence is what counts there: the single defence mods wait switched off (a fractured one stays, it is a value of its own)
+    const own = new Set(Object.entries(ids).filter(([id]) => LOCAL_DEF.test(id)).map(([, o]) => o.h)), isDef = (f) => !f.disabled && !f.id.startsWith("fractured.") && own.has(f.id.split(".")[1]);
+    const singles = out.flatMap((g) => g.filters.filter(isDef));
+    for (const g of out) g.filters = g.filters.filter((f) => !isDef(f));
+    out.push(off(singles));
+  }
+  return desecratedToo(out).filter((g) => g.filters.length);
+}
+// the mods that may go: switched on when they matter and stay in the best case. A lone elemental resistance is searched by the total.
+function mayOf(S, now, may) {
+  const ele = (r) => eleOf(r.x.text) > 0, lone = may.rows.filter(ele).length === 1 && now.rows.filter((r) => ele(r) && !may.rows.some((m) => m.x === r.x)).length === 0;
+  const base = S.it.implicits.reduce((a, im) => a + im.lines.reduce((b, l) => b + eleOf(l) * firstLow(l), 0), 0);
+  return may.rows.map((r) => ({ x: r.x, on: r.x !== may.gone && !inDps(now, r) && r.worth >= (S.specials.length ? GREEN : YELLOW), total: lone && ele(r) ? eleOf(r.x.text) * (lowest(S, r.x)[0] || 0) + base : 0 }));
+}
+// A desecrated mod is worth as much as the same mod without it: either kind is a hit
+function desecratedToo(groups) {
+  const isDes = (f) => f.id.startsWith("desecrated."), twin = (f) => ({ ...f, id: "explicit." + f.id.split(".")[1] }), pair = (f) => (isDes(f) ? [f, twin(f)] : [f]);
+  return groups.flatMap((g) => {
+    if (g.type !== "and") return [{ ...g, filters: g.filters.flatMap(pair) }];
+    const on = g.filters.filter((f) => isDes(f) && !f.disabled);
+    return [{ ...g, filters: g.filters.filter((f) => !on.includes(f)).flatMap(pair) }, ...on.map((f) => ({ type: "count", value: { min: 1 }, filters: pair(f) }))];
+  });
+}
+// The item as a craft step would leave it: `typical` from advisor.js. The new mod is always searched, whatever its points are.
+export function crafted(S, { list, now, aim, may }, fractured) {
+  const it = { ...S.it, fractured: S.it.fractured || fractured };
+  return { may, S: { ...S, it, mods: list, all: [...list, ...S.specials], desecrated: null }, now: { ...now, rows: now.rows.map((r) => (r.x === aim ? { ...r, pts: Math.max(r.pts, GREEN), worth: Math.max(r.worth, GREEN) } : r)) } };
+}
+// The trade site of PoE2 1.0: the whole search is the last part of the address, gzipped JSON in base64url (checked on a real address
+// of Hubi's, 2026-12-24). It ignores the old site's ?q=. The JSON is the bare query; results come sorted by price anyway.
+export const SITE = "https://pathofexile2.com/trade/search/poe2/";
+const packed = (query) => btoa(String.fromCharCode(...gzipSync(strToU8(JSON.stringify(query)), { mtime: 0, level: 9 }))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+// A fractured item is always searched as fractured (Hubi): by its fractured mod when that is in the search, and the item filter stays "any",
+// so switching to the plain version of the mod is enough; by the item filter otherwise. A desecrated item is searched as "any".
+// the good mods of the item as it is now, on the same base; null when nothing is worth searching for
+export function tradeUrl(S, now, ids, league, sameBase = false, needLevel = S.it.ilvl, may = null) {
+  const stats = groupsOf(S, now, ids, may);
+  const dps = dpsFilter(now);
+  if (!stats.length && !dps) return null;
+  const empty = emptyOf(S, now);
+  if (empty.length) stats.push({ type: "and", filters: empty.map((e) => ({ id: e.id, value: { min: e.n } })) }); // a group of its own, easy to switch off
+  const defs = Object.entries(defencesOf(S)).map(([k, v]) => [k, v ? { min: Math.floor((v * LOWER) / 5) * 5 } : { max: 0 }]);
+  const byMod = stats.some((g) => g.filters.some((f) => !f.disabled && f.id.startsWith("fractured.")));
+  const yes = (v) => ({ option: v ? "true" : "false" });
+  const query = {
+    status: { option: "available" }, ...(sameBase ? { type: S.it.base } : {}), stats,
+    filters: {
+      type_filters: { filters: { category: { option: TYPES[S.cls].category }, rarity: { option: "rare" }, ...(S.it.quality && !TYPES[S.cls].armour && !TYPES[S.cls].weapon ? { quality: { min: S.it.quality } } : {}), ...(S.it.ilvl ? { ilvl: { min: needLevel } } : {}) } },
+      ...(defs.length ? { equipment_filters: { filters: { ...Object.fromEntries(defs), ...(S.extra ? { rune_sockets: { min: S.it.sockets } } : {}) } } } : {}),
+      ...(dps ? { equipment_filters: { filters: { [dps.key]: { min: dps.min }, ...(S.extra ? { rune_sockets: { min: S.it.sockets } } : {}) } } } : {}),
+      misc_filters: { filters: { corrupted: yes(S.it.corrupted), ...(byMod ? {} : { fractured_item: yes(S.it.fractured || S.it.mods.some((m) => m.fractured)) }), ...(S.desecrated === null || S.desecrated ? {} : { desecrated: yes(false) }), sanctified: yes(S.it.sanctified), mirrored: yes(S.it.mirrored) } },
+    },
+  };
+  return `${SITE}${encodeURIComponent(league)}/${packed(query)}`;
+}

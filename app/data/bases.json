@@ -1,0 +1,1646 @@
+{
+ "Body Armour": [
+  {
+   "key": "b:Cannot be Light Stunned",
+   "text": "Cannot be Light Stunned",
+   "names": [
+    "Colosseum Plate"
+   ],
+   "level": 3
+  },
+  {
+   "key": "b:Grants (10-15)% of this item's Armour to Allies in your Presence",
+   "text": "Grants (10-15)% of this item's Armour to Allies in your Presence",
+   "names": [
+    "Champion Cuirass"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:(15-20)% increased Effect of your Mark Skills",
+   "text": "(15-20)% increased Effect of your Mark Skills",
+   "names": [
+    "Strider Vest"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:Gain Deflection Rating equal to (15-20)% of Evasion Rating",
+   "text": "Gain Deflection Rating equal to (15-20)% of Evasion Rating",
+   "names": [
+    "Hardleather Coat"
+   ],
+   "level": 2
+  },
+  {
+   "key": "b:Offering Skills have (20-30)% increased Buff effect",
+   "text": "Offering Skills have (20-30)% increased Buff effect",
+   "names": [
+    "Havoc Raiment"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:(15-20)% increased Cooldown Recovery Rate",
+   "text": "(15-20)% increased Cooldown Recovery Rate",
+   "names": [
+    "Lamellar Mail"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:Generate 1 Glory when Hit by an Enemy",
+   "text": "Generate 1 Glory when Hit by an Enemy",
+   "names": [
+    "Gladiator Armour"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:Banner Skills have (12-20)% increased Aura Magnitudes",
+   "text": "Banner Skills have (12-20)% increased Aura Magnitudes",
+   "names": [
+    "Heroic Armour"
+   ],
+   "level": 2
+  },
+  {
+   "key": "b:+(20-25)% to Fire Resistance",
+   "text": "+(20-25)% to Fire Resistance",
+   "names": [
+    "Shrouded Mail"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:+(20-25)% to Cold Resistance",
+   "text": "+(20-25)% to Cold Resistance",
+   "names": [
+    "Shrouded Mail"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:+(20-25)% to Lightning Resistance",
+   "text": "+(20-25)% to Lightning Resistance",
+   "names": [
+    "Shrouded Mail"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:+1 to Level of all Corrupted Skill Gems",
+   "text": "+1 to Level of all Corrupted Skill Gems",
+   "names": [
+    "Sacrificial Regalia"
+   ],
+   "level": 0,
+   "src": "Atziri's Temple, Atziri legyőzése után"
+  },
+  {
+   "key": "b:Can roll Ring Modifiers",
+   "text": "Can roll Ring Modifiers",
+   "names": [
+    "Grasping Mail"
+   ],
+   "level": 0,
+   "src": "60 Breach ring beváltásával"
+  },
+  {
+   "key": "d:Abyssal Cuirass",
+   "text": "Abyssal Cuirass",
+   "names": [
+    "Abyssal Cuirass"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Conqueror Plate",
+   "text": "Conqueror Plate",
+   "names": [
+    "Conqueror Plate"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Soldier Cuirass",
+   "text": "Soldier Cuirass",
+   "names": [
+    "Soldier Cuirass"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Ornate Plate",
+   "text": "Ornate Plate",
+   "names": [
+    "Ornate Plate"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Utzaal Cuirass",
+   "text": "Utzaal Cuirass",
+   "names": [
+    "Utzaal Cuirass"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Warlord Cuirass",
+   "text": "Warlord Cuirass",
+   "names": [
+    "Warlord Cuirass"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Glorious Plate",
+   "text": "Glorious Plate",
+   "names": [
+    "Glorious Plate"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Slipstrike Vest",
+   "text": "Slipstrike Vest",
+   "names": [
+    "Slipstrike Vest"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Belted Coat",
+   "text": "Belted Coat",
+   "names": [
+    "Belted Coat"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Adorned Coat",
+   "text": "Adorned Coat",
+   "names": [
+    "Adorned Coat"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Swiftstalker Coat",
+   "text": "Swiftstalker Coat",
+   "names": [
+    "Swiftstalker Coat"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Wyrmscale Coat",
+   "text": "Wyrmscale Coat",
+   "names": [
+    "Wyrmscale Coat"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Corsair Coat",
+   "text": "Corsair Coat",
+   "names": [
+    "Corsair Coat"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Exquisite Vest",
+   "text": "Exquisite Vest",
+   "names": [
+    "Exquisite Vest"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Vile Robe",
+   "text": "Vile Robe",
+   "names": [
+    "Vile Robe"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Flowing Raiment",
+   "text": "Flowing Raiment",
+   "names": [
+    "Flowing Raiment"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Sacramental Robe",
+   "text": "Sacramental Robe",
+   "names": [
+    "Sacramental Robe"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Feathered Raiment",
+   "text": "Feathered Raiment",
+   "names": [
+    "Feathered Raiment"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Arcane Raiment",
+   "text": "Arcane Raiment",
+   "names": [
+    "Arcane Raiment"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Enlightened Robe",
+   "text": "Enlightened Robe",
+   "names": [
+    "Enlightened Robe"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Death Mail",
+   "text": "Death Mail",
+   "names": [
+    "Death Mail"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Dastard Armour",
+   "text": "Dastard Armour",
+   "names": [
+    "Dastard Armour"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Maji Platemail",
+   "text": "Maji Platemail",
+   "names": [
+    "Maji Platemail"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Tournament Mail",
+   "text": "Tournament Mail",
+   "names": [
+    "Tournament Mail"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Tournament Mail",
+   "text": "Tournament Mail",
+   "names": [
+    "Tournament Mail"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Tournament Mail",
+   "text": "Tournament Mail",
+   "names": [
+    "Tournament Mail"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Overclad Armour",
+   "text": "Overclad Armour",
+   "names": [
+    "Overclad Armour"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Thane Mail",
+   "text": "Thane Mail",
+   "names": [
+    "Thane Mail"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Zenith Vestments",
+   "text": "Zenith Vestments",
+   "names": [
+    "Zenith Vestments"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Corvus Mantle",
+   "text": "Corvus Mantle",
+   "names": [
+    "Corvus Mantle"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Wolfskin Mantle",
+   "text": "Wolfskin Mantle",
+   "names": [
+    "Wolfskin Mantle"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Conjurer Mantle",
+   "text": "Conjurer Mantle",
+   "names": [
+    "Conjurer Mantle"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Death Mantle",
+   "text": "Death Mantle",
+   "names": [
+    "Death Mantle"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Seastorm Mantle",
+   "text": "Seastorm Mantle",
+   "names": [
+    "Seastorm Mantle"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Revered Vestments",
+   "text": "Revered Vestments",
+   "names": [
+    "Revered Vestments"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Assassin Garb",
+   "text": "Assassin Garb",
+   "names": [
+    "Assassin Garb"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Umbral Garb",
+   "text": "Umbral Garb",
+   "names": [
+    "Umbral Garb"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Sleek Jacket",
+   "text": "Sleek Jacket",
+   "names": [
+    "Sleek Jacket"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Rambler Jacket",
+   "text": "Rambler Jacket",
+   "names": [
+    "Rambler Jacket"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Falconer's Jacket",
+   "text": "Falconer's Jacket",
+   "names": [
+    "Falconer's Jacket"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Austere Garb",
+   "text": "Austere Garb",
+   "names": [
+    "Austere Garb"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Torment Jacket",
+   "text": "Torment Jacket",
+   "names": [
+    "Torment Jacket"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Reckoner Jacket",
+   "text": "Reckoner Jacket",
+   "names": [
+    "Reckoner Jacket"
+   ],
+   "level": 2
+  }
+ ],
+ "Helmet": [
+  {
+   "key": "d:Imperial Greathelm",
+   "text": "Imperial Greathelm",
+   "names": [
+    "Imperial Greathelm"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Paragon Greathelm",
+   "text": "Paragon Greathelm",
+   "names": [
+    "Paragon Greathelm"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Masked Greathelm",
+   "text": "Masked Greathelm",
+   "names": [
+    "Masked Greathelm"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Freebooter Cap",
+   "text": "Freebooter Cap",
+   "names": [
+    "Freebooter Cap"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Trapper Hood",
+   "text": "Trapper Hood",
+   "names": [
+    "Trapper Hood"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Desert Cap",
+   "text": "Desert Cap",
+   "names": [
+    "Desert Cap"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Ancestral Tiara",
+   "text": "Ancestral Tiara",
+   "names": [
+    "Ancestral Tiara"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Kamasan Tiara",
+   "text": "Kamasan Tiara",
+   "names": [
+    "Kamasan Tiara"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Sorcerous Tiara",
+   "text": "Sorcerous Tiara",
+   "names": [
+    "Sorcerous Tiara"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Gladiatorial Helm",
+   "text": "Gladiatorial Helm",
+   "names": [
+    "Gladiatorial Helm"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Champion Helm",
+   "text": "Champion Helm",
+   "names": [
+    "Champion Helm"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Cryptic Helm",
+   "text": "Cryptic Helm",
+   "names": [
+    "Cryptic Helm"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Cryptic Crown",
+   "text": "Cryptic Crown",
+   "names": [
+    "Cryptic Crown"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Divine Crown",
+   "text": "Divine Crown",
+   "names": [
+    "Divine Crown"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Saintly Crown",
+   "text": "Saintly Crown",
+   "names": [
+    "Saintly Crown"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Grinning Mask",
+   "text": "Grinning Mask",
+   "names": [
+    "Grinning Mask"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Soaring Mask",
+   "text": "Soaring Mask",
+   "names": [
+    "Soaring Mask"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Faridun Mask",
+   "text": "Faridun Mask",
+   "names": [
+    "Faridun Mask"
+   ],
+   "level": 2
+  }
+ ],
+ "Gloves": [
+  {
+   "key": "d:Massive Mitts",
+   "text": "Massive Mitts",
+   "names": [
+    "Massive Mitts"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Vaal Mitts",
+   "text": "Vaal Mitts",
+   "names": [
+    "Vaal Mitts"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Ornate Mitts",
+   "text": "Ornate Mitts",
+   "names": [
+    "Ornate Mitts"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Polished Bracers",
+   "text": "Polished Bracers",
+   "names": [
+    "Polished Bracers"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Barbed Bracers",
+   "text": "Barbed Bracers",
+   "names": [
+    "Barbed Bracers"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Grand Bracers",
+   "text": "Grand Bracers",
+   "names": [
+    "Grand Bracers"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Sirenscale Gloves",
+   "text": "Sirenscale Gloves",
+   "names": [
+    "Sirenscale Gloves"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Vaal Gloves",
+   "text": "Vaal Gloves",
+   "names": [
+    "Vaal Gloves"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Opulent Gloves",
+   "text": "Opulent Gloves",
+   "names": [
+    "Opulent Gloves"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Blacksteel Gauntlets",
+   "text": "Blacksteel Gauntlets",
+   "names": [
+    "Blacksteel Gauntlets"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Cultist Gauntlets",
+   "text": "Cultist Gauntlets",
+   "names": [
+    "Cultist Gauntlets"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Commander Gauntlets",
+   "text": "Commander Gauntlets",
+   "names": [
+    "Commander Gauntlets"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Adherent Cuffs",
+   "text": "Adherent Cuffs",
+   "names": [
+    "Adherent Cuffs"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Tethering Bands",
+   "text": "Tethering Bands",
+   "names": [
+    "Tethering Bands"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Gleaming Cuffs",
+   "text": "Gleaming Cuffs",
+   "names": [
+    "Gleaming Cuffs"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Bound Cuffs",
+   "text": "Bound Cuffs",
+   "names": [
+    "Bound Cuffs"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Ancient Cuffs",
+   "text": "Ancient Cuffs",
+   "names": [
+    "Ancient Cuffs"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:War Wraps",
+   "text": "War Wraps",
+   "names": [
+    "War Wraps"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Secured Wraps",
+   "text": "Secured Wraps",
+   "names": [
+    "Secured Wraps"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Vaal Wraps",
+   "text": "Vaal Wraps",
+   "names": [
+    "Vaal Wraps"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Elegant Wraps",
+   "text": "Elegant Wraps",
+   "names": [
+    "Elegant Wraps"
+   ],
+   "level": 2
+  }
+ ],
+ "Boots": [
+  {
+   "key": "d:Tasalian Greaves",
+   "text": "Tasalian Greaves",
+   "names": [
+    "Tasalian Greaves"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Vaal Greaves",
+   "text": "Vaal Greaves",
+   "names": [
+    "Vaal Greaves"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Ornate Greaves",
+   "text": "Ornate Greaves",
+   "names": [
+    "Ornate Greaves"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Drakeskin Boots",
+   "text": "Drakeskin Boots",
+   "names": [
+    "Drakeskin Boots"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Dragonscale Boots",
+   "text": "Dragonscale Boots",
+   "names": [
+    "Dragonscale Boots"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Cavalry Boots",
+   "text": "Cavalry Boots",
+   "names": [
+    "Cavalry Boots"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Sekhema Sandals",
+   "text": "Sekhema Sandals",
+   "names": [
+    "Sekhema Sandals"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Sandsworn Sandals",
+   "text": "Sandsworn Sandals",
+   "names": [
+    "Sandsworn Sandals"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Luxurious Slippers",
+   "text": "Luxurious Slippers",
+   "names": [
+    "Luxurious Slippers"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Blacksteel Sabatons",
+   "text": "Blacksteel Sabatons",
+   "names": [
+    "Blacksteel Sabatons"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Fortress Sabatons",
+   "text": "Fortress Sabatons",
+   "names": [
+    "Fortress Sabatons"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Noble Sabatons",
+   "text": "Noble Sabatons",
+   "names": [
+    "Noble Sabatons"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Ancient Leggings",
+   "text": "Ancient Leggings",
+   "names": [
+    "Ancient Leggings"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Faithful Leggings",
+   "text": "Faithful Leggings",
+   "names": [
+    "Faithful Leggings"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Apostle Leggings",
+   "text": "Apostle Leggings",
+   "names": [
+    "Apostle Leggings"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Warlock Leggings",
+   "text": "Warlock Leggings",
+   "names": [
+    "Warlock Leggings"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Cryptic Leggings",
+   "text": "Cryptic Leggings",
+   "names": [
+    "Cryptic Leggings"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Pious Leggings",
+   "text": "Pious Leggings",
+   "names": [
+    "Pious Leggings"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Gilt Leggings",
+   "text": "Gilt Leggings",
+   "names": [
+    "Gilt Leggings"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Daggerfoot Shoes",
+   "text": "Daggerfoot Shoes",
+   "names": [
+    "Daggerfoot Shoes"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Quickslip Shoes",
+   "text": "Quickslip Shoes",
+   "names": [
+    "Quickslip Shoes"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Charmed Shoes",
+   "text": "Charmed Shoes",
+   "names": [
+    "Charmed Shoes"
+   ],
+   "level": 2
+  }
+ ],
+ "Ring": [
+  {
+   "key": "b:Adds 1 to 4 Physical Damage to Attacks",
+   "text": "Adds 1 to 4 Physical Damage to Attacks",
+   "names": [
+    "Iron Ring"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:+(20-30) to maximum Mana",
+   "text": "+(20-30) to maximum Mana",
+   "names": [
+    "Lazuli Ring"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:+(20-30)% to Fire Resistance",
+   "text": "+(20-30)% to Fire Resistance",
+   "names": [
+    "Ruby Ring"
+   ],
+   "level": 2
+  },
+  {
+   "key": "b:+(20-30)% to Cold Resistance",
+   "text": "+(20-30)% to Cold Resistance",
+   "names": [
+    "Sapphire Ring"
+   ],
+   "level": 2
+  },
+  {
+   "key": "b:+(20-30)% to Lightning Resistance",
+   "text": "+(20-30)% to Lightning Resistance",
+   "names": [
+    "Topaz Ring"
+   ],
+   "level": 2
+  },
+  {
+   "key": "b:+(7-13)% to Chaos Resistance",
+   "text": "+(7-13)% to Chaos Resistance",
+   "names": [
+    "Amethyst Ring"
+   ],
+   "level": 3
+  },
+  {
+   "key": "b:+(120-160) to Accuracy Rating",
+   "text": "+(120-160) to Accuracy Rating",
+   "names": [
+    "Emerald Ring"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:(7-10)% increased Cast Speed",
+   "text": "(7-10)% increased Cast Speed",
+   "names": [
+    "Pearl Ring"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:+(7-10)% to all Elemental Resistances",
+   "text": "+(7-10)% to all Elemental Resistances",
+   "names": [
+    "Prismatic Ring"
+   ],
+   "level": 2
+  },
+  {
+   "key": "b:(6-15)% increased Rarity of Items found",
+   "text": "(6-15)% increased Rarity of Items found",
+   "names": [
+    "Gold Ring"
+   ],
+   "level": 4
+  },
+  {
+   "key": "b:Grants 1 additional Skill Slot",
+   "text": "Grants 1 additional Skill Slot",
+   "names": [
+    "Unset Ring"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:+(12-16)% to Fire and Cold Resistances",
+   "text": "+(12-16)% to Fire and Cold Resistances",
+   "names": [
+    "Two-Stone Ring"
+   ],
+   "level": 2
+  },
+  {
+   "key": "b:+(12-16)% to Fire and Lightning Resistances",
+   "text": "+(12-16)% to Fire and Lightning Resistances",
+   "names": [
+    "Two-Stone Ring"
+   ],
+   "level": 2
+  },
+  {
+   "key": "b:+(12-16)% to Cold and Lightning Resistances",
+   "text": "+(12-16)% to Cold and Lightning Resistances",
+   "names": [
+    "Two-Stone Ring"
+   ],
+   "level": 2
+  },
+  {
+   "key": "b:+1% to all maximum Resistances",
+   "text": "+1% to all maximum Resistances",
+   "names": [
+    "Biostatic Ring"
+   ],
+   "level": 3,
+   "src": "Genesis Tree"
+  },
+  {
+   "key": "b:(4-6)% increased maximum Life",
+   "text": "(4-6)% increased maximum Life",
+   "names": [
+    "Vitalic Ring"
+   ],
+   "level": 3,
+   "src": "Genesis Tree"
+  },
+  {
+   "key": "b:(4-6)% increased maximum Mana",
+   "text": "(4-6)% increased maximum Mana",
+   "names": [
+    "Mnemonic Ring"
+   ],
+   "level": 2,
+   "src": "Genesis Tree"
+  },
+  {
+   "key": "b:Adds (6-9) to (11-15) Physical Damage to Attacks",
+   "text": "Adds (6-9) to (11-15) Physical Damage to Attacks",
+   "names": [
+    "Kinetic Ring"
+   ],
+   "level": 3,
+   "src": "Genesis Tree"
+  },
+  {
+   "key": "b:(11-23)% increased Chaos Damage",
+   "text": "(11-23)% increased Chaos Damage",
+   "names": [
+    "Oneiric Ring"
+   ],
+   "level": 2,
+   "src": "Genesis Tree"
+  },
+  {
+   "key": "b:This item gains bonuses from Socketed Items as though it was Gloves",
+   "text": "This item gains bonuses from Socketed Items as though it was Gloves",
+   "names": [
+    "Grasping Ring"
+   ],
+   "level": 3,
+   "src": "Genesis Tree"
+  },
+  {
+   "key": "b:+20% to Maximum Quality",
+   "text": "+20% to Maximum Quality",
+   "names": [
+    "Breach Ring"
+   ],
+   "level": 3,
+   "src": "Genesis Tree"
+  },
+  {
+   "key": "b:+25% to Maximum Quality",
+   "text": "+25% to Maximum Quality",
+   "names": [
+    "Refined Breach Ring"
+   ],
+   "level": 3,
+   "src": "Genesis Tree"
+  },
+  {
+   "key": "d:Dusk Ring",
+   "text": "Dusk Ring",
+   "names": [
+    "Dusk Ring"
+   ],
+   "level": 0,
+   "src": "Fractured Lake",
+   "about": "4 prefix, 2 suffix"
+  },
+  {
+   "key": "d:Gloam Ring",
+   "text": "Gloam Ring",
+   "names": [
+    "Gloam Ring"
+   ],
+   "level": 0,
+   "src": "Fractured Lake",
+   "about": "2 prefix, 4 suffix"
+  },
+  {
+   "key": "d:Penumbra Ring",
+   "text": "Penumbra Ring",
+   "names": [
+    "Penumbra Ring"
+   ],
+   "level": 4,
+   "src": "Fractured Lake",
+   "about": "5 prefix, 1 suffix"
+  },
+  {
+   "key": "d:Tenebrous Ring",
+   "text": "Tenebrous Ring",
+   "names": [
+    "Tenebrous Ring"
+   ],
+   "level": 3,
+   "src": "Fractured Lake",
+   "about": "1 prefix, 5 suffix"
+  }
+ ],
+ "Amulet": [
+  {
+   "key": "b:(2-4) Life Regeneration per second",
+   "text": "(2-4) Life Regeneration per second",
+   "names": [
+    "Crimson Amulet"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:(20-30)% increased Mana Regeneration Rate",
+   "text": "(20-30)% increased Mana Regeneration Rate",
+   "names": [
+    "Azure Amulet"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:+(10-15) to Strength",
+   "text": "+(10-15) to Strength",
+   "names": [
+    "Amber Amulet"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:+(10-15) to Dexterity",
+   "text": "+(10-15) to Dexterity",
+   "names": [
+    "Jade Amulet"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:+(10-15) to Intelligence",
+   "text": "+(10-15) to Intelligence",
+   "names": [
+    "Lapis Amulet"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:+(20-30) to maximum Energy Shield",
+   "text": "+(20-30) to maximum Energy Shield",
+   "names": [
+    "Lunar Amulet"
+   ],
+   "level": 3
+  },
+  {
+   "key": "b:+(30-40) to maximum Life",
+   "text": "+(30-40) to maximum Life",
+   "names": [
+    "Bloodstone Amulet"
+   ],
+   "level": 3
+  },
+  {
+   "key": "b:+(5-7) to all Attributes",
+   "text": "+(5-7) to all Attributes",
+   "names": [
+    "Stellar Amulet"
+   ],
+   "level": 2
+  },
+  {
+   "key": "b:+(10-15) to Spirit",
+   "text": "+(10-15) to Spirit",
+   "names": [
+    "Solar Amulet"
+   ],
+   "level": 4
+  },
+  {
+   "key": "b:(12-20)% increased Rarity of Items found",
+   "text": "(12-20)% increased Rarity of Items found",
+   "names": [
+    "Gold Amulet"
+   ],
+   "level": 4
+  },
+  {
+   "key": "b:+(7-10)% to all Elemental Resistances",
+   "text": "+(7-10)% to all Elemental Resistances",
+   "names": [
+    "Pearlescent Amulet"
+   ],
+   "level": 2,
+   "src": "Forgemaster's Bench (Jade + Lapis + Amber Amulet)"
+  },
+  {
+   "key": "b:This item gains bonuses from Socketed Items as though it was a Helmet",
+   "text": "This item gains bonuses from Socketed Items as though it was a Helmet",
+   "names": [
+    "Corona Amulet"
+   ],
+   "level": 3,
+   "src": "Genesis Tree"
+  },
+  {
+   "key": "d:Dusk Amulet",
+   "text": "Dusk Amulet",
+   "names": [
+    "Dusk Amulet"
+   ],
+   "level": 0,
+   "src": "Fractured Lake",
+   "about": "4 prefix, 2 suffix"
+  },
+  {
+   "key": "d:Gloam Amulet",
+   "text": "Gloam Amulet",
+   "names": [
+    "Gloam Amulet"
+   ],
+   "level": 2,
+   "src": "Fractured Lake",
+   "about": "2 prefix, 4 suffix"
+  },
+  {
+   "key": "d:Penumbra Amulet",
+   "text": "Penumbra Amulet",
+   "names": [
+    "Penumbra Amulet"
+   ],
+   "level": 2,
+   "src": "Fractured Lake",
+   "about": "5 prefix, 1 suffix"
+  },
+  {
+   "key": "d:Tenebrous Amulet",
+   "text": "Tenebrous Amulet",
+   "names": [
+    "Tenebrous Amulet"
+   ],
+   "level": 3,
+   "src": "Fractured Lake",
+   "about": "1 prefix, 5 suffix"
+  },
+  {
+   "key": "d:Lament Amulet",
+   "text": "Lament Amulet",
+   "names": [
+    "Lament Amulet"
+   ],
+   "level": 0,
+   "src": "Genesis Tree",
+   "about": "2 prefix, 3 suffix + ajándék 30 Spirites skill"
+  },
+  {
+   "key": "d:Portent Amulet",
+   "text": "Portent Amulet",
+   "names": [
+    "Portent Amulet"
+   ],
+   "level": 0,
+   "src": "Genesis Tree",
+   "about": "3 prefix, 2 suffix + ajándék 60 Spirites skill"
+  },
+  {
+   "key": "d:Absent Amulet",
+   "text": "Absent Amulet",
+   "names": [
+    "Absent Amulet"
+   ],
+   "level": 4,
+   "src": "Genesis Tree",
+   "about": "2 prefix, 2 suffix + ajándék 100 Spirites skill"
+  },
+  {
+   "key": "d:Twisted Amulet",
+   "text": "Twisted Amulet",
+   "names": [
+    "Twisted Amulet"
+   ],
+   "level": 0,
+   "src": "Delirium (Loathsome Mire)",
+   "about": "2 prefix, 3 suffix + 2 véletlen notable"
+  },
+  {
+   "key": "d:Distorted Amulet",
+   "text": "Distorted Amulet",
+   "names": [
+    "Distorted Amulet"
+   ],
+   "level": 0,
+   "src": "Delirium (Loathsome Mire)",
+   "about": "3 prefix, 2 suffix + 2 véletlen notable"
+  }
+ ],
+ "Belt": [
+  {
+   "key": "b:(30-40)% increased Life Recovery from Flasks",
+   "text": "(30-40)% increased Life Recovery from Flasks",
+   "names": [
+    "Rawhide Belt"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:(30-40)% increased Mana Recovery from Flasks",
+   "text": "(30-40)% increased Mana Recovery from Flasks",
+   "names": [
+    "Linen Belt"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:(20-30)% increased Flask Charges gained",
+   "text": "(20-30)% increased Flask Charges gained",
+   "names": [
+    "Wide Belt"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:(15-20)% increased Charm Effect Duration",
+   "text": "(15-20)% increased Charm Effect Duration",
+   "names": [
+    "Long Belt"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:+(140-180) to Armour",
+   "text": "+(140-180) to Armour",
+   "names": [
+    "Plate Belt"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:(15-10)% reduced Charm Charges used",
+   "text": "(15-10)% reduced Charm Charges used",
+   "names": [
+    "Ornate Belt"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:(15-10)% reduced Flask Charges used",
+   "text": "(15-10)% reduced Flask Charges used",
+   "names": [
+    "Mail Belt"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:(20-30)% increased Charm Charges gained",
+   "text": "(20-30)% increased Charm Charges gained",
+   "names": [
+    "Double Belt"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:(20-30)% increased Stun Threshold",
+   "text": "(20-30)% increased Stun Threshold",
+   "names": [
+    "Heavy Belt"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:20% of Flask Recovery applied Instantly",
+   "text": "20% of Flask Recovery applied Instantly",
+   "names": [
+    "Utility Belt"
+   ],
+   "level": 1
+  },
+  {
+   "key": "b:Flasks gain (0.25-0.33) charges per Second",
+   "text": "Flasks gain (0.25-0.33) charges per Second",
+   "names": [
+    "Fine Belt"
+   ],
+   "level": 0
+  },
+  {
+   "key": "b:This item gains bonuses from Socketed Items as though it was Boots",
+   "text": "This item gains bonuses from Socketed Items as though it was Boots",
+   "names": [
+    "Stalking Belt"
+   ],
+   "level": 3,
+   "src": "Genesis Tree"
+  },
+  {
+   "key": "b:(8-12)% increased Cast Speed",
+   "text": "(8-12)% increased Cast Speed",
+   "names": [
+    "Invoking Belt"
+   ],
+   "level": 2,
+   "src": "Genesis Tree"
+  },
+  {
+   "key": "b:+(15-20) to Strength",
+   "text": "+(15-20) to Strength",
+   "names": [
+    "Sinew Belt"
+   ],
+   "level": 1,
+   "src": "Genesis Tree"
+  },
+  {
+   "key": "b:Adds 1 to (20-30) Lightning damage to Attacks",
+   "text": "Adds 1 to (20-30) Lightning damage to Attacks",
+   "names": [
+    "Forking Belt"
+   ],
+   "level": 2,
+   "src": "Genesis Tree"
+  }
+ ],
+ "TowerShield": [
+  {
+   "key": "d:Tawhoan Tower Shield",
+   "text": "Tawhoan Tower Shield",
+   "names": [
+    "Tawhoan Tower Shield"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Vaal Tower Shield",
+   "text": "Vaal Tower Shield",
+   "names": [
+    "Vaal Tower Shield"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Fortress Tower Shield",
+   "text": "Fortress Tower Shield",
+   "names": [
+    "Fortress Tower Shield"
+   ],
+   "level": 2
+  },
+  {
+   "key": "d:Glacial Fortress",
+   "text": "Glacial Fortress",
+   "names": [
+    "Glacial Fortress"
+   ],
+   "level": 2
+  }
+ ],
+ "CrestShield": [
+  {
+   "key": "d:Blacksteel Crest Shield",
+   "text": "Blacksteel Crest Shield",
+   "names": [
+    "Blacksteel Crest Shield"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Vaal Crest Shield",
+   "text": "Vaal Crest Shield",
+   "names": [
+    "Vaal Crest Shield"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Sekheman Crest Shield",
+   "text": "Sekheman Crest Shield",
+   "names": [
+    "Sekheman Crest Shield"
+   ],
+   "level": 2
+  }
+ ],
+ "Targe": [
+  {
+   "key": "d:Golden Targe",
+   "text": "Golden Targe",
+   "names": [
+    "Golden Targe"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Soaring Targe",
+   "text": "Soaring Targe",
+   "names": [
+    "Soaring Targe"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Baroque Targe",
+   "text": "Baroque Targe",
+   "names": [
+    "Baroque Targe"
+   ],
+   "level": 2
+  }
+ ],
+ "Buckler": [
+  {
+   "key": "d:Desert Buckler",
+   "text": "Desert Buckler",
+   "names": [
+    "Desert Buckler"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Ancient Buckler",
+   "text": "Ancient Buckler",
+   "names": [
+    "Ancient Buckler"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Gutspike Buckler",
+   "text": "Gutspike Buckler",
+   "names": [
+    "Gutspike Buckler"
+   ],
+   "level": 2
+  }
+ ],
+ "Focus": [
+  {
+   "key": "d:Tasalian Focus",
+   "text": "Tasalian Focus",
+   "names": [
+    "Tasalian Focus"
+   ],
+   "level": 4
+  },
+  {
+   "key": "d:Sacred Focus",
+   "text": "Sacred Focus",
+   "names": [
+    "Sacred Focus"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Leyline Focus",
+   "text": "Leyline Focus",
+   "names": [
+    "Leyline Focus"
+   ],
+   "level": 2
+  }
+ ],
+ "Quiver": [
+  {
+   "key": "d:Volant Quiver",
+   "text": "Volant Quiver",
+   "names": [
+    "Volant Quiver"
+   ],
+   "level": 3
+  },
+  {
+   "key": "d:Primed Quiver",
+   "text": "Primed Quiver",
+   "names": [
+    "Primed Quiver"
+   ],
+   "level": 3
+  }
+ ]
+}

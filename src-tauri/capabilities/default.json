@@ -1,10 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "windows": ["panel", "settings", "whatsnew", "notice"],
+  "windows": ["panel", "whatsnew"],
   "permissions": [
     "core:default",
     "updater:default",
-    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://poe.ninja/*" }, { "url": "https://github.com/hubertus92/poe2-item-scorer/issues" }, { "url": "https://discord.gg/TWQjbKbwtS" }] }
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://pathofexile2.com/trade/search/poe2/*" }, { "url": "https://github.com/hubertus92/poe2-item-scorer/issues" }, { "url": "https://discord.gg/TWQjbKbwtS" }] }
   ]
 }

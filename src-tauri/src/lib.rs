@@ -4,11 +4,13 @@ use std::sync::atomic::{AtomicBool, AtomicI32, AtomicIsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
     AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize,
 };
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 /// Tiny diagnostic log (%TEMP%/poe2scorer.log), only a few lines per hotkey press.
@@ -26,24 +28,19 @@ fn log(msg: &str) {
     }
 }
 
-/// Settings (made editable in the Settings window in a later step).
+/// The settings file. What the program's page keeps (the user's own levels, theme, league, tour seen) is in `store`.
+/// A file of an older version loads too: what it no longer uses is left out.
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub hotkey: String,
     pub require_game: bool,
     pub restore_clipboard: bool,
-    pub advanced_copy: bool, // Ctrl+Alt+C (mod tiers) instead of Ctrl+C
-    pub panel_width: f64,    // logical px
-    pub anchor: String,      // "inventory" | "right" | "left"
-    pub x_offset: i32,       // logical px
-    pub opacity: u8,         // 40..=100
-    pub language: String,    // "en" | "hu"
-    pub layout: String,      // "merged" | "tabs"
+    pub language: String,       // "en" | "hu"
     pub seen_changelog: String, // id of the last "What's new" section the user has seen
-    pub hide_notice: bool,   // "don't show again" of the start message
-    #[serde(default)]
-    pub width_rev: u8,       // 0 = saved before the default width grew from 340 to 440
+    /// where the panel was dragged: its right edge and top, in physical px from the game window's corner
+    pub pos: Option<(i32, i32)>,
+    pub store: serde_json::Map<String, Value>,
 }
 
 impl Default for Settings {
@@ -52,16 +49,10 @@ impl Default for Settings {
             hotkey: "Ctrl+Q".into(),
             require_game: true,
             restore_clipboard: true,
-            advanced_copy: true,
-            panel_width: 440.0,
-            anchor: "inventory".into(),
-            x_offset: 0,
-            opacity: 100,
             language: "en".into(),
-            layout: "merged".into(),
             seen_changelog: String::new(),
-            hide_notice: false,
-            width_rev: 1,
+            pos: None,
+            store: Default::default(),
         }
     }
 }
@@ -71,14 +62,16 @@ struct AppState {
     busy: AtomicBool,
     last: Mutex<Instant>,
     game_hwnd: AtomicIsize,
-    max_h: AtomicI32,
-    last_h: AtomicI32,
+    /// size of the panel as last shown (css px), for the next hotkey press
+    panel: Mutex<(f64, f64)>,
+    /// the panel (not the settings window) is what the window shows
+    in_panel: AtomicBool,
+    /// the user is dragging the window: its moves are remembered
+    dragging: AtomicBool,
     pending: Mutex<Option<String>>,
     update: Mutex<Option<ReadyUpdate>>,
     /// the updater plugin started (without it there is nothing to check with)
     updater_ok: AtomicBool,
-    /// "Check for updates" was picked in the tray menu: the settings window runs the check once it is open
-    check_asked: AtomicBool,
 }
 
 /// An update that is already downloaded and waits for the app to be closed.
@@ -87,9 +80,7 @@ struct ReadyUpdate {
     bytes: Vec<u8>,
 }
 
-/// The panel asks at startup whether an update is waiting (version, or null).
-#[tauri::command]
-fn get_update(app: AppHandle) -> Option<String> {
+fn ready_version(app: &AppHandle) -> Option<String> {
     app.state::<AppState>().update.lock().unwrap().as_ref().map(|u| u.update.version.clone())
 }
 
@@ -97,7 +88,7 @@ fn get_update(app: AppHandle) -> Option<String> {
 /// Returns the version that waits for the app to close, or None when this is the latest one.
 async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
     use tauri_plugin_updater::UpdaterExt;
-    if let Some(v) = get_update(app.clone()) {
+    if let Some(v) = ready_version(&app) {
         return Ok(Some(v));
     }
     if !app.state::<AppState>().updater_ok.load(Ordering::Relaxed) {
@@ -115,7 +106,7 @@ async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
     Ok(Some(v))
 }
 
-/// "Check for updates" button of the settings window.
+/// "Check for updates" button of the settings.
 #[tauri::command]
 async fn check_update_now(app: AppHandle) -> Result<Option<String>, String> {
     let r = check_update(app).await;
@@ -125,38 +116,179 @@ async fn check_update_now(app: AppHandle) -> Result<Option<String>, String> {
     r
 }
 
-/// The settings window asks whether it was opened from the tray's "Check for updates".
-#[tauri::command]
-fn take_check(app: AppHandle) -> bool {
-    app.state::<AppState>().check_asked.swap(false, Ordering::Relaxed)
+fn config_file(app: &AppHandle, name: &str) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|d| d.join(name))
 }
 
-
-/// Called by the panel after rendering: resize to the content height (css px) and show.
-#[tauri::command]
-fn show_fitted(app: AppHandle, height: f64) {
-    let Some(w) = app.get_webview_window("panel") else { return };
-    let scale = w.scale_factor().unwrap_or(1.0);
-    let max_h = app.state::<AppState>().max_h.load(Ordering::Relaxed).max(200);
-    let h = ((height * scale).ceil() as i32 + 2).clamp(80, max_h);
-    app.state::<AppState>().last_h.store(h, Ordering::Relaxed);
-    if let Ok(cur) = w.inner_size() {
-        let _ = w.set_size(PhysicalSize::new(cur.width, h as u32));
+fn write_config(app: &AppHandle, name: &str, text: &str) {
+    if let Some(p) = config_file(app, name) {
+        if let Some(d) = p.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        let _ = std::fs::write(p, text);
     }
-    let _ = w.show();
-    let _ = w.set_focus();
 }
 
-fn settings_path(app: &AppHandle) -> Option<std::path::PathBuf> {
-    app.path().app_config_dir().ok().map(|d| d.join("settings.json"))
+fn persist(app: &AppHandle) {
+    let s = app.state::<AppState>().settings.lock().unwrap().clone();
+    if let Ok(j) = serde_json::to_string_pretty(&s) {
+        write_config(app, "settings.json", &j);
+    }
+}
+
+// ---- the window: as big as what the page shows
+
+/// (left, top, width, height) of the game window, or of the monitor where the game's window is not known; physical px.
+fn screen(app: &AppHandle) -> (i32, i32, i32, i32, bool) {
+    let g = app.state::<AppState>().game_hwnd.load(Ordering::Relaxed);
+    if let Some((x, y, w, h)) = sys::window_rect(g) {
+        if w > 200 && h > 200 {
+            return (x, y, w, h, true);
+        }
+    }
+    let monitor = app.get_webview_window("panel").and_then(|p| p.current_monitor().ok().flatten().or_else(|| p.primary_monitor().ok().flatten()));
+    match monitor {
+        Some(m) => (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32, false),
+        None => (0, 0, 1920, 1080, false),
+    }
+}
+
+fn scale_of(app: &AppHandle) -> f64 {
+    app.get_webview_window("panel").and_then(|p| p.scale_factor().ok()).unwrap_or(1.0)
+}
+
+/// How much room the panel has from where it stands (css px).
+#[derive(Clone, Copy, Serialize)]
+struct Area {
+    w: f64,
+    h: f64,
+}
+
+fn area(app: &AppHandle) -> Area {
+    let (_, _, gw, gh, _) = screen(app);
+    let scale = scale_of(app);
+    let dy = app.state::<AppState>().settings.lock().unwrap().pos.map(|p| p.1).unwrap_or(0).clamp(0, (gh - 120).max(0));
+    Area { w: gw as f64 / scale, h: (gh - dy) as f64 / scale }
+}
+
+/// Puts the window beside the inventory (or where it was dragged), or in the middle for the settings and the help.
+fn dock(app: &AppHandle, center: bool, width: f64, height: f64) {
+    let Some(win) = app.get_webview_window("panel") else { return };
+    let st = app.state::<AppState>();
+    st.dragging.store(false, Ordering::Relaxed);
+    st.in_panel.store(!center, Ordering::Relaxed);
+    let (gx, gy, gw, gh, game) = screen(app);
+    let scale = scale_of(app);
+    let w = ((width * scale).round() as i32).clamp(1, gw);
+    let mut h = ((height * scale).round() as i32).clamp(1, gh);
+    let (x, y) = if center {
+        (gx + (gw - w) / 2, gy + (gh - h) / 2)
+    } else {
+        let inventory = if game { (gh as f64 * 0.613).round() as i32 } else { 0 };
+        let (right, top) = st.settings.lock().unwrap().pos.unwrap_or((gw - inventory, 0));
+        let top = top.clamp(0, (gh - 120).max(0));
+        h = h.min(gh - top);
+        // grows to the left of its right edge; where there is no room it reaches over to the right
+        (gx + (right.clamp(0, gw) - w).clamp(0, gw - w), gy + top)
+    };
+    let _ = win.set_size(PhysicalSize::new(w as u32, h as u32));
+    let _ = win.set_position(PhysicalPosition::new(x, y));
 }
 
 #[tauri::command]
-fn get_settings(app: AppHandle) -> Settings {
-    app.state::<AppState>().settings.lock().unwrap().clone()
+fn fit(app: AppHandle, mode: String, width: f64, height: f64) -> Area {
+    let center = mode == "center";
+    if !center {
+        *app.state::<AppState>().panel.lock().unwrap() = (width, height);
+    }
+    dock(&app, center, width, height);
+    if let Some(w) = app.get_webview_window("panel") {
+        let shown = w.is_visible().unwrap_or(false);
+        if !shown {
+            let _ = w.show();
+        }
+        if !shown || center {
+            let _ = w.set_focus();
+        }
+    }
+    area(&app)
 }
 
-/// The settings window records a new hotkey: switch the current one off meanwhile, or its own combo never reaches the window.
+#[tauri::command]
+fn drag_panel(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("panel") {
+        app.state::<AppState>().dragging.store(true, Ordering::Relaxed);
+        let _ = w.start_dragging();
+    }
+}
+
+/// "Back beside the inventory"
+#[tauri::command]
+fn reset_pos(app: AppHandle) {
+    app.state::<AppState>().settings.lock().unwrap().pos = None;
+    persist(&app);
+}
+
+#[tauri::command]
+fn hide_panel(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("panel") {
+        let _ = w.hide();
+    }
+    persist(&app);
+    let g = app.state::<AppState>().game_hwnd.load(Ordering::Relaxed);
+    if g != 0 {
+        sys::set_foreground(g);
+    }
+}
+
+// ---- what the page asks for and saves
+
+#[derive(Serialize)]
+struct Boot {
+    settings: Settings,
+    version: &'static str,
+    build: Option<&'static str>,
+    area: Area,
+    update: Option<String>,
+    prices: Option<String>,
+    whatsnew: bool,
+}
+
+#[tauri::command]
+fn get_boot(app: AppHandle) -> Boot {
+    Boot {
+        settings: app.state::<AppState>().settings.lock().unwrap().clone(),
+        version: env!("CARGO_PKG_VERSION"),
+        build: option_env!("GITHUB_SHA").map(|s| s.get(..7).unwrap_or(s)),
+        area: area(&app),
+        update: ready_version(&app),
+        prices: config_file(&app, "prices.json").and_then(|p| std::fs::read_to_string(p).ok()),
+        whatsnew: app.get_webview_window("whatsnew").is_some(),
+    }
+}
+
+#[tauri::command]
+fn set_store(app: AppHandle, key: String, value: Value) {
+    app.state::<AppState>().settings.lock().unwrap().store.insert(key, value);
+    persist(&app);
+}
+
+#[tauri::command]
+fn set_option(app: AppHandle, name: String, value: Value) {
+    {
+        let st = app.state::<AppState>();
+        let mut s = st.settings.lock().unwrap();
+        match name.as_str() {
+            "require_game" => s.require_game = value.as_bool().unwrap_or(true),
+            "restore_clipboard" => s.restore_clipboard = value.as_bool().unwrap_or(true),
+            "language" => s.language = if value.as_str() == Some("hu") { "hu".into() } else { "en".into() },
+            _ => return,
+        }
+    }
+    persist(&app);
+}
+
+/// The settings record a new hotkey: switch the current one off meanwhile, or its own combo never reaches the window.
 #[tauri::command]
 fn pause_hotkey(app: AppHandle, paused: bool) {
     let hotkey = app.state::<AppState>().settings.lock().unwrap().hotkey.clone();
@@ -171,40 +303,67 @@ fn pause_hotkey(app: AppHandle, paused: bool) {
 }
 
 #[tauri::command]
-fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
-    let st = app.state::<AppState>();
-    let old = st.settings.lock().unwrap().clone();
-    let mut s = settings;
-    s.seen_changelog = old.seen_changelog.clone();
-    s.hide_notice = old.hide_notice;
-    s.width_rev = 1;
-    s.panel_width = s.panel_width.clamp(260.0, 700.0);
-    s.opacity = s.opacity.clamp(40, 100);
-    s.x_offset = s.x_offset.clamp(-3000, 3000);
-    if s.hotkey != old.hotkey {
-        let gs = app.global_shortcut();
-        let _ = gs.unregister(old.hotkey.as_str());
-        if let Err(e) = gs.register(s.hotkey.as_str()) {
-            let _ = gs.register(old.hotkey.as_str());
-            return Err(format!("Cannot use this hotkey ({e}). Maybe another program uses it."));
-        }
+fn set_hotkey(app: AppHandle, hotkey: String) -> Result<(), String> {
+    let old = app.state::<AppState>().settings.lock().unwrap().hotkey.clone();
+    let gs = app.global_shortcut();
+    let _ = gs.unregister(old.as_str());
+    if let Err(e) = gs.register(hotkey.as_str()) {
+        let _ = gs.register(old.as_str());
+        return Err(e.to_string());
     }
-    if let Some(p) = settings_path(&app) {
-        if let Some(d) = p.parent() {
-            let _ = std::fs::create_dir_all(d);
-        }
-        if let Ok(j) = serde_json::to_string_pretty(&s) {
-            let _ = std::fs::write(p, j);
-        }
-    }
-    *st.settings.lock().unwrap() = s.clone();
-    let _ = app.emit("settings-changed", &s);
+    app.state::<AppState>().settings.lock().unwrap().hotkey = hotkey;
+    persist(&app);
     Ok(())
 }
 
+/// Levels files are small; anything bigger is not one.
+const LEVELS_MAX: u64 = 200_000;
+
+fn dialog(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder<tauri::Wry> {
+    let d = app.dialog().file().add_filter("JSON", &["json"]);
+    match app.get_webview_window("panel") {
+        Some(w) => d.set_parent(&w),
+        None => d,
+    }
+}
+
+/// false: the user closed the dialog
 #[tauri::command]
-async fn open_settings(app: AppHandle) {
-    show_settings(&app);
+async fn save_levels_file(app: AppHandle, text: String, name: String) -> Result<bool, String> {
+    let Some(file) = dialog(&app).set_file_name(name).blocking_save_file() else { return Ok(false) };
+    let path = file.into_path().map_err(|e| e.to_string())?;
+    std::fs::write(path, text).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
+#[tauri::command]
+async fn open_levels_file(app: AppHandle) -> Result<Option<String>, String> {
+    let Some(file) = dialog(&app).blocking_pick_file() else { return Ok(None) };
+    let path = file.into_path().map_err(|e| e.to_string())?;
+    if std::fs::metadata(&path).map_err(|e| e.to_string())?.len() > LEVELS_MAX {
+        return Err("big".into());
+    }
+    std::fs::read_to_string(path).map(Some).map_err(|e| e.to_string())
+}
+
+/// The one shared price file, made by a scheduled GitHub Action (the program never calls poe.ninja itself).
+const PRICES_URL: &str = "https://raw.githubusercontent.com/hubertus92/poe2-item-scorer/prices/prices.json";
+
+#[tauri::command]
+async fn refresh_prices(app: AppHandle) -> Result<String, String> {
+    let client = reqwest::Client::builder().user_agent("poe2-item-scorer").timeout(Duration::from_secs(15)).build().map_err(|e| e.to_string())?;
+    let mut res = client.get(PRICES_URL).send().await.and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    while let Some(chunk) = res.chunk().await.map_err(|e| e.to_string())? {
+        bytes.extend_from_slice(&chunk);
+        if bytes.len() > 1_000_000 {
+            return Err("too big".into());
+        }
+    }
+    let text = String::from_utf8(bytes).map_err(|e| e.to_string())?;
+    serde_json::from_str::<Vec<Value>>(&text).map_err(|e| e.to_string())?;
+    write_config(&app, "prices.json", &text);
+    Ok(text)
 }
 
 const CHANGELOG: &str = include_str!("../../CHANGELOG.md");
@@ -237,79 +396,11 @@ fn ack_changelog(app: AppHandle) {
         let _ = w.close();
     }
     let Some(id) = published_id() else { return };
-    let st = app.state::<AppState>();
-    let mut cur = st.settings.lock().unwrap();
-    cur.seen_changelog = id;
-    if let Some(p) = settings_path(&app) {
-        if let Ok(j) = serde_json::to_string_pretty(&*cur) {
-            let _ = std::fs::write(p, j);
-        }
-    }
+    app.state::<AppState>().settings.lock().unwrap().seen_changelog = id;
+    persist(&app);
 }
 
-/// Start message (final version, own responsibility). It never takes the focus from the game.
-fn show_notice(app: &AppHandle) {
-    if app.state::<AppState>().settings.lock().unwrap().hide_notice || app.get_webview_window("notice").is_some() {
-        return;
-    }
-    let _ = tauri::WebviewWindowBuilder::new(app, "notice", tauri::WebviewUrl::App("notice.html".into()))
-        .title("PoE2 Item Scorer")
-        .inner_size(420.0, 230.0)
-        .resizable(false)
-        .center()
-        .always_on_top(true)
-        .focused(false)
-        .build();
-}
-
-#[tauri::command]
-fn ack_notice(app: AppHandle, hide: bool) {
-    if let Some(w) = app.get_webview_window("notice") {
-        let _ = w.close();
-    }
-    if !hide {
-        return;
-    }
-    let st = app.state::<AppState>();
-    let mut cur = st.settings.lock().unwrap();
-    cur.hide_notice = true;
-    if let Some(p) = settings_path(&app) {
-        if let Some(d) = p.parent() {
-            let _ = std::fs::create_dir_all(d);
-        }
-        if let Ok(j) = serde_json::to_string_pretty(&*cur) {
-            let _ = std::fs::write(p, j);
-        }
-    }
-}
-
-fn show_settings(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("settings") {
-        let _ = w.unminimize();
-        let _ = w.set_always_on_top(true);
-        let _ = w.show();
-        let _ = w.set_focus();
-        return;
-    }
-    let built = tauri::WebviewWindowBuilder::new(app, "settings", tauri::WebviewUrl::App("settings.html".into()))
-        .title("PoE2 Item Scorer - Settings")
-        .inner_size(480.0, 690.0)
-        .resizable(false)
-        .always_on_top(true)
-        .focused(true)
-        .build();
-    if let Ok(w) = built {
-        // closed while recording a hotkey: switch the saved one on again
-        let app = app.clone();
-        w.on_window_event(move |ev| {
-            if let tauri::WindowEvent::Destroyed = ev {
-                pause_hotkey(app.clone(), false);
-            }
-        });
-    }
-}
-
-/// Close button of the Settings / What's new windows (window.close() leaves a blank webview behind).
+/// Close button of the What's new window (window.close() leaves a blank webview behind).
 #[tauri::command]
 fn close_window(window: tauri::WebviewWindow) {
     let _ = window.close();
@@ -319,20 +410,6 @@ fn close_window(window: tauri::WebviewWindow) {
 #[tauri::command]
 fn take_pending(app: AppHandle) -> Option<String> {
     app.state::<AppState>().pending.lock().unwrap().take()
-}
-
-#[tauri::command]
-fn hide_panel(app: AppHandle) {
-    *app.state::<AppState>().pending.lock().unwrap() = None;
-    if let Some(w) = app.get_webview_window("panel") {
-        let _ = w.hide();
-    }
-    // Don't pull focus back to the game while our own settings window is open (it would hide behind the game).
-    let settings_open = app.get_webview_window("settings").map(|w| w.is_visible().unwrap_or(false)).unwrap_or(false);
-    let g = app.state::<AppState>().game_hwnd.load(Ordering::Relaxed);
-    if g != 0 && !settings_open {
-        sys::set_foreground(g);
-    }
 }
 
 fn on_hotkey(app: &AppHandle) {
@@ -403,7 +480,8 @@ fn run_flow(app: &AppHandle, s: &Settings, manual: bool) {
         } else {
             let _ = cb.clear();
         }
-        if let Err(e) = sys::send_copy(s.advanced_copy) {
+        // Ctrl+Alt+C: the mod details are needed
+        if let Err(e) = sys::send_copy(true) {
             log(&format!("copy keystroke failed: {e}"));
         }
     }
@@ -432,37 +510,19 @@ fn run_flow(app: &AppHandle, s: &Settings, manual: bool) {
     }
     log(&format!("copied {} chars", text.len()));
 
-    // Dock the panel at the left of the PoE2 inventory (full game height).
-    let g = st.game_hwnd.load(Ordering::Relaxed);
-    if let Some((gx, gy, gw, gh)) = sys::window_rect(g) {
-        let scale = panel.scale_factor().unwrap_or(1.0);
-        let pw = (s.panel_width * scale).round() as i32;
-        let inv = (gh as f64 * 0.613).round() as i32;
-        let off = (s.x_offset as f64 * scale).round() as i32;
-        let x = match s.anchor.as_str() {
-            "right" => gx + gw - pw + off,
-            "left" => gx + off,
-            _ => gx + gw - inv - pw + off,
-        };
-        st.max_h.store(gh, Ordering::Relaxed);
-        let lh = st.last_h.load(Ordering::Relaxed).clamp(80, gh);
-        let _ = panel.set_size(PhysicalSize::new(pw as u32, lh as u32));
-        let _ = panel.set_position(PhysicalPosition::new(x.max(gx), gy));
-    } else if let Ok(Some(m)) = panel.current_monitor().or_else(|_| panel.primary_monitor()) {
-        // no game window rect on this platform: dock at the right edge of the monitor
-        let scale = panel.scale_factor().unwrap_or(1.0);
-        let pw = (s.panel_width * scale).round() as i32;
-        let (mp, ms) = (m.position(), m.size());
-        let lh = st.last_h.load(Ordering::Relaxed).clamp(80, ms.height as i32);
-        st.max_h.store(ms.height as i32, Ordering::Relaxed);
-        let _ = panel.set_size(PhysicalSize::new(pw as u32, lh as u32));
-        let _ = panel.set_position(PhysicalPosition::new(mp.x + ms.width as i32 - pw - (s.x_offset as f64 * scale) as i32, mp.y));
-    }
-    // Show right away (hidden webviews may not run scripts); the panel then resizes itself to its content.
+    // Beside the inventory, in the size it had last time; the page then resizes the window to what it shows.
+    // Shown right away (hidden webviews may not run scripts).
+    let (w, h) = *st.panel.lock().unwrap();
+    dock(app, false, w, h);
     let _ = panel.show();
     let _ = panel.set_focus();
     *st.pending.lock().unwrap() = Some(text.clone());
-    let _ = app.emit_to("panel", "item-text", text);
+    #[derive(Clone, Serialize)]
+    struct Item {
+        text: String,
+        area: Area,
+    }
+    let _ = app.emit_to("panel", "item-text", Item { text, area: area(app) });
     log("panel shown");
 }
 
@@ -473,6 +533,7 @@ async fn tokio_sleep(d: Duration) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _sc, ev| {
@@ -488,25 +549,30 @@ pub fn run() {
             busy: AtomicBool::new(false),
             last: Mutex::new(Instant::now() - Duration::from_secs(5)),
             game_hwnd: AtomicIsize::new(0),
-            max_h: AtomicI32::new(900),
-            last_h: AtomicI32::new(400),
+            panel: Mutex::new((418.0, 700.0)),
+            in_panel: AtomicBool::new(true),
+            dragging: AtomicBool::new(false),
             pending: Mutex::new(None),
             update: Mutex::new(None),
             updater_ok: AtomicBool::new(false),
-            check_asked: AtomicBool::new(false),
         })
-        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, pause_hotkey, save_settings, open_settings, ack_changelog, ack_notice, take_pending, close_window, get_update, check_update_now, take_check])
+        .invoke_handler(tauri::generate_handler![get_boot, fit, drag_panel, reset_pos, hide_panel, set_store, set_option, set_hotkey, pause_hotkey, save_levels_file, open_levels_file, refresh_prices, ack_changelog, take_pending, close_window, check_update_now])
+        .on_window_event(|window, event| {
+            // remember where the user dragged the panel
+            let tauri::WindowEvent::Moved(p) = event else { return };
+            let app = window.app_handle();
+            let st = app.state::<AppState>();
+            if window.label() != "panel" || !st.dragging.load(Ordering::Relaxed) || !st.in_panel.load(Ordering::Relaxed) {
+                return;
+            }
+            let Ok(size) = window.outer_size() else { return };
+            let (gx, gy, ..) = screen(app);
+            st.settings.lock().unwrap().pos = Some((p.x + size.width as i32 - gx, p.y - gy));
+        })
         .setup(|app| {
-            if let Some(p) = settings_path(app.handle()) {
-                if let Ok(txt) = std::fs::read_to_string(p) {
-                    if let Ok(mut saved) = serde_json::from_str::<Settings>(&txt) {
-                        // the old default width moves to the new default once; a width the user picked is kept
-                        if saved.width_rev == 0 && saved.panel_width == 340.0 {
-                            saved.panel_width = 440.0;
-                        }
-                        saved.width_rev = 1;
-                        *app.state::<AppState>().settings.lock().unwrap() = saved;
-                    }
+            if let Some(txt) = config_file(app.handle(), "settings.json").and_then(|p| std::fs::read_to_string(p).ok()) {
+                if let Ok(saved) = serde_json::from_str::<Settings>(&txt) {
+                    *app.state::<AppState>().settings.lock().unwrap() = saved;
                 }
             }
             let (hotkey, seen) = {
@@ -515,19 +581,15 @@ pub fn run() {
             };
             if published_id().map(|id| id != seen).unwrap_or(false) {
                 show_whatsnew(app.handle());
-                // one window at a time: the start message comes after "What's new" is closed
+                // one window at a time: the first start tour comes after "What's new" is closed
                 if let Some(w) = app.get_webview_window("whatsnew") {
                     let h = app.handle().clone();
                     w.on_window_event(move |ev| {
                         if let tauri::WindowEvent::Destroyed = ev {
-                            // a new window must not be built inside the event handler (deadlock on Windows)
-                            let h = h.clone();
-                            std::thread::spawn(move || show_notice(&h));
+                            let _ = h.emit_to("panel", "whatsnew-closed", ());
                         }
                     });
                 }
-            } else {
-                show_notice(app.handle());
             }
             // Auto-update: check shortly after start and then every 6 hours. Failures (offline, no key yet) are only logged.
             if let Err(e) = app.handle().plugin(tauri_plugin_updater::Builder::new().build()) {
@@ -561,12 +623,12 @@ pub fn run() {
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "quit" => app.exit(0),
-                    "settings" => show_settings(app),
+                    "settings" => {
+                        let _ = app.emit_to("panel", "open-settings", false);
+                    }
                     "news" => show_whatsnew(app),
                     "update" => {
-                        app.state::<AppState>().check_asked.store(true, Ordering::Relaxed);
-                        show_settings(app);
-                        let _ = app.emit_to("settings", "check-update", ());
+                        let _ = app.emit_to("panel", "open-settings", true);
                     }
                     "clip" => {
                         let app = app.clone();
@@ -582,6 +644,7 @@ pub fn run() {
         .run(|app, event| {
             // Install a downloaded update when the app closes (on Windows the installer starts and takes over).
             if let tauri::RunEvent::Exit = event {
+                persist(app);
                 if let Some(r) = app.state::<AppState>().update.lock().unwrap().take() {
                     if let Err(e) = r.update.install(r.bytes) {
                         log(&format!("update install failed: {e}"));

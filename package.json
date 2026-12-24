@@ -1,8 +1,13 @@
 {
   "name": "poe2-item-scorer",
-  "version": "0.9.7",
+  "version": "0.10.0-beta.1",
   "private": true,
   "type": "module",
-  "scripts": { "tauri": "tauri" },
-  "devDependencies": { "@tauri-apps/cli": "^2" }
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "esbuild": "^0.28.2"
+  }
 }

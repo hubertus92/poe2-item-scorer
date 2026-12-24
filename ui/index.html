@@ -1,4 +1,7 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>PoE2 Item Scorer</title>
-<link rel="stylesheet" href="panel.css"></head>
-<body><div id="app"><div id="body"><div class="msg">Loading data…</div></div><div id="upd" hidden></div><div class="foot"><span id="foot-l"></span><span><span id="ver"></span> · <a id="help" href="#" style="color:#aaa;text-decoration:none">? Help</a> · <a id="gear" href="#" style="color:#aaa;text-decoration:none">⚙ Settings</a> · <a id="esc" href="#" style="color:#aaa;text-decoration:none">✕ Close (Esc)</a></span></div><div class="credit">Data: poe.ninja<span id="data-date"></span> · poe2db · RePoE</div></div>
-<script type="module" src="panel.js"></script></body></html>
+<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8"><title>PoE2 Item Scorer</title><link rel="stylesheet" href="app.css"></head><body>
+<div id="panel" hidden><div id="head"></div><div id="out"></div><div id="foot"></div></div>
+<div id="win" class="win" hidden><div class="winbar"><b id="wintitle"></b><button id="winclose"></button></div><div class="winbody"><nav id="tabs"></nav><div id="page"><div id="general"></div><div id="typepage"><h2 id="settype"></h2><div id="parttabs"></div><div class="sub" id="on"></div><input id="find" type="search"><div id="list"></div><p><button id="reset"></button></p></div></div></div></div>
+<div id="helpwin" class="win" hidden><div class="winbar"><b id="helptitle"></b><button id="helpclose"></button></div><div id="help"></div></div>
+<div id="ask" class="modal" hidden><div><p id="askq"></p><p class="tb"><button id="askno"></button><button id="askyes" class="on4"></button></p></div></div>
+<div id="tour" hidden><div id="hole"></div><div id="bubble"></div></div>
+<script src="boot.js"></script></body></html>

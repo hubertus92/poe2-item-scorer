@@ -1,0 +1,37 @@
+{
+ "Amulet": {
+  "x:gain #% of physical damage as extra cold damage": 3
+ },
+ "Belt": {
+  "x:minions deal #% increased damage with command skills": 3,
+  "x:#% increased reservation efficiency of minion skills": 4,
+  "x:minions have #% surpassing chance to fire an additional projectile": 3,
+  "x:# to level of all minion skills": 4,
+  "x:#% increased bonuses gained from left equipped ring": 3,
+  "x:#% increased bonuses gained from right equipped ring": 3,
+  "x:legacy of mage's legacy": 4
+ },
+ "Ring": {
+  "x:#% increased spell damage": 3,
+  "x:minions deal #% increased damage": 4,
+  "x:gain #% of damage as extra fire damage with spells": 3,
+  "x:spells gain #% of damage as extra chaos damage": 3,
+  "x:gain #% of damage as extra lightning damage with spells": 3,
+  "x:gain #% of damage as extra cold damage with spells": 3,
+  "x:#% increased critical spell damage bonus": 2,
+  "x:#% increased critical hit chance for spells": 3,
+  "x:minions have #% increased attack and cast speed": 3,
+  "x:minions have #% increased critical damage bonus": 3,
+  "x:minions have #% increased critical hit chance": 3,
+  "x:# to level of all spell skills": 4,
+  "x:#% increased reservation efficiency of skills": 3,
+  "x:# to level of all wind skill gems": 3
+ },
+ "Body Armour": {
+  "x:#% of evasion rating also grants elemental damage reduction": 3,
+  "x:gain #% of maximum life as extra maximum energy shield": 3
+ },
+ "Boots": {
+  "x:cannot be frozen": 4
+ }
+}
