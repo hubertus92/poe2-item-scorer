@@ -252,6 +252,15 @@ const onlyIf = (o) => {
 const RANGE = { get cheap() { return L.en ? "up to 0.5 div" : "0,5 div-ig"; }, get mid() { return L.en ? "0.5–2.5 div" : "0,5–2,5 div"; }, get dear() { return L.en ? "above 2.5 div" : "2,5 div fölött"; }, none: "" };
 const LEGEND = () => (L.en ? `Each mod is worth as many points as it is strong and as good as its tier.\nAt T1: Very strong 10, Strong 7, Medium 4, Weak 1.\nA free slot is worth a little too, a good mod can still come there.\n\nDot colour: green is worth much, yellow medium, red little, grey nothing.\n\nMarks next to the tier:\n↓ worth less now, click to see why\n✎ you set it for this item` : `Minden mod annyi pontot ér, amennyire erős, és amilyen jó a tierje.\nT1-en: Nagyon erős 10, Erős 7, Közepes 4, Gyenge 1.\nA szabad hely is ér egy keveset, mert oda még jöhet jó mod.\n\nA pötty színe: zöld sokat ér, sárga közepeset, piros keveset, szürke semmit.\n\nJelek a tier mellett:\n↓ most kevesebbet ér, kattints rá, hogy miért\n✎ ennél az itemnél te állítottad be`);
 const warning = (text) => `<div class="warn">${BANG}${text}</div>`;
+// the hidden (desecrated) mod: examples of what revealing it can give; a row opens to the other tiers
+function revealBox(n, rv) {
+  const line = (x) => { const d = x.score - n.score; return { cls: d >= margin(n.score) ? "up" : d > -margin(n.score) ? "same" : "down", text: `${x.t.tier ? `T${x.t.tier} ` : ""}${esc(x.t.text)}` }; };
+  const rows = rv.rows.map((r) => { const best = line(r.tiers[0]); return `<details class="card reveal"><summary><div class="tier ${best.cls}"><span>${best.text}</span><b>→ ${hu(r.score)}</b></div></summary>${r.tiers.slice(1).map((x) => { const l = line(x); return `<div class="tier ${l.cls}"><span>${l.text}</span><b>→ ${hu(x.score)}</b></div>`; }).join("") || `<div class="dim">${L.en ? "Only one tier." : "Csak egy tierje van."}</div>`}</details>`; }).join("");
+  const side = GEN[rv.gen].toLowerCase();
+  return (L.en ? `<div class="sub">The item has a hidden ${side}. When you reveal it you get 3 mods and pick one. These would be the best for this item; click one for its lower tiers.</div>` : `<div class="sub">Az itemen van egy rejtett ${side}. Felfedéskor 3 modot kapsz, és egyet választasz. Ezek lennének a legjobbak erre az itemre; kattints egyre a gyengébb tierekért.</div>`)
+    + rows
+    + (L.en ? `<div class="sub">Now, with the mod still hidden: ${hu(n.score)}. The special desecrated-only mods are not listed, they have no rating.</div>` : `<div class="sub">Most, rejtett moddal: ${hu(n.score)}. A csak desecrate-tel kapható különleges modok nincsenek a listában, mert nincs értékelésük.</div>`);
+}
 function goalBox(n) {
   const off = G.removals.map((r) => (L.en ? `<div class="card"${goneAttr(r.gone, r.x)}><div class="line"><span>✕</span><span class="txt">Remove: <b>${esc(short(r.x.text))}</b></span><b style="color:${col(r.score)}">${hu(r.score)}</b></div><div class="sub in">${mark(r.cost)} · ${r.chance === 1 ? (L.en ? "it surely takes this one" : "biztosan ezt viszi") : Math.round(r.chance * 100) + (L.en ? "% chance it takes this one" : "% eséllyel ezt viszi")}${materials(`Orb of Annulment${r.omen ? ` + Omen of ${r.x.gen === "p" ? "Sinistral" : "Dextral"} Annulment` : ""}`)}</div></div>` : `<div class="card"${goneAttr(r.gone, r.x)}><div class="line"><span>✕</span><span class="txt">Vedd le: <b>${esc(short(r.x.text))}</b></span><b style="color:${col(r.score)}">${hu(r.score)}</b></div><div class="sub in">${mark(r.cost)} · ${r.chance === 1 ? (L.en ? "it surely takes this one" : "biztosan ezt viszi") : Math.round(r.chance * 100) + (L.en ? "% chance it takes this one" : "% eséllyel ezt viszi")}${materials(`Orb of Annulment${r.omen ? ` + Omen of ${r.x.gen === "p" ? "Sinistral" : "Dextral"} Annulment` : ""}`)}</div></div>`)).join("");
   const card = (g, i) => {
@@ -427,7 +436,9 @@ function render() {
   // below the limit nothing is suggested, unless the user wants to craft this one item anyway
   const anyway = (L.en ? `<div class="sub">If it would still be good for your build:</div><button id="anyway">Show craft ideas</button>` : `<div class="sub">Ha a te buildedhez mégis jó lenne:</div><button id="anyway">Mutass craft ötleteket</button>`);
   let right = "", h = "", first = box((L.en ? `Score${info(LEGEND())}` : `Pontozás${info(LEGEND())}`), score);
-  if (A.lockedBy(S)) h += box((L.en ? "Craft" : "Craft"), (L.en ? `<div class="stop">${A.lockedBy(S)} item, so it can no longer be crafted.</div>` : `<div class="stop">${A.lockedBy(S)} item, ezért már nem craftolható.</div>`));
+  const rv = A.reveal(S);
+  if (rv) h += box((L.en ? "What can the reveal give?" : "Mit adhat a felfedés?"), revealBox(n, rv));
+  else if (A.lockedBy(S)) h += box((L.en ? "Craft" : "Craft"), (L.en ? `<div class="stop">${A.lockedBy(S)} item, so it can no longer be crafted.</div>` : `<div class="stop">${A.lockedBy(S)} item, ezért már nem craftolható.</div>`));
   else if (S.specials.length && (S.unsure || (n.potential < CRAFT_FROM && !S.anyway))) h += box((L.en ? "Special mods" : "Különleges modok"), specialHtml(n) + (S.unsure ? "" : anyway));
   else if (n.potential < CRAFT_FROM && !S.anyway) h += box("Craft", (L.en ? `<div>Below ${CRAFT_FROM} points crafting is usually not worth it.</div>${anyway}` : `<div>${CRAFT_FROM} pont alatt általában nem éri meg craftolni.</div>${anyway}`));
   else {

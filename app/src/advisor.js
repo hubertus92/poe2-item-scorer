@@ -930,5 +930,18 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   const scoreOf = (S) => { arrange(S); return evaluate(S, S.mods).score; };
   // the item as it would be with one more mod on it
   const withMod = (S, t, desecrated) => { const n = { ...S, all: [...S.all, desecrated ? { ...t, desecrated: true } : t], desecrated: S.desecrated || desecrated }; arrange(n); return n; };
-  return { kindsOf, costOf, withMod, scoreOf, baseShare, needLevel, load, lockedBy, evaluate, goals, others, instead, steps, direction, themeOf, choicesOf };
+  // A desecrated mod that is not revealed yet: what the reveal (3 offers, one is taken) could give, and the score with it.
+  // Only normal mods: the desecrated-only ones have no rating.
+  function reveal(S) {
+    if (lockedBy(S) || !(S.veiled.p + S.veiled.s)) return null;
+    arrange(S); S.pool = poolFor(S.it.base, S.augIn);
+    const gen = S.veiled.p ? "p" : "s", dir = direction(S), rest = { ...S.veiled, [gen]: S.veiled[gen] - 1 };
+    const score = (t) => evaluate(S, [...S.mods, t], dir, rest);
+    const rows = candidates(S, S.mods, gen).filter((c) => !isAug(c.type)).map((c) => {
+      const tiers = c.tiers.map((t) => ({ t, after: score(t) }));
+      return { type: c.type, tiers: tiers.map(({ t, after }) => ({ t, score: after.score })), raw: tiers[0].after.raw, score: tiers[0].after.score };
+    }).sort((a, b) => b.raw - a.raw);
+    return { gen, rows: rows.slice(0, 5), left: S.veiled.p + S.veiled.s - 1 };
+  }
+  return { kindsOf, costOf, withMod, scoreOf, baseShare, needLevel, load, lockedBy, evaluate, reveal, goals, others, instead, steps, direction, themeOf, choicesOf };
 }
