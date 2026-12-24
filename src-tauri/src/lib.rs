@@ -256,8 +256,10 @@ struct Boot {
 
 #[tauri::command]
 fn get_boot(app: AppHandle) -> Boot {
+    // taken first: area() locks the settings too
+    let settings = app.state::<AppState>().settings.lock().unwrap().clone();
     Boot {
-        settings: app.state::<AppState>().settings.lock().unwrap().clone(),
+        settings,
         version: env!("CARGO_PKG_VERSION"),
         build: option_env!("GITHUB_SHA").map(|s| s.get(..7).unwrap_or(s)),
         area: area(&app),
