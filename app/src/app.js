@@ -275,7 +275,9 @@ function goalBox(n) {
   const only = n.score < CRAFT_FROM && !S.anyway && n.missing.list.length ? (L.en ? `<div class="sub">This is the only suggestion, because without ${list(n.missing.list.map((m) => tx(m.name)))} the other mods are worth little.</div>` : `<div class="sub">Csak ezt ajánlom, mert ${list(n.missing.list.map((m) => tx(m.name)))} nélkül a többi mod keveset ér.</div>`) : "";
   const ideas = off + G.list.map(card).join("") || `<div class="stop">${none}</div>`;
   const group = (label, l, pre = () => "") => (l.length ? `<optgroup label="${esc(label)}">${l.map((c) => `<option value="${esc(c.type)}"${openGoal === "other" && other === c.type ? " selected" : ""}>${pre(c)}${goalName(c)} (${c.vial && !c.rated ? "?" : hu(c.score)})</option>`).join("")}</optgroup>` : "");
-  const options = ["p", "s"].map((g) => group(GEN[g], G.others.filter((c) => c.gen === g && !c.aug))).join("")
+  const options = ["p", "s"].map((g) => group(GEN[g], G.others.filter((c) => c.gen === g && !c.aug && !c.swap))).join("")
+    // mods only an Alloy or Essence gives stand apart (Hubi)
+    + group(L.en ? "Only with an Alloy or Essence" : "Csak Alloyval vagy Essence-szel", G.others.filter((c) => c.swap && !c.aug), (c) => GEN[c.gen] + ": ")
     + S.augments.map(([tag, rune]) => group((L.en ? `Only with this rune: ${rune}${S.augIn.includes(tag) ? (L.en ? " (it is in)" : " (benne van)") : ""}` : `Csak ezzel a rúnával: ${rune}${S.augIn.includes(tag) ? (L.en ? " (it is in)" : " (benne van)") : ""}`), G.others.filter((c) => c.aug?.tag === tag), (c) => GEN[c.gen] + ": ")).join("");
   const chosen = openGoal === "other" ? goalNow() : null;
   const more = options ? (L.en ? `<h4 class="more">Other mod${info((L.en ? "Every other mod this item can get. In brackets the item's new score with the best tier." : "Minden más mod, ami rákerülhet erre az itemre. Zárójelben az item új pontszáma a legjobb tierrel."))}</h4><select id="other"><option value="">Pick from the list…</option>${options}</select>${chosen?.drops.length > 1 ? (L.en ? `<h4>In place of which mod?</h4><select id="instead"><option value="">${chosen.vial ? (L.en ? "In place of the least valuable" : "A legkevésbé értékes helyett") : (L.en ? "Any of them may go" : "Mindegy, melyik megy le")}</option>${chosen.drops.map((x) => { const i = String(S.mods.indexOf(x)); return `<option value="${i}"${instead === i ? " selected" : ""}>${esc(short(x.text))}</option>`; }).join("")}</select>` : `<h4>Melyik mod helyett?</h4><select id="instead"><option value="">${chosen.vial ? (L.en ? "In place of the least valuable" : "A legkevésbé értékes helyett") : (L.en ? "Any of them may go" : "Mindegy, melyik megy le")}</option>${chosen.drops.map((x) => { const i = String(S.mods.indexOf(x)); return `<option value="${i}"${instead === i ? " selected" : ""}>${esc(short(x.text))}</option>`; }).join("")}</select>`) : ""}${chosen ? card(chosen, "other") : ""}` : `<h4 class="more">Egyéb mod${info((L.en ? "Every other mod this item can get. In brackets the item's new score with the best tier." : "Minden más mod, ami rákerülhet erre az itemre. Zárójelben az item új pontszáma a legjobb tierrel."))}</h4><select id="other"><option value="">Válassz a listából…</option>${options}</select>${chosen?.drops.length > 1 ? (L.en ? `<h4>In place of which mod?</h4><select id="instead"><option value="">${chosen.vial ? (L.en ? "In place of the least valuable" : "A legkevésbé értékes helyett") : (L.en ? "Any of them may go" : "Mindegy, melyik megy le")}</option>${chosen.drops.map((x) => { const i = String(S.mods.indexOf(x)); return `<option value="${i}"${instead === i ? " selected" : ""}>${esc(short(x.text))}</option>`; }).join("")}</select>` : `<h4>Melyik mod helyett?</h4><select id="instead"><option value="">${chosen.vial ? (L.en ? "In place of the least valuable" : "A legkevésbé értékes helyett") : (L.en ? "Any of them may go" : "Mindegy, melyik megy le")}</option>${chosen.drops.map((x) => { const i = String(S.mods.indexOf(x)); return `<option value="${i}"${instead === i ? " selected" : ""}>${esc(short(x.text))}</option>`; }).join("")}</select>`) : ""}${chosen ? card(chosen, "other") : ""}`) : "";
@@ -656,23 +658,46 @@ function go(t = text) {
 }
 
 // ---- the window is as big as what is shown: the panel, or the settings / help window. Rust puts it in its place.
-const ROOM = 370; // during the tour: room for the bubble beside the panel
+// During the tour it covers the whole game, so everything but the explained part dims, and the panel stands in it as usual.
 let winKey = "";
+const panelLeft = (w) => Math.max(0, Math.min(area.right - w, area.w - w));
 function place() {
   const p = $("panel"), open = !$("win").hidden || !$("helpwin").hidden, touring = tourAt >= 0;
   document.body.classList.toggle("win", open); document.body.classList.toggle("touring", touring);
-  p.style.maxHeight = area.h + "px"; p.style.opacity = app.opacity / 100;
-  const want = open ? ["center", 1040 + (touring ? ROOM : 0), 720] : p.hidden ? null : ["panel", p.offsetWidth + (touring ? ROOM : 0), touring ? area.h : Math.max(440, p.offsetHeight)];
+  p.style.maxHeight = area.h - (touring ? area.top : 0) + "px"; p.style.opacity = app.opacity / 100;
+  Object.assign(p.style, touring ? { left: panelLeft(p.offsetWidth) + "px", right: "auto", top: area.top + "px" } : { left: "", right: "", top: "" });
+  const want = touring ? ["full", area.w, area.h] : open ? ["center", 1040, 720] : p.hidden ? null : ["panel", p.offsetWidth, Math.max(440, p.offsetHeight)];
   const key = String(want);
   if (key === winKey) return;
   winKey = key;
   if (!want) return void invoke("hide_panel");
-  invoke("fit", { mode: want[0], width: want[1], height: Math.ceil(want[2]) }).then((a) => { if (a.h !== area.h) { area = a; winKey = ""; place(); } });
+  invoke("fit", { mode: want[0], width: want[1], height: Math.ceil(want[2]) }).then((a) => { if (JSON.stringify(a) !== JSON.stringify(area)) { area = a; winKey = ""; place(); if (tourAt >= 0) tourShow(); } });
 }
 new ResizeObserver(() => place()).observe($("panel"));
 $("head").addEventListener("pointerdown", (e) => {
   if (e.button || e.target.closest("select,button,a,[data-tip],[data-base],label") || tourAt >= 0) return;
   e.preventDefault(); invoke("drag_panel");
+});
+// during the tour the dimming lies over the panel and the window is the whole screen: the panel is moved inside it
+document.addEventListener("pointerdown", (e) => {
+  const p = $("panel");
+  if (e.button || tourAt < 0 || p.hidden || document.body.classList.contains("win") || e.target.closest("#bubble")) return;
+  const head = $("head").getBoundingClientRect();
+  if (e.clientX < head.left || e.clientX > head.right || e.clientY < head.top || e.clientY > head.bottom) return;
+  e.preventDefault();
+  const x = e.clientX - (p.offsetLeft + p.offsetWidth), y = e.clientY - p.offsetTop;
+  const move = (m) => {
+    $("tour").style.visibility = "hidden";
+    area.right = Math.max(0, Math.min(area.w, m.clientX - x)); area.top = Math.max(0, Math.min(area.h - 120, m.clientY - y));
+    place();
+  };
+  const up = () => {
+    removeEventListener("pointermove", move); removeEventListener("pointerup", up);
+    $("tour").style.visibility = "";
+    invoke("set_pos", { right: area.right, top: area.top });
+    if (tourAt >= 0) tourShow();
+  };
+  addEventListener("pointermove", move); addEventListener("pointerup", up);
 });
 for (const bar of document.querySelectorAll(".winbar")) bar.addEventListener("pointerdown", (e) => { if (!e.button && !e.target.closest("button")) { e.preventDefault(); invoke("drag_panel"); } });
 addEventListener("resize", () => { if (tourAt >= 0) tourShow(); });
@@ -937,8 +962,7 @@ listen("open-settings", (e) => { if (tourAt < 0) { winKey = ""; openSettings("ge
 listen("panel-hidden", () => { winKey = ""; });
 listen("update-ready", (e) => { updateReady = e.payload; labels(); });
 const tourOnce = () => { if (tourAt < 0 && !read(TOUR).seen) startTour(); };
-listen("whatsnew-closed", tourOnce);
 applyTheme(); labels(); $("panel").hidden = true;
 if (BOOT.prices) usePrices(BOOT.prices);
 refreshPrices(false); setInterval(() => refreshPrices(false), 3600e3);
-invoke("take_pending").then((t) => (t ? newItem(t) : BOOT.whatsnew ? null : tourOnce()));
+invoke("take_pending").then((t) => (t ? newItem(t) : tourOnce()));

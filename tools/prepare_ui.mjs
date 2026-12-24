@@ -89,7 +89,7 @@ nav button.top,nav button.grp,nav button.type{display:flex;justify-content:space
 :root[data-theme=light] .dot,:root[data-theme=light] .bar i{filter:brightness(1.7) saturate(1.2)}`;
 // the window is see-through around the panel, and as big as what is shown
 const PROGRAM = `
-html,body{background:transparent;user-select:none}.win{inset:0;transform:none;width:100%;height:100%;box-shadow:none}body.touring .win{left:auto;width:min(1040px,100%)}body.win #panel{visibility:hidden}.winbar{cursor:move}`;
+html,body{background:transparent;user-select:none}.win{inset:0;transform:none;width:100%;height:100%;box-shadow:none}body.touring .win{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:min(1040px,calc(100% - 16px));height:min(720px,calc(100% - 16px))}body.win #panel{visibility:hidden}.winbar{cursor:move}#foot #fclose{color:var(--cddd);background:var(--c222228);border:1px solid var(--c6db3f2);border-radius:6px;padding:3px 12px;font-weight:600}#foot{align-items:center}`;
 const styled = vary(css + EXTRA);
 for (const m of fs.readFileSync(at("app/src/app.js"), "utf8").matchAll(/var\(--c([0-9a-f]{6})\)/g)) colours.add("#" + m[1]);
 const sets = Object.entries(THEME).map(([name, f]) => `${name === "dark" ? ":root" : `:root[data-theme=${name}]`}{color-scheme:${name === "light" ? "light" : "dark"};${[...colours].map((c) => `--c${c.slice(1)}:${f(c)}`).join(";")}}`).join("");

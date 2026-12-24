@@ -23,6 +23,11 @@ mod imp {
         }
     }
 
+    /// The game's window, when it runs.
+    pub fn find_game() -> Option<isize> {
+        unsafe { FindWindowW(None, windows::core::w!("Path of Exile 2")).ok().map(|h| h.0 as isize) }
+    }
+
     pub fn set_foreground(h: isize) {
         unsafe {
             let _ = SetForegroundWindow(hwnd(h));
@@ -108,6 +113,7 @@ mod imp {
     }
 
     pub fn foreground() -> Option<(isize, String)> { None }
+    pub fn find_game() -> Option<isize> { None }
     pub fn set_foreground(_h: isize) {}
     pub fn window_rect(_h: isize) -> Option<(i32, i32, i32, i32)> { None }
 
@@ -158,6 +164,7 @@ mod imp {
 #[cfg(not(any(windows, target_os = "linux")))]
 mod imp {
     pub fn foreground() -> Option<(isize, String)> { None }
+    pub fn find_game() -> Option<isize> { None }
     pub fn set_foreground(_h: isize) {}
     pub fn window_rect(_h: isize) -> Option<(i32, i32, i32, i32)> { None }
     pub fn modifiers_down() -> bool { false }

@@ -140,7 +140,10 @@ fn persist(app: &AppHandle) {
 
 /// (left, top, width, height) of the game window, or of the monitor where the game's window is not known; physical px.
 fn screen(app: &AppHandle) -> (i32, i32, i32, i32, bool) {
-    let g = app.state::<AppState>().game_hwnd.load(Ordering::Relaxed);
+    let mut g = app.state::<AppState>().game_hwnd.load(Ordering::Relaxed);
+    if g == 0 {
+        g = sys::find_game().unwrap_or(0);
+    }
     if let Some((x, y, w, h)) = sys::window_rect(g) {
         if w > 200 && h > 200 {
             return (x, y, w, h, true);
@@ -157,39 +160,50 @@ fn scale_of(app: &AppHandle) -> f64 {
     app.get_webview_window("panel").and_then(|p| p.scale_factor().ok()).unwrap_or(1.0)
 }
 
-/// How much room the panel has from where it stands (css px).
+/// The game window (or monitor) and where the panel's right edge and top belong in it (css px).
 #[derive(Clone, Copy, Serialize)]
 struct Area {
     w: f64,
     h: f64,
+    right: f64,
+    top: f64,
 }
 
 fn area(app: &AppHandle) -> Area {
-    let (_, _, gw, gh, _) = screen(app);
+    let (_, _, gw, gh, game) = screen(app);
     let scale = scale_of(app);
-    let dy = app.state::<AppState>().settings.lock().unwrap().pos.map(|p| p.1).unwrap_or(0).clamp(0, (gh - 120).max(0));
-    Area { w: gw as f64 / scale, h: (gh - dy) as f64 / scale }
+    let (right, top) = anchor(app, gw, gh, game);
+    Area { w: gw as f64 / scale, h: gh as f64 / scale, right: right as f64 / scale, top: top as f64 / scale }
 }
 
-/// Puts the window beside the inventory (or where it was dragged), or in the middle for the settings and the help.
-fn dock(app: &AppHandle, center: bool, width: f64, height: f64) {
+/// The panel's right edge and top: where it was dragged, otherwise at the left of the inventory.
+fn anchor(app: &AppHandle, gw: i32, gh: i32, game: bool) -> (i32, i32) {
+    let inventory = if game { (gh as f64 * 0.613).round() as i32 } else { 0 };
+    let (right, top) = app.state::<AppState>().settings.lock().unwrap().pos.unwrap_or((gw - inventory, 0));
+    (right.clamp(0, gw), top.clamp(0, (gh - 120).max(0)))
+}
+
+/// Puts the window beside the inventory (or where it was dragged), in the middle for the settings and the help,
+/// or over the whole game for the first start tour.
+fn dock(app: &AppHandle, mode: &str, width: f64, height: f64) {
     let Some(win) = app.get_webview_window("panel") else { return };
     let st = app.state::<AppState>();
     st.dragging.store(false, Ordering::Relaxed);
-    st.in_panel.store(!center, Ordering::Relaxed);
+    st.in_panel.store(mode == "panel", Ordering::Relaxed);
     let (gx, gy, gw, gh, game) = screen(app);
     let scale = scale_of(app);
-    let w = ((width * scale).round() as i32).clamp(1, gw);
+    let mut w = ((width * scale).round() as i32).clamp(1, gw);
     let mut h = ((height * scale).round() as i32).clamp(1, gh);
-    let (x, y) = if center {
+    let (x, y) = if mode == "full" {
+        (w, h) = (gw, gh);
+        (gx, gy)
+    } else if mode == "center" {
         (gx + (gw - w) / 2, gy + (gh - h) / 2)
     } else {
-        let inventory = if game { (gh as f64 * 0.613).round() as i32 } else { 0 };
-        let (right, top) = st.settings.lock().unwrap().pos.unwrap_or((gw - inventory, 0));
-        let top = top.clamp(0, (gh - 120).max(0));
+        let (right, top) = anchor(app, gw, gh, game);
         h = h.min(gh - top);
         // grows to the left of its right edge; where there is no room it reaches over to the right
-        (gx + (right.clamp(0, gw) - w).clamp(0, gw - w), gy + top)
+        (gx + (right - w).clamp(0, gw - w), gy + top)
     };
     let _ = win.set_size(PhysicalSize::new(w as u32, h as u32));
     let _ = win.set_position(PhysicalPosition::new(x, y));
@@ -197,19 +211,22 @@ fn dock(app: &AppHandle, center: bool, width: f64, height: f64) {
 
 #[tauri::command]
 fn fit(app: AppHandle, mode: String, width: f64, height: f64) -> Area {
-    let center = mode == "center";
-    if !center {
+    if mode == "panel" {
         *app.state::<AppState>().panel.lock().unwrap() = (width, height);
     }
-    dock(&app, center, width, height);
+    dock(&app, &mode, width, height);
     if let Some(w) = app.get_webview_window("panel") {
         let shown = w.is_visible().unwrap_or(false);
         if !shown {
             let _ = w.show();
         }
-        if !shown || center {
+        if !shown || mode != "panel" {
             let _ = w.set_focus();
         }
+    }
+    // What's new stays in front of the tour
+    if let Some(n) = app.get_webview_window("whatsnew") {
+        let _ = n.set_focus();
     }
     area(&app)
 }
@@ -220,6 +237,14 @@ fn drag_panel(app: AppHandle) {
         app.state::<AppState>().dragging.store(true, Ordering::Relaxed);
         let _ = w.start_dragging();
     }
+}
+
+/// The panel was moved during the tour (css px inside the game window).
+#[tauri::command]
+fn set_pos(app: AppHandle, right: f64, top: f64) {
+    let scale = scale_of(&app);
+    app.state::<AppState>().settings.lock().unwrap().pos = Some(((right * scale).round() as i32, (top * scale).round() as i32));
+    persist(&app);
 }
 
 /// "Back beside the inventory"
@@ -251,7 +276,6 @@ struct Boot {
     area: Area,
     update: Option<String>,
     prices: Option<String>,
-    whatsnew: bool,
 }
 
 #[tauri::command]
@@ -265,7 +289,6 @@ fn get_boot(app: AppHandle) -> Boot {
         area: area(&app),
         update: ready_version(&app),
         prices: config_file(&app, "prices.json").and_then(|p| std::fs::read_to_string(p).ok()),
-        whatsnew: app.get_webview_window("whatsnew").is_some(),
     }
 }
 
@@ -288,6 +311,10 @@ fn set_option(app: AppHandle, name: String, value: Value) {
         }
     }
     persist(&app);
+    if name == "language" {
+        let language = app.state::<AppState>().settings.lock().unwrap().language.clone();
+        let _ = app.emit_to("whatsnew", "language", language);
+    }
 }
 
 /// The settings record a new hotkey: switch the current one off meanwhile, or its own combo never reaches the window.
@@ -382,13 +409,28 @@ fn show_whatsnew(app: &AppHandle) {
         let _ = w.set_focus();
         return;
     }
-    let _ = tauri::WebviewWindowBuilder::new(app, "whatsnew", tauri::WebviewUrl::App("whatsnew.html".into()))
+    let first = !app.state::<AppState>().settings.lock().unwrap().store.contains_key("tour-seen-v1");
+    let mut b = tauri::WebviewWindowBuilder::new(app, "whatsnew", tauri::WebviewUrl::App("whatsnew.html".into()))
         .title("PoE2 Item Scorer - What's new")
         .inner_size(460.0, 520.0)
-        .center()
         .always_on_top(true)
-        .focused(true)
-        .build();
+        .focused(true);
+    if first {
+        // the tour's welcome bubble is in the middle of the screen
+        let (gx, gy, gw, gh, _) = screen(app);
+        let scale = scale_of(app);
+        let (w, h) = (gw as f64 / scale, gh as f64 / scale);
+        b = b.position(gx as f64 / scale + (w / 2.0 - 660.0).max(0.0), gy as f64 / scale + ((h - 520.0) / 2.0).max(0.0));
+    } else {
+        b = b.center();
+    }
+    if let Some(panel) = app.get_webview_window("panel") {
+        b = match b.parent(&panel) {
+            Ok(b) => b,
+            Err(e) => return log(&format!("what's new: {e}")),
+        };
+    }
+    let _ = b.build();
 }
 
 /// The What's new window marks the newest published section as seen.
@@ -515,7 +557,7 @@ fn run_flow(app: &AppHandle, s: &Settings, manual: bool) {
     // Beside the inventory, in the size it had last time; the page then resizes the window to what it shows.
     // Shown right away (hidden webviews may not run scripts).
     let (w, h) = *st.panel.lock().unwrap();
-    dock(app, false, w, h);
+    dock(app, "panel", w, h);
     let _ = panel.show();
     let _ = panel.set_focus();
     *st.pending.lock().unwrap() = Some(text.clone());
@@ -558,7 +600,7 @@ pub fn run() {
             update: Mutex::new(None),
             updater_ok: AtomicBool::new(false),
         })
-        .invoke_handler(tauri::generate_handler![get_boot, fit, drag_panel, reset_pos, hide_panel, set_store, set_option, set_hotkey, pause_hotkey, save_levels_file, open_levels_file, refresh_prices, ack_changelog, take_pending, close_window, check_update_now])
+        .invoke_handler(tauri::generate_handler![get_boot, fit, drag_panel, set_pos, reset_pos, hide_panel, set_store, set_option, set_hotkey, pause_hotkey, save_levels_file, open_levels_file, refresh_prices, ack_changelog, take_pending, close_window, check_update_now])
         .on_window_event(|window, event| {
             // remember where the user dragged the panel
             let tauri::WindowEvent::Moved(p) = event else { return };
@@ -583,15 +625,6 @@ pub fn run() {
             };
             if published_id().map(|id| id != seen).unwrap_or(false) {
                 show_whatsnew(app.handle());
-                // one window at a time: the first start tour comes after "What's new" is closed
-                if let Some(w) = app.get_webview_window("whatsnew") {
-                    let h = app.handle().clone();
-                    w.on_window_event(move |ev| {
-                        if let tauri::WindowEvent::Destroyed = ev {
-                            let _ = h.emit_to("panel", "whatsnew-closed", ());
-                        }
-                    });
-                }
             }
             // Auto-update: check shortly after start and then every 6 hours. Failures (offline, no key yet) are only logged.
             if let Err(e) = app.handle().plugin(tauri_plugin_updater::Builder::new().build()) {
