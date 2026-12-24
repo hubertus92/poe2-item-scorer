@@ -6,6 +6,8 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
 
 ## v0.10.0 (first open beta of the new program)
 
+- This is a new program: it scores the item itself, no longer against builds. The old, build-based one is available separately as PoE2 Item Scorer Classic on the GitHub Releases page.
+  HU: Ez egy új program: magát az itemet pontozza, már nem buildekhez méri. A régi, buildekre épülő program külön, PoE2 Item Scorer Classic néven tölthető le a GitHub Releases oldalról.
 - New scoring from 0 to 10: the strength and tier of each mod, the base item and how the mods fit together.
   HU: Új pontozás 0-tól 10-ig: a modok erőssége és tierje, a base item, és hogy a modok hogyan illenek össze.
 - Every level can be changed, for one item or for all, and on armour also by base type. Your levels can be saved to a file and shared.
