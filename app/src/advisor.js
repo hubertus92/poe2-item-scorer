@@ -142,6 +142,22 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   const sideIn = (S, tx) => { const d = sideOf(tx); return TYPES[S.cls].directions.includes(d) ? d : null; };
   // base points (0..10) of a mod; `est` = not rated by Hubi, the hand-written rule is used
   const rate = (S, key, tx) => { const l = levelOf(S, key); return l === 0 ? { p: 0, level: 0, est: false, here: key in S.local } : l ? { p: POINTS[l], level: l, est: false, here: key in S.local } : { p: 10 * fallback(tx), level: 0, est: true }; };
+  // A desecrate-only "Fire and Chaos Resistances" is worth its two halves together (Hubi), each at the tier its roll would be.
+  const HYBRID_RES = /% to (Fire|Cold|Lightning) and Chaos Resistances/;
+  function hybridRate(S, x) {
+    const el = x.text.match(HYBRID_RES)?.[1];
+    if (!el) return null;
+    const n = x.text.match(/(\d+)(?:\(\d+-\d+\))?%/), r = x.text.match(/\((\d+)-(\d+)\)%/);
+    const roll = n && !x.text.startsWith("+(") ? +n[1] : r ? (+r[1] + +r[2]) / 2 : 0;
+    const halves = [`${el}Resistance`, "ChaosResistance"].map((type) => {
+      const l = S.full.types.get(type);
+      if (!l) return { p: 0, level: 0 };
+      const first = Math.max(0, l.findIndex((m) => m.lv <= S.it.ilvl)), at = l.findIndex((m) => roll >= +(m.text.match(/(\d+)-/)?.[1] ?? m.text.match(/\d+/)[0]));
+      const i = at < 0 ? l.length - 1 : at, h = rate(S, type, l[i].text);
+      return { ...h, p: h.p * tierQ(Math.max(0, i - first), Math.max(1, l.length - first), TYPES[S.cls].tierRule) };
+    });
+    return { p: halves[0].p + halves[1].p, level: Math.max(halves[0].level, halves[1].level), est: false, here: halves.some((h) => h.here) };
+  }
   // the base's own mod, rated by base ("b:" keys): the same text can be rated differently on another base
   const plain = (base) => base.replace(/^Rune(forged|mastered) /, "");
   const baseMod = (S, lines) => { const k = lines.map(normLine).join(" / "); return implicits[S.cls]?.find((b) => b.names.includes(plain(S.it.base)) && normLine(b.text) === k); };
@@ -309,7 +325,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
         const less = dpsValue(S, list.filter((y) => y !== x));
         return { x, keys: [x.key], p: 0, pts: 0, level: dps.pts - less.pts >= 5 ? 3 : 1, est: false, here: false, why: [], adds: Math.round(dps.total - less.total), worth: r1(dps.pts - less.pts) };
       }
-      const r = x.unrated ? { p: 0, level: 0, est: false, here: false } : rate(S, x.key, x.text), p = r.p * x.q;
+      const hy = x.unrated ? null : hybridRate(S, x), r = x.unrated ? { p: 0, level: 0, est: false, here: false } : hy || rate(S, x.key, x.text), p = r.p * (hy ? 1 : x.q);
       return { x, keys: [x.key], p, pts: p, level: r.level, est: r.est, here: r.here, why: [], rarity: /increased Rarity of Items/i.test(x.text) };
     });
     const implicit = implicitRows(S).map((r) => ({ ...r, pts: r.p, why: [] })), all = [...rows, ...implicit];
@@ -931,16 +947,28 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   // the item as it would be with one more mod on it
   const withMod = (S, t, desecrated) => { const n = { ...S, all: [...S.all, desecrated ? { ...t, desecrated: true } : t], desecrated: S.desecrated || desecrated }; arrange(n); return n; };
   // A desecrated mod that is not revealed yet: what the reveal (3 offers, one is taken) could give, and the score with it.
-  // Only normal mods: the desecrated-only ones have no rating.
+  // Normal mods, and of the desecrate-only ones the Elemental and Chaos hybrid (the others have no rating).
   function reveal(S) {
     if (lockedBy(S) || !(S.veiled.p + S.veiled.s)) return null;
     arrange(S); S.pool = poolFor(S.it.base, S.augIn);
     const gen = S.veiled.p ? "p" : "s", dir = direction(S), rest = { ...S.veiled, [gen]: S.veiled[gen] - 1 };
-    const score = (t) => evaluate(S, [...S.mods, t], dir, rest);
-    const rows = candidates(S, S.mods, gen).filter((c) => !isAug(c.type)).map((c) => {
-      const tiers = c.tiers.map((t) => ({ t, after: score(t) }));
-      return { type: c.type, tiers: tiers.map(({ t, after }) => ({ t, score: after.score })), raw: tiers[0].after.raw, score: tiers[0].after.score };
-    }).sort((a, b) => b.raw - a.raw);
+    const row = (type, list) => {
+      const tiers = list.map((t) => ({ t, after: evaluate(S, [...S.mods, t], dir, rest) }));
+      return { type, tiers: tiers.map(({ t, after }) => ({ t, score: after.score })), raw: tiers[0].after.raw, score: tiers[0].after.score };
+    };
+    const best = (l) => l.sort((a, b) => b.raw - a.raw);
+    let rows = best(candidates(S, S.mods, gen).filter((c) => !isAug(c.type)).map((c) => row(c.type, c.tiers)));
+    // fire / cold / lightning are one row, as everywhere (Hubi)
+    const ele = rows.filter((r) => ELEMENTAL.includes(r.type));
+    if (ele.length > 1) rows = best([...rows.filter((r) => !ele.includes(r)), { ...ele[0], tiers: ele[0].tiers.map((x) => ({ ...x, t: { ...x.t, text: x.t.text.replace(/to (Fire|Cold|Lightning) Resistance/, "to Elemental Resistance") } })) }]);
+    const taken = new Set(S.mods.flatMap((x) => x.gr));
+    const hybrids = Object.values(mods).filter((m) => m.d === "desecrated" && m.g === gen && m.lv <= S.it.ilvl && HYBRID_RES.test(m.text) && spawnable(m, S.pool.tags) && !m.gr.some((g) => taken.has(g)))
+      .map((m) => row(m.t, [{ key: m.t, gen, text: m.text, m, type: m.t, gr: m.gr, lv: m.lv, tier: null, q: 1, fractured: false, desecrated: true }]));
+    if (hybrids.length) {
+      const h = best(hybrids)[0];
+      h.tiers[0].t = { ...h.tiers[0].t, text: h.tiers[0].t.text.replace(/(Fire|Cold|Lightning) and Chaos/, "Elemental and Chaos") };
+      rows = best([...rows, h]);
+    }
     return { gen, rows: rows.slice(0, 5), left: S.veiled.p + S.veiled.s - 1 };
   }
   return { kindsOf, costOf, withMod, scoreOf, baseShare, needLevel, load, lockedBy, evaluate, reveal, goals, others, instead, steps, direction, themeOf, choicesOf };
