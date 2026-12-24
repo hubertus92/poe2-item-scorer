@@ -6,6 +6,10 @@ Publishing: rename `## Unreleased` to e.g. `## v0.8.31 (2026-12-20)` and add a f
 
 ## Unreleased
 
+## v0.9.8 (2026-12-24)
+- Classic edition of the build-based program: it no longer updates itself and installs as a separate program, "PoE2 Item Scorer Classic". The default hotkey is Ctrl+Shift+Q.
+  HU: A buildes program Classic kiadása: nem frissíti magát, és külön programként települ „PoE2 Item Scorer Classic” néven. Az alap gyorsbillentyű Ctrl+Shift+Q.
+
 ## v0.9.7 (2026-12-23)
 - "Uncertain score" note on an otherwise good item that has a top mod no known build looks for. The score is not changed.
   HU: „Bizonytalan pontszám” jelzés olyan, egyébként jó itemen, amin egy top modot egyik ismert build sem keres. A pontszám nem változik.

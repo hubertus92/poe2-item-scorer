@@ -11,10 +11,10 @@ use tauri::{
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
-/// Tiny diagnostic log (%TEMP%/poe2scorer.log), only a few lines per hotkey press.
+/// Tiny diagnostic log (%TEMP%/poe2scorer-classic.log), only a few lines per hotkey press.
 fn log(msg: &str) {
     use std::io::Write;
-    let path = std::env::temp_dir().join("poe2scorer.log");
+    let path = std::env::temp_dir().join("poe2scorer-classic.log");
     if let Ok(meta) = std::fs::metadata(&path) {
         if meta.len() > 200_000 {
             let _ = std::fs::remove_file(&path);
@@ -49,7 +49,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            hotkey: "Ctrl+Q".into(),
+            hotkey: "Ctrl+Shift+Q".into(),
             require_game: true,
             restore_clipboard: true,
             advanced_copy: true,
@@ -74,63 +74,7 @@ struct AppState {
     max_h: AtomicI32,
     last_h: AtomicI32,
     pending: Mutex<Option<String>>,
-    update: Mutex<Option<ReadyUpdate>>,
-    /// the updater plugin started (without it there is nothing to check with)
-    updater_ok: AtomicBool,
-    /// "Check for updates" was picked in the tray menu: the settings window runs the check once it is open
-    check_asked: AtomicBool,
 }
-
-/// An update that is already downloaded and waits for the app to be closed.
-struct ReadyUpdate {
-    update: tauri_plugin_updater::Update,
-    bytes: Vec<u8>,
-}
-
-/// The panel asks at startup whether an update is waiting (version, or null).
-#[tauri::command]
-fn get_update(app: AppHandle) -> Option<String> {
-    app.state::<AppState>().update.lock().unwrap().as_ref().map(|u| u.update.version.clone())
-}
-
-/// Looks for a newer GitHub Release (a few KB request), downloads it quietly, and remembers it; it is installed when the app closes.
-/// Returns the version that waits for the app to close, or None when this is the latest one.
-async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
-    use tauri_plugin_updater::UpdaterExt;
-    if let Some(v) = get_update(app.clone()) {
-        return Ok(Some(v));
-    }
-    if !app.state::<AppState>().updater_ok.load(Ordering::Relaxed) {
-        return Err("updater not started".into());
-    }
-    let upd = app.updater().map_err(|e| format!("updater unavailable: {e}"))?;
-    let Some(update) = upd.check().await.map_err(|e| format!("update check failed: {e}"))? else {
-        return Ok(None);
-    };
-    let bytes = update.download(|_, _| {}, || {}).await.map_err(|e| format!("update download failed: {e}"))?;
-    let v = update.version.clone();
-    log(&format!("update {v} downloaded"));
-    *app.state::<AppState>().update.lock().unwrap() = Some(ReadyUpdate { update, bytes });
-    let _ = app.emit("update-ready", v.clone());
-    Ok(Some(v))
-}
-
-/// "Check for updates" button of the settings window.
-#[tauri::command]
-async fn check_update_now(app: AppHandle) -> Result<Option<String>, String> {
-    let r = check_update(app).await;
-    if let Err(e) = &r {
-        log(e);
-    }
-    r
-}
-
-/// The settings window asks whether it was opened from the tray's "Check for updates".
-#[tauri::command]
-fn take_check(app: AppHandle) -> bool {
-    app.state::<AppState>().check_asked.swap(false, Ordering::Relaxed)
-}
-
 
 /// Called by the panel after rendering: resize to the content height (css px) and show.
 #[tauri::command]
@@ -222,7 +166,7 @@ fn show_whatsnew(app: &AppHandle) {
         return;
     }
     let _ = tauri::WebviewWindowBuilder::new(app, "whatsnew", tauri::WebviewUrl::App("whatsnew.html".into()))
-        .title("PoE2 Item Scorer - What's new")
+        .title("PoE2 Item Scorer Classic - What's new")
         .inner_size(460.0, 520.0)
         .center()
         .always_on_top(true)
@@ -253,7 +197,7 @@ fn show_notice(app: &AppHandle) {
         return;
     }
     let _ = tauri::WebviewWindowBuilder::new(app, "notice", tauri::WebviewUrl::App("notice.html".into()))
-        .title("PoE2 Item Scorer")
+        .title("PoE2 Item Scorer Classic")
         .inner_size(420.0, 230.0)
         .resizable(false)
         .center()
@@ -292,7 +236,7 @@ fn show_settings(app: &AppHandle) {
         return;
     }
     let built = tauri::WebviewWindowBuilder::new(app, "settings", tauri::WebviewUrl::App("settings.html".into()))
-        .title("PoE2 Item Scorer - Settings")
+        .title("PoE2 Item Scorer Classic - Settings")
         .inner_size(480.0, 690.0)
         .resizable(false)
         .always_on_top(true)
@@ -466,10 +410,6 @@ fn run_flow(app: &AppHandle, s: &Settings, manual: bool) {
     log("panel shown");
 }
 
-async fn tokio_sleep(d: Duration) {
-    let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(d)).await;
-}
-
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -491,11 +431,8 @@ pub fn run() {
             max_h: AtomicI32::new(900),
             last_h: AtomicI32::new(400),
             pending: Mutex::new(None),
-            update: Mutex::new(None),
-            updater_ok: AtomicBool::new(false),
-            check_asked: AtomicBool::new(false),
         })
-        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, pause_hotkey, save_settings, open_settings, ack_changelog, ack_notice, take_pending, close_window, get_update, check_update_now, take_check])
+        .invoke_handler(tauri::generate_handler![hide_panel, show_fitted, get_settings, pause_hotkey, save_settings, open_settings, ack_changelog, ack_notice, take_pending, close_window])
         .setup(|app| {
             if let Some(p) = settings_path(app.handle()) {
                 if let Ok(txt) = std::fs::read_to_string(p) {
@@ -529,22 +466,6 @@ pub fn run() {
             } else {
                 show_notice(app.handle());
             }
-            // Auto-update: check shortly after start and then every 6 hours. Failures (offline, no key yet) are only logged.
-            if let Err(e) = app.handle().plugin(tauri_plugin_updater::Builder::new().build()) {
-                log(&format!("updater plugin not started: {e}"));
-            } else {
-                app.state::<AppState>().updater_ok.store(true, Ordering::Relaxed);
-                let h = app.handle().clone();
-                tauri::async_runtime::spawn(async move {
-                    tokio_sleep(Duration::from_secs(20)).await;
-                    loop {
-                        if let Err(e) = check_update(h.clone()).await {
-                            log(&e);
-                        }
-                        tokio_sleep(Duration::from_secs(6 * 3600)).await;
-                    }
-                });
-            }
             if let Err(e) = app.global_shortcut().register(hotkey.as_str()) {
                 log(&format!("could not register hotkey {hotkey}: {e}"));
             }
@@ -552,22 +473,16 @@ pub fn run() {
             let settings = MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
             let clip = MenuItem::with_id(app, "clip", "Score clipboard", true, None::<&str>)?;
             let news = MenuItem::with_id(app, "news", "What's new", true, None::<&str>)?;
-            let update = MenuItem::with_id(app, "update", "Check for updates", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&clip, &settings, &news, &update, &quit])?;
+            let menu = Menu::with_items(app, &[&clip, &settings, &news, &quit])?;
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip(concat!("PoE2 Item Scorer v", env!("CARGO_PKG_VERSION")))
+                .tooltip(concat!("PoE2 Item Scorer Classic v", env!("CARGO_PKG_VERSION")))
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "quit" => app.exit(0),
                     "settings" => show_settings(app),
                     "news" => show_whatsnew(app),
-                    "update" => {
-                        app.state::<AppState>().check_asked.store(true, Ordering::Relaxed);
-                        show_settings(app);
-                        let _ = app.emit_to("settings", "check-update", ());
-                    }
                     "clip" => {
                         let app = app.clone();
                         std::thread::spawn(move || trigger(&app, true));
@@ -577,16 +492,6 @@ pub fn run() {
                 .build(app)?;
             Ok(())
         })
-        .build(tauri::generate_context!())
-        .expect("error while building app")
-        .run(|app, event| {
-            // Install a downloaded update when the app closes (on Windows the installer starts and takes over).
-            if let tauri::RunEvent::Exit = event {
-                if let Some(r) = app.state::<AppState>().update.lock().unwrap().take() {
-                    if let Err(e) = r.update.install(r.bytes) {
-                        log(&format!("update install failed: {e}"));
-                    }
-                }
-            }
-        });
+        .run(tauri::generate_context!())
+        .expect("error while running app");
 }

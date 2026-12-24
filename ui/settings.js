@@ -75,19 +75,5 @@ $("save").addEventListener("click", async () => {
   catch (err) { $("msg").className = ""; $("msg").textContent = String(err); }
 });
 
-// Updates: the same check as the automatic one, started by hand (this button, or "Check for updates" in the tray menu).
-async function checkUpdate() {
-  const m = $("updmsg"), b = $("updbtn");
-  if (b.disabled) return;
-  b.disabled = true; m.className = ""; m.textContent = t("updChecking");
-  try {
-    const v = await tauri.core.invoke("check_update_now");
-    m.className = "ok"; m.textContent = v ? t("updReady").replace("{v}", v) : t("updLatest");
-  } catch { m.className = "bad"; m.textContent = t("updError"); }
-  b.disabled = false;
-}
-$("updbtn").addEventListener("click", checkUpdate);
-const checkIfAsked = async () => { if (await tauri.core.invoke("take_check")) checkUpdate(); };
-tauri.event.listen("check-update", checkIfAsked);
 fetch("version.json").then((r) => r.json()).then((v) => { $("ver").textContent = "v" + v.version; }).catch(() => {});
-tauri.core.invoke("get_settings").then(fill).then(checkIfAsked);
+tauri.core.invoke("get_settings").then(fill);
