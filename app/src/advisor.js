@@ -384,7 +384,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     for (const r of rows) r.worth ??= r.pts;
     const others = rows.filter((r) => !r.rarity);
     const good = others.reduce((a, r) => a + r.worth, 0) / Math.max(1, others.length);
-    const gate = Math.max(0, Math.min(1, (good - 2) / 2)); // rarity never lifts a bad ring
+    const [low, high] = TYPES[S.cls].rarityGate || [2, 4], gate = Math.max(0, Math.min(1, (good - low) / (high - low))); // rarity never lifts a bad ring
     if (gate < 1) for (const r of all) if (r.rarity) lower(r, gate, "a Rarity gyenge modok mellett keveset ér");
     if (TYPES[S.cls].thirdResist) rows.filter((r) => RESIST.test(r.x.type || "")).sort((a, b) => b.pts - a.pts).slice(2).forEach((r) => lower(r, 0.5, THIRD));
     const used = { p: veiled.p, s: veiled.s };

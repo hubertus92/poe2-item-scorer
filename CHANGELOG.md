@@ -8,8 +8,8 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
 
 - Close when you click elsewhere: new option under General, off by default.
   HU: Bezárás, ha máshova kattintasz: új beállítás az Általános fülön, alapból kikapcsolva.
-- Scoring of body armours, helmets, belts and amulets is stricter in the middle range. An amulet needs + Skills or Spirit; % Armour with % Energy Shield counts for less.
-  HU: A body armour, helmet, belt és amulet pontozása szigorúbb a középmezőnyben. Az amuletre kell + Skills vagy Spirit; a % Armour és % Energy Shield együtt kevesebbet ér.
+- Scoring of body armours, helmets, gloves, belts and amulets is stricter in the middle range. On gloves Rarity is only worth a lot next to good mods. An amulet needs + Skills or Spirit; % Armour with % Energy Shield counts for less.
+  HU: A body armour, helmet, gloves, belt és amulet pontozása szigorúbb a középmezőnyben. Gloves-on a Rarity csak jó modok mellett ér sokat. Az amuletre kell + Skills vagy Spirit; a % Armour és % Energy Shield együtt kevesebbet ér.
 - Weapons: Bow, Crossbow and Two Hand Sword have their own scales, Crossbow is scored for the Oil Grenade build, physical and Flat elemental damage no longer clash, and suffixes only count fully next to good damage prefixes.
   HU: Fegyverek: a Bow, a Crossbow és a Two Hand Sword saját skálát kapott, a Crossbow az Oil Grenade buildre pontoz, a physical és a Flat elemental sebzés nem üti többé egymást, a suffixek pedig csak jó sebzés prefixek mellett érnek teljes pontot.
 - Sceptres are scored either for minions or for the Knight's Squire, with their own levels (reported by Razzah).

@@ -84,7 +84,9 @@ export const TYPES = {
   "Body Armour": { ...armour("Body Armour", "body-ratings-v1", [41.5, 55], "armour.chest", "mellvérten", "Példa mellvértek"), scale: [[19, 3.5], [31.4, 4.9], [41.5, 7.4], [45.8, 8.5], [55, 10]], dearFrom: 7.5, lightFrom: 8, must: [{ types: [], match: /^Local.*(Armour|Evasion|EnergyShield|PhysicalDamageReduction)/, name: "védelmi mod", defence: true, why: "A Body Armour adja a legtöbb védelmet.", gen: "p", open: 0.7, none: 0.6 }] },
   // Hubi 2026-12-24 17:42: Gale Visor (43 points) is an 8.2-8.5
   Helmet: { ...armour("Helmet", "helmet-ratings-v1", [41.5, 62], "armour.helmet", "sisakon", "Példa sisakok"), scale: [[31.6, 5], [43, 8.4], [62, 10]], dearFrom: 7.5, lightFrom: 8 },
-  Gloves: armour("Gloves", "gloves-ratings-v1", [43.5, 62], "armour.gloves", "kesztyűn", "Példa kesztyűk"),
+  // Hubi 2026-12-25 14:10: Mind Knuckle (T1 Rarity next to weak suffixes, 1 divine for days and not sold) was far too high at 7.8, now 28.3 points = 5.7; Golem Vise (31.1, 3-4 divine) is right at 7.1
+  // rarityGate: the average of the other mods where Rarity starts to count and where it counts fully (2 and 4 on the other types)
+  Gloves: { ...armour("Gloves", "gloves-ratings-v1", [43.5, 62], "armour.gloves", "kesztyűn", "Példa kesztyűk"), scale: [[27.9, 5.5], [31.1, 7.1], [34.8, 8], [62, 10]], rarityGate: [4, 6] },
   // pairs: two mods that are worth more together, both in a good tier (T1 or T2): extra points (Hubi: every skill level but Trap, with Spirit)
   // must: mods without which the item is worth less, however good the rest is. One of `types` (or a type that `match`es) is enough; `when` = only next to that mod.
   // scale: [points, score] from Hubi's own examples (2026-12-24 16:59: Dragonscale Boots 30.4 points = a 5 at best; Ancient Leggings with T1 Movement Speed 42 = 9)
