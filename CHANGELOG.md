@@ -6,6 +6,8 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
 
 ## v0.10.0-beta.3
 
+- Loading a levels file now lists exactly which levels would change.
+  HU: Szintfájl betöltésekor a program tételesen kiírja, mely szintek változnának.
 - Mods the program cannot rate are marked "Unknown" in orange: they are worth 0 points until you set their level. A second click on a level removes the mark.
   HU: Amit a program nem tud pontozni, az narancssárgán "Nem ismert": 0 pontot ér, amíg be nem állítod a szintjét. A szintre még egyszer kattintva a jelölés lejön.
 - Essence, Alloy and desecrated mods have their own settings tab and default levels.

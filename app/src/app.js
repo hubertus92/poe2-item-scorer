@@ -979,6 +979,20 @@ async function exportLevels() {
   try { if (await invoke("save_levels_file", { text: json, name: T(`poe2-szintjeim-${date}.json`, `poe2-my-levels-${date}.json`) })) say(T("Elmentettem a fájlt.", "The file is saved.")); }
   catch { say(T("A fájlt nem sikerült elmenteni.", "The file could not be saved.")); }
 }
+// what loading would really change, one line each: "Ring · Life: Unknown → Weak"
+function levelChanges(levels) {
+  const lines = new Set();
+  for (const c of Object.keys(ratings)) {
+    const next = { ...DEFAULTS[c], ...levels[c] };
+    for (const full of new Set([...Object.keys(ratings[c]), ...Object.keys(next)])) {
+      const [k, a] = full.split("@"), was = levelAt(ratings[c], k, a) ?? -1, will = levelAt(next, k, a) ?? -1;
+      if (was === will) continue;
+      const name = NAME[c]?.[k] || NAME.Defence[k] || BLOOD[c]?.[k] || DATA.implicits[c]?.find((b) => b.key === k)?.names.join(", ") || Object.values(extraOf(c)).flat().find(([x]) => x === k)?.[1] || k.replace(/^[a-z]+:/, "");
+      lines.add(`${c === "Defence" ? T("Védelem", "Defence") : TYPES[c].label} · ${name}${a ? ` (${BASE[a]})` : ""}: ${LEVEL[was]} → ${LEVEL[will]}`);
+    }
+  }
+  return [...lines];
+}
 function importLevels(json) {
   let d; try { d = JSON.parse(json); } catch {}
   if (d?.format !== "poe2-item-scorer-levels" || d.version !== 1 || !d.levels || typeof d.levels !== "object") return say(T("Ez nem szintfájl, semmit nem változtattam.", "This is not a levels file, nothing was changed."));
@@ -991,8 +1005,11 @@ function importLevels(json) {
   const n = seen.size; for (const c of Object.keys(out)) widen(c, out[c]);
   if (!n) return say(T("Ebben a fájlban nincs betölthető szint, semmit nem változtattam.", "There is no level to load in this file, nothing was changed."));
   const left = skipped ? T(` ${skipped} ismeretlen bejegyzés kimarad.`, ` ${skipped} unknown entries are left out.`) : "";
-  ask(T(`A fájl ${n} szintet állít át. A mostani saját szintjeid helyére kerül.`, `The file changes ${many(n, "level")}. It replaces your current levels.`) + left, T("Betöltés", "Load"), () => {
-    undo = snapshot(); putLevels(out); drawGeneral(); say(T(`Betöltöttem: ${n} szint.`, `Loaded: ${many(n, "level")}.`) + left);
+  const diff = levelChanges(out);
+  if (!diff.length) return say(T("A fájlban ugyanazok a szintek vannak, mint most, nincs mit átállítani.", "The file holds the same levels as you have now, there is nothing to change.") + left);
+  const rest = diff.length - 10, list = diff.slice(0, 10).join("\n") + (rest > 0 ? T(`\n…és még ${rest}`, `\n…and ${rest} more`) : "");
+  ask(T(`A betöltés ${diff.length} szintet állít át:\n\n${list}`, `Loading changes ${many(diff.length, "level")}:\n\n${list}`) + (left && "\n\n" + left.trim()), T("Betöltés", "Load"), () => {
+    undo = snapshot(); putLevels(out); drawGeneral(); say(T(`Betöltöttem: ${diff.length} szint változott.`, `Loaded: ${many(diff.length, "level")} changed.`) + left);
   });
 }
 
