@@ -33,7 +33,12 @@ const offhand = (label, key, ideal, category, on, samples, over = {}) => ({ ...a
 
 // weapons: attack weapons have a DPS (weapons.js), casters do not
 const IRON = [["Greater", "Sanguine Iron", 35], ["Perfect", "Sovereign Iron", 50]];
+const SKILL_UP = ["GlobalIncreaseMeleeSkillGemLevelWeapon", "GlobalIncreaseProjectileSkillGemLevelWeapon"];
 const PHYS_PAIR = { any: DAMAGE, pts: 4, all: 8, when: "p" }, ELE_PAIR = { any: FLAT_ELE, pts: 4, all: 8, when: "e" };
+// Passion of Aldur (a cheap rune) turns every Cold and Lightning mod of a weapon into Fire, so they count as Fire (Hubi 2026-12-25 12:21)
+const FIRE_PAIR = { any: [...FLAT_ELE, "LocalPhysicalDamage", "LocalPhysicalDamagePercent", "IncreasedWeaponElementalDamagePercent"], needs: FLAT_ELE, pts: 4, all: 8, skill: 3, skillOf: [...SKILL_UP, "EssenceAttackSkillLevel"] };
+// bow and 2H Sword: what the market pays for (Hubi 2026-12-25)
+const STRONG_PHYS = { ...PHYS_PAIR, pts: 8, all: 12, trio: 2, skill: 5, skillOf: SKILL_UP };
 // casters (Hubi 2026-12-24): a skill level is the core of a wand / staff, Spirit of a sceptre; the numbers are Claude's
 const SPELL_LEVELS = ["", "Fire", "Cold", "Lightning", "Chaos", "Physical"].map((e) => `GlobalIncrease${e}SpellSkillGemLevelWeapon`);
 const SPIRIT = ["LocalIncreasedSpiritPercent", "LocalIncreasedSpiritAndMana"];
@@ -49,6 +54,13 @@ const SCEPTRE = {
   pairs: [{ core: [["GlobalIncreaseMinionSpellSkillGemLevelWeapon"], SPIRIT], third: ["AlliesInPresenceAllDamage"], pts: 6, plus: 20 }],
   must: [{ types: SPIRIT, name: "Spirit", why: "Sceptre-ön a Spirit a legfontosabb mod.", gen: "p", full: 50, open: 0.4, none: 0.4 }],
 };
+// Hubi 2026-12-25 12:32: the Knight's Squire (an ally with your weapons and skill gems) needs another sceptre than minions do: no Spirit needed.
+// 128 rare sceptres of Squire players in the 2026-12-23 data: Allies % Damage 79%, Allies Attack Speed 70%, Flat for Allies 73%, Spirit 63%, + Minion Skills 26%.
+// A tester's three examples (Hubi 12:47): "crit / crit multi / flat, Spirit is not that important".
+const SQUIRE = {
+  pairs: [{ many: ["AllDamage", "IncreasedAttackSpeed", "CriticalStrikeChance", "CriticalStrikeMultiplier", "AddedPhysicalDamage", "AddedFireDamage", "AddedColdDamage", "AddedLightningDamage"].map((e) => `AlliesInPresence${e}`), key: "AlliesInPresenceAllDamage", least: 3, from: 1.5, per: 6, max: 13 }],
+  must: [], scale: [[22, 5], [33.5, 7.5], [44, 9], [54, 10]],
+};
 const weapon = (label, category, on, sockets, attack) => ({ label, key: "weapon-" + category + "-v1", ideal: attack ? 40 : 42, top: { Bow: 61, Crossbow: 60, "1H Mace": 57, "2H Mace": 54, Quarterstaff: 54, "1H Sword": 53 }[label] || 50, ...(attack ? { idealMod: 56, topMod: /bow$/i.test(label) ? 69 : 65 } : {}), implicit: [], thirdResist: false, directions: [], catalysts: false, forge: IRON, bone: "Jawbone", weapon: true, attack, quality: true, sockets, augments: [], category, on, samples: "Példa " + label.toLowerCase(), ...(attack ? { pairs: [PHYS_PAIR, ELE_PAIR] } : {}) });
 
 // tierRule.low = mods from T4 down give this share of their points (Hubi 2026-12-24 17:17: T4 flats and resists gave too much on a ring)
@@ -57,18 +69,21 @@ const weapon = (label, category, on, sockets, attack) => ({ label, key: "weapon-
 // dearFrom / lightFrom: from which score dear steps and Omen of Light are offered, where the type's own scale moved them (advisor.js DEAR_FROM, LIGHT_FROM)
 const RING_SCALE = [[17.1, 4.5], [22.5, 5], [29, 6], [34.1, 8], [40.9, 9.5], [50, 10]];
 // a level that differs by base type is stored beside the mod's own level as "Mod@str" (str = Armour, dex = Evasion, int = Energy Shield)
-export const ATTRS = ["str", "dex", "int"];
+// or by the kind of build the item is for ("Mod@squire", TYPES[..].kinds)
+export const ATTRS = ["str", "dex", "int", "minion", "squire"];
 export function addByBase(ratings, byBase) {
   for (const [c, l] of Object.entries(byBase)) for (const [k, by] of Object.entries(l)) for (const [a, level] of Object.entries(by)) ratings[c === "BodyArmour" ? "Body Armour" : c][`${k}@${a}`] = level;
 }
 export const TYPES = {
   Ring: { label: "Ring", key: "ring-ratings-v1", ideal: 38, top: 50, scale: RING_SCALE, dearFrom: 7.5, lightFrom: 8, tierRule: { low: 0.8 }, implicit: RING_IMPLICIT, thirdResist: true, directions: ["attack", "spell"], catalysts: true, quality: true, forge: JEWEL_FORGE, category: "accessory.ring", on: "gyűrűn", samples: "Példa gyűrűk" },
-  Amulet: { label: "Amulet", key: "amulet-ratings-v1", ideal: 45, top: 61, implicit: AMULET_IMPLICIT, thirdResist: true, directions: ["attack", "spell", "minion"], catalysts: true, quality: true, forge: JEWEL_FORGE, category: "accessory.amulet", on: "amuleten", samples: "Példa amuletek", pairs: [{ one: ["GlobalIncreaseSpellSkillGemLevel", "GlobalIncreaseMeleeSkillGemLevel", "GlobalIncreaseProjectileSkillGemLevel", "GlobalIncreaseMinionSpellSkillGemLevel"], two: "BaseSpirit", pts: 4 }], must: [{ types: ["BaseSpirit"], when: "GlobalIncreaseMinionSpellSkillGemLevel", name: "Spirit", why: "A Minion Skills mellé szinte mindig kell Spirit.", gen: "p", open: 0.85, none: 0.75 }] },
-  Belt: { label: "Belt", key: "belt-ratings-v1", ideal: 32, top: 36, implicit: BELT_IMPLICIT, thirdResist: false, directions: [], catalysts: false, forge: [["Greater", "Incurable Hide", 35], ["Perfect", "Undying Hide", 50]], category: "accessory.belt", on: "belten", samples: "Példa beltek", must: [{ types: ["IncreasedLife", "EnergyShield"], name: "Life", why: "Belten Life (vagy Energy Shield) nélkül kevés embernek kell.", gen: "p", open: 0.85, none: 0.75 }] },
+  Amulet: { label: "Amulet", key: "amulet-ratings-v1", ideal: 45, top: 61, scale: [[29.3, 5.9], [36, 8], [61, 10]], implicit: AMULET_IMPLICIT, thirdResist: true, directions: ["attack", "spell", "minion"], catalysts: true, quality: true, forge: JEWEL_FORGE, category: "accessory.amulet", on: "amuleten", samples: "Példa amuletek", pairs: [{ one: ["GlobalIncreaseSpellSkillGemLevel", "GlobalIncreaseMeleeSkillGemLevel", "GlobalIncreaseProjectileSkillGemLevel", "GlobalIncreaseMinionSpellSkillGemLevel"], two: "BaseSpirit", pts: 4 }], must: [{ types: ["BaseSpirit"], when: "GlobalIncreaseMinionSpellSkillGemLevel", name: "Spirit", why: "A Minion Skills mellé szinte mindig kell Spirit.", gen: "p", open: 0.85, none: 0.75 },
+    // Hubi 2026-12-25: defensive mods alone are worth less without a key mod (91% of the amulets with one in the 2026-12-23 data also have T1 / T2 Spirit or Skill levels)
+    { types: ["BaseSpirit", "GlobalIncreaseSpellSkillGemLevel", "GlobalIncreaseMeleeSkillGemLevel", "GlobalIncreaseProjectileSkillGemLevel", "GlobalIncreaseMinionSpellSkillGemLevel"], supports: /^(IncreasedLife|MaximumLifeIncreasePercent|EnergyShield|Global(EnergyShield|EvasionRating|PhysicalDamageReductionRating)Percent)$/, name: "magas Spirit vagy + Skills", why: "Az amulettek nagy részén van T1 vagy T2 Spirit vagy + Skills.", gen: "p", open: 0.85, none: 0.75 }] },
+  Belt: { label: "Belt", key: "belt-ratings-v1", ideal: 32, top: 36, scale: [[19.1, 5.5], [25.6, 8], [36, 10]], implicit: BELT_IMPLICIT, thirdResist: false, directions: [], catalysts: false, forge: [["Greater", "Incurable Hide", 35], ["Perfect", "Undying Hide", 50]], category: "accessory.belt", on: "belten", samples: "Példa beltek", must: [{ types: ["IncreasedLife", "EnergyShield"], name: "Life", why: "Belten Life (vagy Energy Shield) nélkül kevés embernek kell.", gen: "p", open: 0.85, none: 0.75 }] },
   // Hubi 2026-12-24 17:48: Chimeric Shell (19 points, one resist and no other useful suffix) is well below 6, Torment Shell (45.8) 8 to 8.7
-  "Body Armour": { ...armour("Body Armour", "body-ratings-v1", [41.5, 55], "armour.chest", "mellvérten", "Példa mellvértek"), scale: [[19, 4.3], [41.5, 7.4], [45.8, 8.5], [55, 10]], dearFrom: 7.5, lightFrom: 8, must: [{ types: [], match: /^Local.*(Armour|Evasion|EnergyShield|PhysicalDamageReduction)/, name: "védelmi mod", defence: true, why: "A Body Armour adja a legtöbb védelmet.", gen: "p", open: 0.7, none: 0.6 }] },
+  "Body Armour": { ...armour("Body Armour", "body-ratings-v1", [41.5, 55], "armour.chest", "mellvérten", "Példa mellvértek"), scale: [[19, 3.5], [31.4, 4.9], [41.5, 7.4], [45.8, 8.5], [55, 10]], dearFrom: 7.5, lightFrom: 8, must: [{ types: [], match: /^Local.*(Armour|Evasion|EnergyShield|PhysicalDamageReduction)/, name: "védelmi mod", defence: true, why: "A Body Armour adja a legtöbb védelmet.", gen: "p", open: 0.7, none: 0.6 }] },
   // Hubi 2026-12-24 17:42: Gale Visor (43 points) is an 8.2-8.5
-  Helmet: { ...armour("Helmet", "helmet-ratings-v1", [41.5, 62], "armour.helmet", "sisakon", "Példa sisakok"), scale: [[27, 6], [43, 8.4], [62, 10]], dearFrom: 7.5, lightFrom: 8 },
+  Helmet: { ...armour("Helmet", "helmet-ratings-v1", [41.5, 62], "armour.helmet", "sisakon", "Példa sisakok"), scale: [[31.6, 5], [43, 8.4], [62, 10]], dearFrom: 7.5, lightFrom: 8 },
   Gloves: armour("Gloves", "gloves-ratings-v1", [43.5, 62], "armour.gloves", "kesztyűn", "Példa kesztyűk"),
   // pairs: two mods that are worth more together, both in a good tier (T1 or T2): extra points (Hubi: every skill level but Trap, with Spirit)
   // must: mods without which the item is worth less, however good the rest is. One of `types` (or a type that `match`es) is enough; `when` = only next to that mod.
@@ -85,17 +100,24 @@ export const TYPES = {
     { types: ["GlobalIncreaseProjectileSkillGemLevel"], name: "+ Projectile Skills", why: "Quiveren ez az egyik legfontosabb mod.", gen: "s", open: 0.85, none: 0.75 },
     { types: ["DamageWithBowSkills"], name: "Damage with Bow Skills", why: "Quiveren ez az egyik legfontosabb mod.", gen: "p", open: 0.85, none: 0.75 }], forge: [["Greater", "Sanguine Iron", 35], ["Perfect", "Sovereign Iron", 50]] }),
   "One Hand Sword": weapon("1H Sword", "weapon.onesword", "1H Swordon", 1, true),
-  "Two Hand Sword": weapon("2H Sword", "weapon.twosword", "2H Swordon", 2, true),
+  // as the Bow: two good physical mods with Attack Speed ask 40 divine (Hubi 2026-12-25)
+  "Two Hand Sword": { ...weapon("2H Sword", "weapon.twosword", "2H Swordon", 2, true), scale: [[26.4, 4.7], [36.2, 7.5], [53.4, 9], [60, 9.5], [74, 10]], pairs: [STRONG_PHYS, ELE_PAIR] },
   "One Hand Mace": weapon("1H Mace", "weapon.onemace", "1H Mace-en", 1, true),
   "Two Hand Mace": weapon("2H Mace", "weapon.twomace", "2H Mace-en", 2, true),
   Spear: weapon("Spear", "weapon.spear", "Spearen", 1, true),
   Dagger: weapon("Dagger", "weapon.dagger", "Daggeren", 1, true),
   Warstaff: weapon("Quarterstaff", "weapon.warstaff", "Quarterstaffon", 2, true),
   Talisman: weapon("Talisman", "weapon.talisman", "Talismanon", 2, true),
-  Bow: weapon("Bow", "weapon.bow", "Bow-n", 2, true),
-  Crossbow: weapon("Crossbow", "weapon.crossbow", "Crossbow-n", 2, true),
+  // own scale: two T2 physical mods with weak suffixes ask 50 divine on a bow, 18 Exalted on a spear (Hubi 2026-12-25)
+  Bow: { ...weapon("Bow", "weapon.bow", "Bow-n", 2, true), scale: [[26.4, 4.7], [36.2, 7.5], [53.4, 9], [60, 9.5], [78, 10]], pairs: [STRONG_PHYS, ELE_PAIR] },
+  // Hubi 2026-12-25: two middling physical mods with Attack Speed sell for 2 chaos to 2 divine, about a 5
+  // Hubi 2026-12-25 12:08: crossbows are the Oil Grenade / Incendiary Shot build's weapon (174 crossbows in the 2026-12-23 data: Flat Fire on 72%),
+  // so Flat Fire is the core: physical and fire do not clash, and the bonus needs a good Flat Fire (types FIRE_PAIR, mixed)
+  Crossbow: { ...weapon("Crossbow", "weapon.crossbow", "Crossbow-n", 2, true), scale: [[30.4, 5], [52, 9], [69, 10]], mixed: true, pairs: [FIRE_PAIR] },
   TrapTool: weapon("Trap", "weapon.trap", "Trapen", 2, true),
   Wand: { ...weapon("Wand", "weapon.wand", "Wandon", undefined, false), ...WAND, ideal: 48, top: 56, ...CASTER_SCALE },
   Staff: { ...weapon("Staff", "weapon.staff", "Staffon", undefined, false), ...WAND, ideal: 48, top: 56, ...CASTER_SCALE },
-  Sceptre: { ...weapon("Sceptre", "weapon.sceptre", "Sceptre-ön", undefined, false), ...SCEPTRE, ideal: 48, top: 69, scale: [[26.2, 6], [39.8, 9.1], [69, 10]], dearFrom: 7.5, lightFrom: 8 },
+  Sceptre: { ...weapon("Sceptre", "weapon.sceptre", "Sceptre-ön", undefined, false), ...SCEPTRE, ideal: 48, top: 69, scale: [[26.2, 6], [39.8, 9.1], [69, 10]], dearFrom: 7.5, lightFrom: 8, kinds: ["minion", "squire"], byKind: { squire: SQUIRE } },
 };
+// the type as it counts for the build kind the item is scored for
+export const typeOf = (S) => { const t = TYPES[S.cls], k = t.byKind?.[S.kind]; return k ? { ...t, ...k } : t; };

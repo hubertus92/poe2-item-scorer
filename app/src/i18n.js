@@ -2,7 +2,10 @@
 // DICT translates the Hungarian strings that are also used as ids (reasons, type rules, groups) or come from data files.
 export const L = { en: false };
 const DICT = {
+  "csak két Flat elemental mod mellett erős": "only strong next to two Flat elemental mods",
+  "gyenge a fegyver sebzése, a suffix önmagában keveset ér": "the weapon's damage is weak, a suffix is worth little on its own",
   "csak akkor ér sokat, ha legalább 2 modot ugyanaz a catalyst erősít": "it is only worth much if the same catalyst boosts at least 2 mods",
+  "% Armour és % Energy Shield együtt ritkán kell egy buildnek, a gyengébbik a pontja harmadát éri": "few builds need % Armour and % Energy Shield together, the weaker one is worth a third",
   "a harmadik resist fél pontot ér, mert más mod többet érne a helyén": "a third resist is worth half, another mod would be worth more in its place",
   "minion itemen a saját crit gyenge, mert a minionokra nem hat": "your own crit is weak on a minion item, it does not affect minions",
   "jó Flat védelem nélkül a %-os védelem kevesebbet ad": "without good Flat defence, % defence gives less",
@@ -16,6 +19,8 @@ const DICT = {
   "Olcsó": "Cheap", "Közepes": "Medium", "Drága": "Expensive", "Ár nem ismert": "Price unknown",
   "Wandon és Staffon a skill szint a legfontosabb.": "On a Wand or Staff the skill level matters most.",
   "Sceptre-ön a Spirit a legfontosabb mod.": "On a Sceptre, Spirit is the most important mod.",
+  "magas Spirit vagy + Skills": "high Spirit or + Skills",
+  "Az amulettek nagy részén van T1 vagy T2 Spirit vagy + Skills.": "Most amulets have T1 or T2 Spirit or + Skills.",
   "A Minion Skills mellé szinte mindig kell Spirit.": "Minion Skills almost always need Spirit next to them.",
   "Belten Life (vagy Energy Shield) nélkül kevés embernek kell.": "Few people want a Belt without Life (or Energy Shield).",
   "A Body Armour adja a legtöbb védelmet.": "A Body Armour gives the most defence.",

@@ -43,6 +43,14 @@ mod imp {
         }
     }
 
+    /// The foreground window is `own` or belongs to it (a dialog, a drop-down list).
+    pub fn ours(own: isize) -> bool {
+        unsafe {
+            let h = GetForegroundWindow();
+            !h.0.is_null() && GetAncestor(h, GA_ROOTOWNER).0 as isize == own
+        }
+    }
+
     pub fn modifiers_down() -> bool {
         unsafe {
             [VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN]
@@ -117,6 +125,8 @@ mod imp {
     pub fn set_foreground(_h: isize) {}
     pub fn window_rect(_h: isize) -> Option<(i32, i32, i32, i32)> { None }
 
+    pub fn ours(_own: isize) -> bool { false }
+
     pub fn modifiers_down() -> bool {
         with_x11(|conn, root| {
             let reply = query_pointer(conn, root).map_err(|e| e.to_string())?.reply().map_err(|e| e.to_string())?;
@@ -167,6 +177,7 @@ mod imp {
     pub fn find_game() -> Option<isize> { None }
     pub fn set_foreground(_h: isize) {}
     pub fn window_rect(_h: isize) -> Option<(i32, i32, i32, i32)> { None }
+    pub fn ours(_own: isize) -> bool { false }
     pub fn modifiers_down() -> bool { false }
     pub fn is_wayland() -> bool { false }
     pub fn send_copy(_with_alt: bool) -> Result<(), String> { Ok(()) }

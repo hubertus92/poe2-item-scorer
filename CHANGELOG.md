@@ -4,6 +4,25 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.10.0-beta.3
+
+- Close when you click elsewhere: new option under General, off by default.
+  HU: Bezárás, ha máshova kattintasz: új beállítás az Általános fülön, alapból kikapcsolva.
+- Scoring of body armours, helmets, belts and amulets is stricter in the middle range. An amulet needs + Skills or Spirit; % Armour with % Energy Shield counts for less.
+  HU: A body armour, helmet, belt és amulet pontozása szigorúbb a középmezőnyben. Az amuletre kell + Skills vagy Spirit; a % Armour és % Energy Shield együtt kevesebbet ér.
+- Weapons: Bow, Crossbow and Two Hand Sword have their own scales, Crossbow is scored for the Oil Grenade build, physical and Flat elemental damage no longer clash, and suffixes only count fully next to good damage prefixes.
+  HU: Fegyverek: a Bow, a Crossbow és a Two Hand Sword saját skálát kapott, a Crossbow az Oil Grenade buildre pontoz, a physical és a Flat elemental sebzés nem üti többé egymást, a suffixek pedig csak jó sebzés prefixek mellett érnek teljes pontot.
+- Sceptres are scored either for minions or for the Knight's Squire, with their own levels (reported by Razzah).
+  HU: A Sceptre külön pontozást kap minionra és a Knight Squire-jére, saját szintekkel (Razzah jelzése alapján).
+- Weapons show DPS, PDPS and EDPS; the trade search uses the DPS and the tiers of the good damage mods.
+  HU: A fegyvereken látszik a DPS, PDPS és EDPS; a trade keresés a DPS-t és a jó sebzés modok tierjét is használja.
+- The dot of a mod now shows its level, not its points.
+  HU: A mod melletti pötty most a mod szintjét mutatja, nem a pontjait.
+- Suggested order: a missing must-have mod is tried first, with an Exalted Orb.
+  HU: Javasolt sorrend: a hiányzó kötelező mod kerül előre, Exalted Orbbal.
+- Mods that only an Essence, Alloy or Bloodvial gives are listed in their own groups.
+  HU: A csak Essence-szel, Alloyjal vagy Bloodviallel elérhető modok külön csoportban vannak.
+
 ## v0.10.0 (first open beta of the new program)
 
 - This is a new program: it scores the item itself, no longer against builds. The old, build-based one is available separately as PoE2 Item Scorer Classic on the GitHub Releases page.

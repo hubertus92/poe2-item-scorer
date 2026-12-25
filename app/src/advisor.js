@@ -2,7 +2,7 @@ import { L, tx } from "./i18n.js";
 // Craft advisor prototype: no build / player data. Only mod, base, weight and crafting data.
 import { parseItem, normLine } from "./parser.js";
 import { itemPower } from "./power.js";
-import { ATTRS, TYPES } from "./types.js";
+import { ATTRS, TYPES, typeOf } from "./types.js";
 import { GREEN } from "./trade.js";
 import { dpsOf, changesDps, DAMAGE, FLAT_ELE } from "./weapons.js";
 
@@ -23,6 +23,9 @@ const AUG_WEIGHT = 500;
 const AUG_TAGS = new Map(Object.values(TYPES).flatMap((t) => t.augments || []));
 const isAug = (type) => type.startsWith("aug:");
 const NO_CATALYST = "csak akkor ér sokat, ha legalább 2 modot ugyanaz a catalyst erősít";
+const ONE_FLAT = "csak két Flat elemental mod mellett erős";
+const WEAK_DMG = "gyenge a fegyver sebzése, a suffix önmagában keveset ér", CARRY = { full: 15, free: 5, least: 0.3 };
+const ARMOUR_ES = "% Armour és % Energy Shield együtt ritkán kell egy buildnek, a gyengébbik a pontja harmadát éri";
 const THIRD = "a harmadik resist fél pontot ér, mert más mod többet érne a helyén";
 const OWN_CRIT = /^(Attack|Spell)?CriticalStrike(Chance|Multiplier)$/, MINION_SKILL = /MinionSpellSkillGemLevel/;
 export const MINION_CRIT = "minion itemen a saját crit gyenge, mert a minionokra nem hat";
@@ -183,6 +186,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   // A mod that never rolls by itself (essence, alloy, rune) can be put on any of them.
   const kinds = new Map();
   function kindsOf(cls, key) {
+    if (TYPES[cls].kinds) return TYPES[cls].kinds;
     if (!kinds.has(cls)) {
       const all = Object.entries(bases).filter(([, b]) => b.c === cls).map(([n, b]) => [n, attrsOf(b.t)]);
       kinds.set(cls, ATTRS.map((a) => [a, (all.find(([, l]) => l.length === 1 && l[0] === a) || all.find(([, l]) => l.includes(a)))?.[0]]).filter(([, n]) => n));
@@ -251,6 +255,13 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     S.slots = ["p", "s"].map((g, i) => S.base[i] - S.specials.filter((x) => x.gen === g).length);
     // a random removal could take an unrated one: nobody can say then what would be lost, so nothing is suggested
     S.unsure = S.specials.some((x) => !x.fractured);
+    // scored for minions or for the Squire: the kind the item is better for, unless the user picks one
+    const kinds = TYPES[S.cls].kinds;
+    if (kinds) {
+      const as = (k) => { S.kind = k; S.attrs = [k]; return S; };
+      S.autoKind = kinds.map((k) => [k, evaluate(as(k), S.mods, null).score]).reduce((a, o) => (o[1] > a[1] ? o : a))[0];
+      as(kinds.includes(S.choice) ? S.choice : S.autoKind);
+    }
   }
 
 
@@ -350,6 +361,9 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     for (const r of all) { const e = PERCENT[r.x.type || r.keys[0]]; if (e) (el[e] ||= []).push(r); }
     const els = Object.values(el).sort((a, b) => b.reduce((s, r) => s + r.p, 0) - a.reduce((s, r) => s + r.p, 0));
     for (const g of els.slice(1)) for (const r of g) lower(r, 0.35, "ütközik");
+    // amulet: % Armour and % Energy Shield together suit few builds (2026-12-23 data: of 209 amulets with % Armour 28 have both, Hubi judged 13 of them intended; the other pairs are normal)
+    const both = ["GlobalPhysicalDamageReductionRatingPercent", "GlobalEnergyShieldPercent"].map((t) => rows.find((r) => r.x.type === t));
+    if (both[0] && both[1]) { const weak = both[0].pts < both[1].pts ? both[0] : both[1]; if (!both.some((r) => r.here)) lower(weak, 0.35, ARMOUR_ES); }
     // weapons: which side the damage is on; the other side's mods are worth less
     let side = dps?.side || null;
     if (TYPES[S.cls].attack) {
@@ -357,9 +371,11 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       if (!byDps) {
         const p = of(DAMAGE), e = of(FLAT_ELE);
         side = p >= e ? "p" : "e";
-        for (const r of rows) if ((side === "p" ? FLAT_ELE : DAMAGE).includes(r.x.type) && p && e) lower(r, 0.35, "ütközik");
+        // flat elemental and physical mods do not clash on any attack weapon: both raise the DPS (Hubi 2026-12-25 12:47)
       }
-      for (const r of rows) if (side === "p" ? r.x.type === "IncreasedWeaponElementalDamagePercent" : LEECH.test(r.x.type || "")) lower(r, 0.35, "ütközik");
+      // crossbow: % Elemental Damage is strong next to two Flat elemental mods (28 of the 51 that have it), next to physical mods only medium (Hubi 2026-12-25 12:27)
+      if (TYPES[S.cls].mixed && rows.some((r) => DAMAGE.includes(r.x.type)) && rows.some((r) => FLAT_ELE.includes(r.x.type)) && rows.filter((r) => FLAT_ELE.includes(r.x.type)).length < 2) for (const r of rows) if (r.x.type === "IncreasedWeaponElementalDamagePercent" && !r.here && r.level > 2) { lower(r, POINTS[2] / POINTS[r.level], ONE_FLAT); r.level = 2; }
+      for (const r of rows) if (side === "p" && !(TYPES[S.cls].mixed && rows.some((o) => FLAT_ELE.includes(o.x.type))) ? r.x.type === "IncreasedWeaponElementalDamagePercent" : side === "e" && LEECH.test(r.x.type || "")) lower(r, 0.35, "ütközik");
     }
     // Maximum Quality (Hubi): strong only when one catalyst boosts at least two real mods of the item; a level set for this one item wins
     const quality = rows.find((r) => r.x.type === "LocalMaximumQuality");
@@ -379,6 +395,12 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       const suffixes = rows.filter((r) => r.x.gen === "s"), resist = suffixes.filter((r) => RESIST.test(r.x.type || ""));
       if (resist.length === 1 && !resist[0].here && suffixes.some((r) => r !== resist[0] && r.pts < 2)) lower(resist[0], 0.5, LONE);
     }
+    // attack weapons are sold by their damage, which comes from the prefixes: suffixes are worth their full points only next to good ones;
+    // a free prefix counts as a middling one, it can still become good (Hubi 2026-12-25 13:29)
+    if (TYPES[S.cls].attack && !byDps) {
+      const dmg = rows.filter((r) => r.x.gen === "p").reduce((a, r) => a + r.pts, 0) + CARRY.free * (veiled.p + (lockedBy(S) ? 0 : open.p)), f = Math.max(CARRY.least, Math.min(1, dmg / CARRY.full));
+      if (f < 0.95) for (const r of rows) if (r.x.gen === "s" && r.level > 1 && !r.here) lower(r, f, WEAK_DMG);
+    }
     const openV = lockedBy(S) ? 0 : r1(2 * Math.min(1, good / 5)), veiledV = 2.5; // nothing can be crafted into a free slot of a corrupted item
     for (const r of all) r.pts = r1(r.pts);
     for (const r of rows) if (r.adds === undefined) r.worth = r.pts;
@@ -386,10 +408,25 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     const socketV = r1(SOCKET * S.extra * Math.min(1, good / 5)); // like an open slot: worth little on a bad item
     // two key mods that belong together, both in a good tier and none of them clashing
     const pair = { v: 0 }, strong = (r) => r.x.q >= 0.7 && r.level >= 3 && !r.why.length;
-    for (const p of byDps ? [] : TYPES[S.cls].pairs || []) {
+    for (const p of byDps ? [] : typeOf(S).pairs || []) {
+      // Squire sceptre: the more of its good mods stand together, the more they are worth, by their tiers together (listings at 15 and 65 divine, Hubi 2026-12-25 12:59)
+      if (p.many) {
+        const hit = rows.filter((r) => p.many.includes(r.x.type) && r.level >= 2 && !r.why.length), sum = hit.reduce((a, r) => a + r.x.q, 0);
+        // the price is made by the key mod: with the same Attack Speed, 73-87% Allies Damage (T3-T4) asks 2 chaos to 2 divine, from 99% (T2) 15 divine and up (Hubi 13:11)
+        const v = hit.length >= p.least && hit.some((r) => r.x.type === p.key && r.x.tier <= 2) ? r1(Math.max(0, Math.min(p.max, (sum - p.from) * p.per))) : 0;
+        if (v) Object.assign(pair, { v, keys: hit.map((r) => r.x.key) });
+        continue;
+      }
       if (p.any) {
         const hit = rows.filter((r) => p.any.includes(r.x.type) && r.x.q >= 0.7 && !r.why.length);
-        if (p.when === side && hit.length >= 2) Object.assign(pair, { v: hit.length > 2 ? p.all : p.pts, keys: hit.map((r) => r.x.key) });
+        // all three physical prefixes at T4 or better are worth a little more even when the tiers are not good (Hubi 2026-12-25)
+        const trio = p.trio && p.when === side ? rows.filter((r) => p.any.includes(r.x.type) && r.x.tier && r.x.tier <= 4 && !r.why.length) : [], more = trio.length > 2 && hit.length < 3 ? p.trio : 0;
+        if (more && hit.length < 2) Object.assign(pair, { v: more, keys: trio.map((r) => r.x.key) });
+        if ((p.needs ? hit.some((r) => p.needs.includes(r.x.type)) : p.when === side) && hit.length >= 2) {
+          // + Melee / Projectile Skills in a good tier lift a good physical weapon further (Hubi 2026-12-25: +5 Melee, 375 divine)
+          const up = p.skill && rows.find((r) => p.skillOf.includes(r.x.type) && r.x.q >= 0.7 && r.level >= 3 && r.why.every((w) => w === WEAK_DMG));
+          Object.assign(pair, { v: r1((hit.length > 2 ? p.all : p.pts) + more + (up ? p.skill * up.x.q : 0)), keys: (more ? trio : hit).map((r) => r.x.key), skill: up ? up.x.key : null });
+        }
         continue;
       }
       // sceptre: two core mods in a good tier, a third one on top; the bonus follows the tiers (Hubi: the core ones matter more)
@@ -412,9 +449,16 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     const plainSum = r1(all.reduce((a, r) => a + r.pts, 0) + (dps?.v || 0) + pair.v + socketV + openV * (open.p + open.s) + veiledV * (veiled.p + veiled.s));
     // must-have mods (types.js): a missing or low one takes away a part of the whole; not when the user rated it lower than strong
     const missing = { v: 0, list: [] };
-    for (const must of TYPES[S.cls].must || []) {
+    for (const must of typeOf(S).must || []) {
       const is = (x) => must.types.includes(x.key) || must.match?.test(x.key);
       if ((must.types.length && !must.types.some((k) => levelOf(S, k) >= 3)) || (must.when && !rows.some((r) => r.x.key === must.when))) continue;
+      // a key mod that lifts only some of the other mods (amulet): without a good tier of it those are worth less, the rest is not touched
+      if (must.supports) {
+        if (rows.some((r) => is(r.x) && r.x.q >= 0.7 && r.level >= 3 && !r.why.length)) continue;
+        const free = (g) => (lockedBy(S) ? 0 : open[g]) + veiled[g], v = r1(rows.filter((r) => must.supports.test(r.x.type || "")).reduce((a, r) => a + r.pts, 0) * (1 - (free("p") || free("s") ? must.open : must.none)));
+        if (v) { missing.v = r1(missing.v + v); missing.list.push({ ...must, gen: free("p") ? "p" : "s", v, has: false }); }
+        continue;
+      }
       const has = rows.find((r) => is(r.x)), share = !has ? 0 : must.full ? Math.min(1, rows.filter((r) => is(r.x)).reduce((a, r) => a + parseFloat(r.x.text.match(/[\d.]+/)?.[0] || 0), 0) / must.full) : 1;
       const keep = !has && (lockedBy(S) ? 0 : open[must.gen]) + veiled[must.gen] ? must.open : must.none, partner = must.when && rows.find((r) => r.x.key === must.when);
       // a mod without its partner still counts half: a deduction bigger than that would make the item better without the mod (Hubi)
@@ -426,7 +470,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     const full = (S.mode === "mod" && TYPES[S.cls].idealMod) || TYPES[S.cls].ideal;
     const ideal = r1((full * (S.slots[0] + S.slots[1])) / 6) || full;
     // Hubi: a 10 is only for a nearly perfect item, so the score follows the type's scale. `raw` stays straight, for comparisons.
-    const T = TYPES[S.cls], top = (S.mode === "mod" && T.topMod) || T.top;
+    const T = typeOf(S), top = (S.mode === "mod" && T.topMod) || T.top;
     const knots = [[0, 0], ...(T.scale || [[(full * BEND) / 10, BEND], [top, 10]])].map(([p, v]) => [r1((p * ideal) / full), v]);
     const curve = (points) => Math.max(0, Math.min(10, between(knots, points, 0, 1))), raw = Math.max(0, (10 * sum) / ideal);
     // how far the item is worth crafting: without the deduction, as a craft step may just bring the missing mod
@@ -467,7 +511,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   };
   // mods only an essence or alloy gives, that this item can get
   const givenOnly = (S) => targeted.filter((e) => usable(S, e) && !S.pool.types.has(mods[e.id].t) && !S.mods.some((x) => x.gr.some((g) => mods[e.id].gr.includes(g))))
-    .map((e) => ({ type: mods[e.id].t, gen: mods[e.id].g, gr: mods[e.id].gr, tiers: [given1(S, mods[e.id])], swap: true }));
+    .map((e) => ({ type: mods[e.id].t, gen: mods[e.id].g, gr: mods[e.id].gr, tiers: [given1(S, mods[e.id])], swap: true, source: e.kind }));
   // Bloodmark (a Bloodvial): a chosen suffix becomes one random Bloodforged mod of the vial's list. One goal per vial; `pool`: what may come.
   // Mods the user has not rated count as worth nothing. Works like a Forgemark: not on an item that already has a fractured mod.
   function bloodGoals(S) {

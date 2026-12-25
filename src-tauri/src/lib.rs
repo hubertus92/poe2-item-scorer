@@ -36,6 +36,7 @@ pub struct Settings {
     pub hotkey: String,
     pub require_game: bool,
     pub restore_clipboard: bool,
+    pub close_outside: bool,    // hide the panel when the user clicks elsewhere
     pub language: String,       // "en" | "hu"
     pub seen_changelog: String, // id of the last "What's new" section the user has seen
     /// where the panel was dragged: its right edge and top, in physical px from the game window's corner
@@ -49,6 +50,7 @@ impl Default for Settings {
             hotkey: "Ctrl+Q".into(),
             require_game: true,
             restore_clipboard: true,
+            close_outside: false,
             language: "en".into(),
             seen_changelog: String::new(),
             pos: None,
@@ -68,6 +70,8 @@ struct AppState {
     in_panel: AtomicBool,
     /// the user is dragging the window: its moves are remembered
     dragging: AtomicBool,
+    /// a link was just opened: the focus it takes away does not close the panel
+    keep_open: AtomicBool,
     pending: Mutex<Option<String>>,
     update: Mutex<Option<ReadyUpdate>>,
     /// the updater plugin started (without it there is nothing to check with)
@@ -189,6 +193,7 @@ fn dock(app: &AppHandle, mode: &str, width: f64, height: f64) {
     let Some(win) = app.get_webview_window("panel") else { return };
     let st = app.state::<AppState>();
     st.dragging.store(false, Ordering::Relaxed);
+    st.keep_open.store(false, Ordering::Relaxed);
     st.in_panel.store(mode == "panel", Ordering::Relaxed);
     let (gx, gy, gw, gh, game) = screen(app);
     let scale = scale_of(app);
@@ -266,6 +271,40 @@ fn hide_panel(app: AppHandle) {
     }
 }
 
+/// The page is about to open a link in the browser.
+#[tauri::command]
+fn keep_open(app: AppHandle) {
+    app.state::<AppState>().keep_open.store(true, Ordering::Relaxed);
+}
+
+/// "Close when you click elsewhere": the panel's window lost the focus.
+fn close_if_left(app: AppHandle) {
+    let st = app.state::<AppState>();
+    if st.keep_open.swap(false, Ordering::Relaxed) || !st.settings.lock().unwrap().close_outside {
+        return;
+    }
+    std::thread::spawn(move || {
+        // dragging and the hotkey take the focus away only for a moment
+        std::thread::sleep(Duration::from_millis(150));
+        let st = app.state::<AppState>();
+        if st.busy.load(Ordering::SeqCst) || !st.in_panel.load(Ordering::Relaxed) {
+            return;
+        }
+        let Some(w) = app.get_webview_window("panel") else { return };
+        #[cfg(windows)]
+        let own = w.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+        #[cfg(not(windows))]
+        let own = 0isize;
+        // our own dialogs and lists are not "elsewhere"
+        if !w.is_visible().unwrap_or(false) || w.is_focused().unwrap_or(true) || sys::ours(own) {
+            return;
+        }
+        let _ = w.hide();
+        persist(&app);
+        let _ = app.emit_to("panel", "closed-outside", ());
+    });
+}
+
 // ---- what the page asks for and saves
 
 #[derive(Serialize)]
@@ -306,6 +345,7 @@ fn set_option(app: AppHandle, name: String, value: Value) {
         match name.as_str() {
             "require_game" => s.require_game = value.as_bool().unwrap_or(true),
             "restore_clipboard" => s.restore_clipboard = value.as_bool().unwrap_or(true),
+            "close_outside" => s.close_outside = value.as_bool().unwrap_or(false),
             "language" => s.language = if value.as_str() == Some("hu") { "hu".into() } else { "en".into() },
             _ => return,
         }
@@ -596,12 +636,18 @@ pub fn run() {
             panel: Mutex::new((418.0, 700.0)),
             in_panel: AtomicBool::new(true),
             dragging: AtomicBool::new(false),
+            keep_open: AtomicBool::new(false),
             pending: Mutex::new(None),
             update: Mutex::new(None),
             updater_ok: AtomicBool::new(false),
         })
-        .invoke_handler(tauri::generate_handler![get_boot, fit, drag_panel, set_pos, reset_pos, hide_panel, set_store, set_option, set_hotkey, pause_hotkey, save_levels_file, open_levels_file, refresh_prices, ack_changelog, take_pending, close_window, check_update_now])
+        .invoke_handler(tauri::generate_handler![get_boot, fit, drag_panel, set_pos, reset_pos, hide_panel, set_store, set_option, keep_open, set_hotkey, pause_hotkey, save_levels_file, open_levels_file, refresh_prices, ack_changelog, take_pending, close_window, check_update_now])
         .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Focused(false) = event {
+                if window.label() == "panel" {
+                    close_if_left(window.app_handle().clone());
+                }
+            }
             // remember where the user dragged the panel
             let tauri::WindowEvent::Moved(p) = event else { return };
             let app = window.app_handle();

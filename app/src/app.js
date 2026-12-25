@@ -1,5 +1,5 @@
 import { L, tx } from "./i18n.js";
-import { tradeUrl, searchedOf, crafted, defencesOf, GREEN, YELLOW, SITE } from "./trade.js";
+import { dpsFilter, tradeUrl, searchedOf, crafted, defencesOf, SITE, tradeOpts, extraEle, turned } from "./trade.js";
 import { ATTRS, TYPES } from "./types.js";
 import { BOOT, invoke, listen, openUrl, read, write, setOption } from "./host.js";
 import { changesDps } from "./weapons.js";
@@ -12,7 +12,7 @@ ratings.Defence = Object.assign({ ...DEFAULTS.Defence }, read(DEFENCE));
 const touched = Object.fromEntries(Object.keys(ratings).map((c) => [c, new Set(Object.keys(widen(c, read(keyOf(c)))))]));
 // ---- levels by kind of base ("Mod@str"): levelAt = what counts on that base, isSplit = the bases differ
 const levelAt = (l, key, a) => l[`${key}@${a}`] ?? l[key];
-const kindsOf = (cls, key) => (TYPES[cls]?.armour && listOf(cls, key) === cls && !/^[bdx]:/.test(key) && !BLOOD[cls]?.[key] ? A.kindsOf(cls, key) : []);
+const kindsOf = (cls, key) => ((TYPES[cls]?.armour || TYPES[cls]?.kinds) && listOf(cls, key) === cls && !/^[bdx]:/.test(key) && !BLOOD[cls]?.[key] ? A.kindsOf(cls, key) : []);
 const isSplit = (cls, key, l = ratings[cls]) => new Set(kindsOf(cls, key).map((a) => levelAt(l, key, a))).size > 1;
 const isTouched = (at, key) => touched[at].has(key) || ATTRS.some((a) => touched[at].has(`${key}@${a}`));
 // `bases`: only on these kinds of base, otherwise on all of them; where everything is the default again, the user's mark goes too
@@ -23,9 +23,10 @@ function setLevel(at, key, level, bases) {
   if (def[key] === undefined || mine[key] !== def[key] || ATTRS.some((a) => levelAt(mine, key, a) !== levelAt(def, key, a))) return;
   for (const k of [key, ...ATTRS.map((a) => `${key}@${a}`)]) { touched[at].delete(k); if (def[k] === undefined) delete mine[k]; }
 }
-// levels saved before the bases had their own: a mod's level counted on every base
+// levels saved before the bases had their own: a mod's level counted on every base. Sceptre levels from before the Squire were
+// meant for minions, so they must not reach the Squire's own levels.
 function widen(at, l) {
-  for (const k of Object.keys(l)) if (!k.includes("@") && !ATTRS.some((a) => `${k}@${a}` in l)) for (const a of ATTRS) if (`${k}@${a}` in DEFAULTS[at]) l[`${k}@${a}`] = l[k];
+  for (const k of Object.keys(l)) if (!k.includes("@") && !ATTRS.some((a) => `${k}@${a}` in l)) for (const a of ATTRS) if (a !== "squire" && `${k}@${a}` in DEFAULTS[at]) l[`${k}@${a}`] = l[k];
   return l;
 }
 // the list a mod's level is stored in
@@ -46,6 +47,7 @@ const BANG = '<span class="bang">⚠</span> ';
 // off by default: any base may come, which finds more (Hubi)
 const SAMEBASE = "trade-same-base-v1";
 let sameBase = read(SAMEBASE).on === true;
+const WITHELE = "trade-elemental-v1"; tradeOpts.elemental = read(WITHELE).on !== false;
 const searchUrl = (n) => tradeUrl(S, n, DATA.tradeIds, P.league, sameBase, A.needLevel(S));
 // the materials of a step, one under the other, with the picture and the name they have in the game
 const icon = (name) => { const i = ICONS.of[name]; return `<i class="ic"${i === undefined ? "" : ` style="background-image:url(data:image/webp;base64,${ICONS.pics[i]})"`}></i>`; };
@@ -57,14 +59,14 @@ const materials = (name) => name.split(" + ").map((part) => {
 const mark = (c) => (c !== null && c > WARN ? BANG : "") + money(c);
 const LEVEL = { get 4() { return L.en ? "Very strong" : "Nagyon erős"; }, get 3() { return L.en ? "Strong" : "Erős"; }, get 2() { return L.en ? "Medium" : "Közepes"; }, get 1() { return L.en ? "Weak" : "Gyenge"; }, get 0() { return L.en ? "Does not count" : "Nem számít"; } };
 const levelsFor = (key) => (/^[bdx]:/.test(key) ? [4, 3, 2, 1, 0] : [4, 3, 2, 1]);
-const DIR = { attack: "Attack", spell: "Caster", minion: "Minion" };
+const DIR = { attack: "Attack", spell: "Caster", minion: "Minion", squire: "Squire" };
 const NAME = Object.fromEntries(Object.entries(NAMES).map(([c, l]) => [c, Object.fromEntries(l)]));
 const RUNEOF = DATA.runeOf;
 // the type shown in the settings
 const byBaseOpen = new Set(); // mods whose levels by base are unfolded
 let tab = "Ring", part = (L.en ? "mod" : "mod");
 const GEN = { p: "Prefix", s: "Suffix" };
-const BASE = { str: "Armour", dex: "Evasion", int: "Energy Shield" };
+const BASE = { str: "Armour", dex: "Evasion", int: "Energy Shield", minion: "Minion", squire: "Squire" };
 let openGroup = null; // null: not touched yet (a lone group is then open by itself), "": closed by the user
 const inEx = (c) => Math.max(1, Math.round(c * P.exPerDiv));
 // a step whose material count is not fixed has a price from - to
@@ -127,13 +129,15 @@ function editor(r, clash) {
   const btns = levelsFor(r.keys?.[0] || "").map((k) => `<button class="set${level === k ? " on" + k : ""}" data-k="${k}">${LEVEL[k]}</button>`).join("");
   const shared = TYPES[S.cls].armour && (r.keys || []).some((k) => k in DEFAULTS.Defence);
   // where the bases differ, the panel changes the level only on bases like this one
-  const where = (r.keys || []).some((k) => isSplit(S.cls, k)) ? S.attrs.map((a) => BASE[a]).join(" / ") + T(" alapú ", " ") : "";
+  const where = (r.keys || []).some((k) => isSplit(S.cls, k)) ? S.attrs.map((a) => BASE[a]).join(" / ") + (S.kind ? " " : T(" alapú ", " ")) : "";
   return (L.en ? `<div class="ask">How strong is it?</div><div>${btns}</div><label><input type="checkbox" id="only"${onlyHere || r.here ? " checked" : ""}> Only on this item <span class="dim">(unticked: on every ${shared ? "armour piece" : where + TYPES[S.cls].label})</span></label>` : `<div class="ask">Milyen erős?</div><div>${btns}</div><label><input type="checkbox" id="only"${onlyHere || r.here ? " checked" : ""}> Csak ennél az itemnél <span class="dim">(pipa nélkül: minden ${shared ? "armouron" : where + TYPES[S.cls].label + " itemen"})</span></label>`);
 }
+// the dot shows how strong the mod is, not its points (Hubi 2026-12-25 13:06); the same colours as the level buttons
+const DOT = { 4: "6db3f2", 3: "6cc46c", 2: "d9b64a", 1: "d9675a", 0: "6a6a73" };
 // where a special mod comes from, shown next to it
 const specialKind = (x) => (!x.special ? "" : DATA.blood[S.cls]?.some((b) => b.key === x.key) ? "Bloodmark" : DATA.genesis[S.cls]?.some((b) => b.key === x.key) ? "Genesis Tree" : "★");
 function modRow(r, id, clash, label) {
-  const worth = (r.worth ?? r.pts) * (id[0] === "i" ? 2 : 1), c = r.level === 0 && !r.none ? "var(--c6a6a73)" : worth >= GREEN ? "var(--c6cc46c)" : worth >= YELLOW ? "var(--cd9b64a)" : "var(--cd9675a)";
+  const c = `var(--c${DOT[r.none ? 0 : r.level]})`;
   const kind = [r.x.fractured && "fractured", r.x.desecrated && "desecrated", r.x.crafted && "crafted"].filter(Boolean);
   const marks = [specialKind(r.x), ...kind, r.x.tier && !(r.x.special && r.x.fractured) ? "T" + r.x.tier : "", r.why.length ? "↓" + (r.why.some((w) => w.startsWith("gyenge a base")) ? (L.en ? " weak base" : " gyenge base") : r.why.some((w) => w.startsWith("a base ")) ? (L.en ? " hybrid base" : " hibrid base") : r.why.some((w) => w.startsWith("jó Flat")) ? (L.en ? " little Flat" : " kevés Flat") : r.why.some((w) => w.startsWith("egyetlen resist")) ? (L.en ? " single resist" : " egyetlen resist") : "") : "", r.here || r.freed ? "✎" : "", r.none ? "?" : ""].filter(Boolean).join(" ");
   const about = r.adds !== undefined ? (L.en ? "counted in the DPS row" : "a DPS sorban számít") : [label, r.x.special && r.level === 0 && !r.none ? (L.en ? "not counted in the score" : "nem számít bele a pontszámba") : "", r.none ? (L.en ? "not rated yet" : "még nincs besorolva") : "", r.est ? (L.en ? "estimated strength" : "becsült erősség") : ""].filter(Boolean).join(" · ");
@@ -171,7 +175,13 @@ function searchText(S2, n, gone = null) {
   return { out, text: (L.en ? `Searches for these, from the lowest value of each tier:\n${on.map((t) => "• " + t).join("\n")}${may.length ? (L.en ? `\n\nOne of these is removed, at random. They are in a separate group in the search, where you can tick which one stays:\n${may.map((m) => `• ${tx(m.name)}${m.gone ? (L.en ? " (off: best if this one is removed)" : " (kikapcsolva: a legjobb, ha ez megy le)") : m.on ? "" : (L.en ? " (off, as it is worth little)" : " (kikapcsolva, mert keveset ér)")}`).join("\n")}` : `\n\nEzek közül megy le egy, véletlenül. A keresésben külön csoportban vannak, ott pipálhatod, melyik marad rajta:\n${may.map((m) => `• ${tx(m.name)}${m.gone ? (L.en ? " (off: best if this one is removed)" : " (kikapcsolva: a legjobb, ha ez megy le)") : m.on ? "" : (L.en ? " (off, as it is worth little)" : " (kikapcsolva, mert keveset ér)")}`).join("\n")}`) : ""}${out.length ? `\n\n${L.en ? "Left out" : "Kimarad"}:\n${out.map((t) => "• " + t).join("\n")}` : ""}` : `Erre keres, a tierek legalsó értékétől:\n${on.map((t) => "• " + t).join("\n")}${may.length ? (L.en ? `\n\nOne of these is removed, at random. They are in a separate group in the search, where you can tick which one stays:\n${may.map((m) => `• ${tx(m.name)}${m.gone ? (L.en ? " (off: best if this one is removed)" : " (kikapcsolva: a legjobb, ha ez megy le)") : m.on ? "" : (L.en ? " (off, as it is worth little)" : " (kikapcsolva, mert keveset ér)")}`).join("\n")}` : `\n\nEzek közül megy le egy, véletlenül. A keresésben külön csoportban vannak, ott pipálhatod, melyik marad rajta:\n${may.map((m) => `• ${tx(m.name)}${m.gone ? (L.en ? " (off: best if this one is removed)" : " (kikapcsolva: a legjobb, ha ez megy le)") : m.on ? "" : (L.en ? " (off, as it is worth little)" : " (kikapcsolva, mert keveset ér)")}`).join("\n")}`) : ""}${out.length ? `\n\n${L.en ? "Left out" : "Kimarad"}:\n${out.map((t) => "• " + t).join("\n")}` : ""}`) };
 }
 function searchNote(n) {
-  const { out, text } = searchText(S, n);
+  const { out, text } = searchText(S, n), d = dpsFilter(n);
+  // attack weapons: the numbers searched are always in sight, and whether the tiers count too
+  if (d) {
+    const min = `<b>${d.min}+ ${d.name}</b>${d.also ? T(" és ", " and ") + `<b>${d.also}+ Elemental DPS</b>` : ""}`;
+    if (turned(S, n)) return `<div class="sub"><span class="tipped"${tip(text)}>${T(`Keresés: ${min}, a jó sebzés modok legalább ilyen tierrel, a Flat elemental bármelyik elemmel`, `Searches: ${min}, with the good damage mods in this tier or better, Flat elemental of any element`)}</span></div>`;
+    return `<div class="sub"><span class="tipped"${tip(text)}>${T(`Keresés: ${min}, a jó sebzés modok legalább ilyen tierrel`, `Searches: ${min}, with the good damage mods in this tier or better`)}</span></div>`;
+  }
   return `<div class="sub"><span class="tipped"${tip(text)}>${out.length ? (L.en ? `Searches only the important mods (${out.length} left out)` : `Csak a fontos modokra keres (${out.length} kimarad)`) : (L.en ? "Searches every mod" : "Minden modra keres")}</span></div>`;
 }
 // what the finished item would sell for: the same search with the chosen mod on it, in the tier that this step typically gives
@@ -213,15 +223,17 @@ function modBox(n, clash) {
     if (base !== null && base < 0.8) h += (L.en ? `<div class="sub">${BANG}<b>Weak base:</b> its base defence is only ${Math.round(base * 100)}% of the best. That is why % defence mods are worth less here.</div>` : `<div class="sub">${BANG}<b>Gyenge base:</b> az alapvédelme a legjobbnak csak ${Math.round(base * 100)}%-a. A %-os védelem modok ezért érnek itt kevesebbet, jobb base-en többet érnének.</div>`);
     if (n.implicit.some((r) => /notable/.test(r.about || ""))) h += (L.en ? `<div class="sub">${BANG}Special base: its price may depend on its notables. The score does not look at them.</div>` : `<div class="sub">${BANG}Különleges base: az ára függhet a rajta lévő notable-ektől. Ezeket a pontszám nem nézi.</div>`);
   }
-  if (n.pair.v) h += `<h4>${L.en ? "Stronger together" : "Együtt erősebbek"}</h4><div class="mod"><span class="dot" style="background:var(--c6cc46c)"></span><span class="txt"><span class="tipped"${tip((L.en ? "These mods are worth more together than apart. The extra points need good tiers." : "Ezek a modok együtt többet érnek, mint külön-külön. A plusz pont csak jó tierekért jár."))}>${TYPES[S.cls].attack ? (L.en ? `${n.pair.keys.length} ${n.side === "p" ? "Physical" : "Flat elemental"} Damage mods together` : `${n.pair.keys.length} ${n.side === "p" ? "Physical" : "Flat elemental"} Damage mod együtt`) : list(n.pair.keys.map((k) => esc(nameOf(k).replace(/^Level of all /, "+ "))))}</span></span><span></span><b>+${hu(n.pair.v)}</b></div>`;
+  if (TYPES[S.cls].mixed && S.mods.some((x) => /^Local(Cold|Lightning)Damage$/.test(x.type || ""))) h += L.en ? `<div class="sub">Flat Cold and Lightning are worth as much as Flat Fire here: the rune Passion of Aldur turns them into Fire. Socket it last, mods added later stay as they are.</div>` : `<div class="sub">A Flat Cold és Lightning itt annyit ér, mint a Flat Fire: a Passion of Aldur rune Fire-re alakítja őket. A craftolás végén tedd bele, mert a később rákerülő modokat már nem alakítja át.</div>`;
+  if (n.pair.v) h += `<h4>${L.en ? "Stronger together" : "Együtt erősebbek"}</h4><div class="mod"><span class="dot" style="background:var(--cc4c4cc)"></span><span class="txt"><span class="tipped"${tip((L.en ? "These mods are worth more together than apart. The extra points need good tiers." : "Ezek a modok együtt többet érnek, mint külön-külön. A plusz pont csak jó tierekért jár."))}>${TYPES[S.cls].attack ? (L.en ? `${n.pair.keys.length} ${TYPES[S.cls].mixed ? "Flat elemental + Physical / Elemental" : n.side === "p" ? "Physical" : "Flat elemental"} Damage mods${n.pair.skill ? " and + Skills" : ""} together` : `${n.pair.keys.length} ${TYPES[S.cls].mixed ? "Flat elemental + Physical / Elemental" : n.side === "p" ? "Physical" : "Flat elemental"} Damage mod${n.pair.skill ? " és + Skills" : ""} együtt`) : list(n.pair.keys.map((k) => esc(nameOf(k).replace(/^Level of all /, "+ "))))}</span></span><span></span><b>+${hu(n.pair.v)}</b></div>`;
   if (n.missing.v) h += (L.en ? "<h4>Deduction</h4>" : "<h4>Levonás</h4>");
-  for (const m of n.missing.list) h += `<div class="mod"><span class="dot" style="background:var(--cd9675a)"></span><span class="txt"><span class="tipped"${tip((L.en ? `${tx(m.why)} ${m.has ? (L.en ? `Below ${m.full}%` : `${m.full}% alatt`) : (L.en ? "Without it" : "Nélküle")} the whole item is worth less, however good the other mods are.` : `${tx(m.why)} ${m.has ? (L.en ? `Below ${m.full}%` : `${m.full}% alatt`) : (L.en ? "Without it" : "Nélküle")} az egész item kevesebbet ér, akármilyen jó a többi mod.`))}>${m.has ? (L.en ? "low" : "alacsony") : (L.en ? "no" : "nincs")} ${tx(m.name)}</span></span><span></span><b>−${hu(m.v)}</b></div>`;
-  if (S.extra) h += `<h4>Exceptional</h4>` + `<div class="mod"><span class="dot" style="background:var(--c6cc46c)"></span><span class="txt">${S.it.sockets} socket <span class="dim">(${L.en ? `instead of ${TYPES[S.cls].sockets}` : `${TYPES[S.cls].sockets} helyett`})</span></span><span></span><b>+${hu(n.socketV)}</b></div>`;
+  for (const m of n.missing.list) h += `<div class="mod"><span class="dot" style="background:var(--cd9675a)"></span><span class="txt"><span class="tipped"${tip(m.supports ? T("Az amulettek nagy részén van T1 vagy T2 Spirit vagy + Skills. Nélküle a Life és a többi védekező mod kevesebbet ér.", "Most amulets have T1 or T2 Spirit or + Skills. Without it Life and the other defensive mods are worth less.") : (L.en ? `${tx(m.why)} ${m.has ? (L.en ? `Below ${m.full}%` : `${m.full}% alatt`) : (L.en ? "Without it" : "Nélküle")} the whole item is worth less, however good the other mods are.` : `${tx(m.why)} ${m.has ? (L.en ? `Below ${m.full}%` : `${m.full}% alatt`) : (L.en ? "Without it" : "Nélküle")} az egész item kevesebbet ér, akármilyen jó a többi mod.`))}>${m.has ? (L.en ? "low" : "alacsony") : (L.en ? "no" : "nincs")} ${tx(m.name)}</span></span><span></span><b>−${hu(m.v)}</b></div>`;
+  if (S.extra) h += `<h4>Exceptional</h4>` + `<div class="mod"><span class="dot" style="background:var(--cc4c4cc)"></span><span class="txt">${S.it.sockets} socket <span class="dim">(${L.en ? `instead of ${TYPES[S.cls].sockets}` : `${TYPES[S.cls].sockets} helyett`})</span></span><span></span><b>+${hu(n.socketV)}</b></div>`;
   const pt = (v) => hu(v).replace(/[.,]0$/, "");
   const why = (L.en ? `${n.knots.slice(1).map(([p, v]) => (L.en ? `${pt(p)} points = ${hu(v)}` : `${pt(p)} pont = ${hu(v)}`)).join("\n")}\nProportional in between. Only an almost perfect item gets 10.0.` : `${n.knots.slice(1).map(([p, v]) => (L.en ? `${pt(p)} points = ${hu(v)}` : `${pt(p)} pont = ${hu(v)}`)).join("\n")}\nA kettő között arányosan. 10,0-t csak egy szinte tökéletes item kap.`);
   h += (L.en ? `<div class="sum">Total <b>${hu(n.sum)}</b> points → the item <b style="color:${col(n.score)}">${hu(n.score)}</b> / 10${info((L.en ? `For this type:\n${why}` : `Ennél a típusnál:\n${why}`))}</div>` : `<div class="sum">Összesen <b>${hu(n.sum)}</b> pont → az item <b style="color:${col(n.score)}">${hu(n.score)}</b> / 10${info((L.en ? `For this type:\n${why}` : `Ennél a típusnál:\n${why}`))}</div>`);
   const url = searchUrl(n);
   if (url) h += (L.en ? `<div class="trade"><a class="cta" href="${esc(url)}" target="_blank" rel="noopener">What does it sell for now? Search the trade site</a>${searchNote(n)}</div><label class="sub same"><input type="checkbox" id="samebase"${sameBase ? " checked" : ""}> <span class="tipped"${tip((L.en ? "Fewer results. If the trade site finds no such item, untick this and try again.\nIt also applies to the links of the craft steps." : "Így kevesebb a találat. Ha a trade site nem talál ilyen itemet, vedd ki a pipát, és próbáld újra.\nA craft lépések linkjeire is érvényes."))}>Search the same base only</span></label>` : `<div class="trade"><a class="cta" href="${esc(url)}" target="_blank" rel="noopener">Mennyit ér most? Keresés a trade site-on</a>${searchNote(n)}</div><label class="sub same"><input type="checkbox" id="samebase"${sameBase ? " checked" : ""}> <span class="tipped"${tip((L.en ? "Fewer results. If the trade site finds no such item, untick this and try again.\nIt also applies to the links of the craft steps." : "Így kevesebb a találat. Ha a trade site nem talál ilyen itemet, vedd ki a pipát, és próbáld újra.\nA craft lépések linkjeire is érvényes."))}>Csak ugyanilyen base-t keressen</span></label>`);
+  if (url && extraEle(n)) h += `<div><label class="sub same"><input type="checkbox" id="withele"${tradeOpts.elemental ? " checked" : ""}> <span class="tipped"${tip(T("Csak olyan fegyvereket keres, amiken a Physical DPS mellett legalább ennyi Elemental DPS is van, bármelyik elemből. A trade site-on az item saját elemére is szűkítheted, az ott kikapcsolva vár.\nA craft lépések linkjeire is érvényes.", "Only finds weapons that also have about this much Elemental DPS next to the Physical DPS, of any element. On the trade site you can narrow it to the item's own element, which waits there switched off.\nIt also applies to the links of the craft steps."))}>${T(`Elemental DPS is kell (${extraEle(n)})`, `Needs Elemental DPS too (${extraEle(n)})`)}</span></label></div>`;
   return h;
 }
 
@@ -250,7 +262,7 @@ const onlyIf = (o) => {
   return `<div class="onlyif"><div>${head}</div>${l.map((x) => `<div class="li">${esc(short(x.text))}</div>`).join("")}</div>`;
 };
 const RANGE = { get cheap() { return L.en ? "up to 0.5 div" : "0,5 div-ig"; }, get mid() { return L.en ? "0.5–2.5 div" : "0,5–2,5 div"; }, get dear() { return L.en ? "above 2.5 div" : "2,5 div fölött"; }, none: "" };
-const LEGEND = () => (L.en ? `Each mod is worth as many points as it is strong and as good as its tier.\nAt T1: Very strong 10, Strong 7, Medium 4, Weak 1.\nA free slot is worth a little too, a good mod can still come there.\n\nDot colour: green is worth much, yellow medium, red little, grey nothing.\n\nMarks next to the tier:\n↓ worth less now, click to see why\n✎ you set it for this item` : `Minden mod annyi pontot ér, amennyire erős, és amilyen jó a tierje.\nT1-en: Nagyon erős 10, Erős 7, Közepes 4, Gyenge 1.\nA szabad hely is ér egy keveset, mert oda még jöhet jó mod.\n\nA pötty színe: zöld sokat ér, sárga közepeset, piros keveset, szürke semmit.\n\nJelek a tier mellett:\n↓ most kevesebbet ér, kattints rá, hogy miért\n✎ ennél az itemnél te állítottad be`);
+const LEGEND = () => (L.en ? `Each mod is worth as many points as it is strong and as good as its tier.\nAt T1: Very strong 10, Strong 7, Medium 4, Weak 1.\nA free slot is worth a little too, a good mod can still come there.\n\nThe dot shows how strong the mod is: blue Very strong, green Strong, yellow Medium, red Weak, grey does not count. The number also counts the tier, so a blue mod in a low tier can be worth less than a green one.\n\nMarks next to the tier:\n↓ worth less now, click to see why\n✎ you set it for this item` : `Minden mod annyi pontot ér, amennyire erős, és amilyen jó a tierje.\nT1-en: Nagyon erős 10, Erős 7, Közepes 4, Gyenge 1.\nA szabad hely is ér egy keveset, mert oda még jöhet jó mod.\n\nA pötty azt mutatja, milyen erős a mod: kék Nagyon erős, zöld Erős, sárga Közepes, piros Gyenge, szürke nem számít. A pontszámban a tier is benne van, ezért egy alacsony tierű kék mod érhet kevesebbet, mint egy zöld.\n\nJelek a tier mellett:\n↓ most kevesebbet ér, kattints rá, hogy miért\n✎ ennél az itemnél te állítottad be`);
 const warning = (text) => `<div class="warn">${BANG}${text}</div>`;
 // the hidden (desecrated) mod: examples of what revealing it can give; a row opens to the other tiers
 function revealBox(n, rv) {
@@ -284,9 +296,10 @@ function goalBox(n) {
   const only = n.score < CRAFT_FROM && !S.anyway && n.missing.list.length ? (L.en ? `<div class="sub">This is the only suggestion, because without ${list(n.missing.list.map((m) => tx(m.name)))} the other mods are worth little.</div>` : `<div class="sub">Csak ezt ajánlom, mert ${list(n.missing.list.map((m) => tx(m.name)))} nélkül a többi mod keveset ér.</div>`) : "";
   const ideas = off + G.list.map(card).join("") || `<div class="stop">${none}</div>`;
   const group = (label, l, pre = () => "") => (l.length ? `<optgroup label="${esc(label)}">${l.map((c) => `<option value="${esc(c.type)}"${openGoal === "other" && other === c.type ? " selected" : ""}>${pre(c)}${goalName(c)} (${c.vial && !c.rated ? "?" : hu(c.score)})</option>`).join("")}</optgroup>` : "");
-  const options = ["p", "s"].map((g) => group(GEN[g], G.others.filter((c) => c.gen === g && !c.aug && !c.swap))).join("")
-    // mods only an Alloy or Essence gives stand apart (Hubi)
-    + group(L.en ? "Only with an Alloy or Essence" : "Csak Alloyval vagy Essence-szel", G.others.filter((c) => c.swap && !c.aug), (c) => GEN[c.gen] + ": ")
+  const options = ["p", "s"].map((g) => group(GEN[g], G.others.filter((c) => c.gen === g && !c.aug && !["essence", "alloy"].includes(c.source) && !c.vial))).join("")
+    // mods that never roll by themselves stand apart, on every item type (Hubi 2026-12-25)
+    + [["essence", T("Csak Essence-szel", "Only with an Essence")], ["alloy", T("Csak Alloyjal", "Only with an Alloy")]].map(([k, label]) => group(label, G.others.filter((c) => c.source === k && !c.aug), (c) => GEN[c.gen] + ": ")).join("")
+    + group(T("Csak Bloodviallel", "Only with a Bloodvial"), G.others.filter((c) => c.vial && !c.aug), (c) => GEN[c.gen] + ": ")
     + S.augments.map(([tag, rune]) => group((L.en ? `Only with this rune: ${rune}${S.augIn.includes(tag) ? (L.en ? " (it is in)" : " (benne van)") : ""}` : `Csak ezzel a rúnával: ${rune}${S.augIn.includes(tag) ? (L.en ? " (it is in)" : " (benne van)") : ""}`), G.others.filter((c) => c.aug?.tag === tag), (c) => GEN[c.gen] + ": ")).join("");
   const chosen = openGoal === "other" ? goalNow() : null;
   const more = options ? (L.en ? `<h4 class="more">Other mod${info((L.en ? "Every other mod this item can get. In brackets the item's new score with the best tier." : "Minden más mod, ami rákerülhet erre az itemre. Zárójelben az item új pontszáma a legjobb tierrel."))}</h4><select id="other"><option value="">Pick from the list…</option>${options}</select>${chosen?.drops.length > 1 ? (L.en ? `<h4>In place of which mod?</h4><select id="instead"><option value="">${chosen.vial ? (L.en ? "In place of the least valuable" : "A legkevésbé értékes helyett") : (L.en ? "Any of them may go" : "Mindegy, melyik megy le")}</option>${chosen.drops.map((x) => { const i = String(S.mods.indexOf(x)); return `<option value="${i}"${instead === i ? " selected" : ""}>${esc(short(x.text))}</option>`; }).join("")}</select>` : `<h4>Melyik mod helyett?</h4><select id="instead"><option value="">${chosen.vial ? (L.en ? "In place of the least valuable" : "A legkevésbé értékes helyett") : (L.en ? "Any of them may go" : "Mindegy, melyik megy le")}</option>${chosen.drops.map((x) => { const i = String(S.mods.indexOf(x)); return `<option value="${i}"${instead === i ? " selected" : ""}>${esc(short(x.text))}</option>`; }).join("")}</select>`) : ""}${chosen ? card(chosen, "other") : ""}` : `<h4 class="more">Egyéb mod${info((L.en ? "Every other mod this item can get. In brackets the item's new score with the best tier." : "Minden más mod, ami rákerülhet erre az itemre. Zárójelben az item új pontszáma a legjobb tierrel."))}</h4><select id="other"><option value="">Válassz a listából…</option>${options}</select>${chosen?.drops.length > 1 ? (L.en ? `<h4>In place of which mod?</h4><select id="instead"><option value="">${chosen.vial ? (L.en ? "In place of the least valuable" : "A legkevésbé értékes helyett") : (L.en ? "Any of them may go" : "Mindegy, melyik megy le")}</option>${chosen.drops.map((x) => { const i = String(S.mods.indexOf(x)); return `<option value="${i}"${instead === i ? " selected" : ""}>${esc(short(x.text))}</option>`; }).join("")}</select>` : `<h4>Melyik mod helyett?</h4><select id="instead"><option value="">${chosen.vial ? (L.en ? "In place of the least valuable" : "A legkevésbé értékes helyett") : (L.en ? "Any of them may go" : "Mindegy, melyik megy le")}</option>${chosen.drops.map((x) => { const i = String(S.mods.indexOf(x)); return `<option value="${i}"${instead === i ? " selected" : ""}>${esc(short(x.text))}</option>`; }).join("")}</select>`) : ""}${chosen ? card(chosen, "other") : ""}`) : "";
@@ -424,10 +437,12 @@ function render() {
   if (!S) return;
   const cols = [...out.querySelectorAll(".col")].map((c) => c.scrollTop);
   if (S.error) { $("panel").dataset.cols = 1; place(); $("head").innerHTML = ""; out.innerHTML = `<div class="stop big">⚠ ${esc(S.error)}</div>`; return; }
-  const n = G.now, auto = A.themeOf(S), clash = clashInfo(n);
-  const can = A.choicesOf(S), dirs = TYPES[S.cls].directions.filter((d) => can.includes(d) || d === S.choice), opts = [["auto", `Auto: ${auto ? DIR[auto] : (L.en ? "General" : "Általános")}`], ...dirs.map((d) => [d, DIR[d]]), ["general", (L.en ? "General" : "Általános")]].map(([v, t]) => `<option value="${v}"${S.choice === v ? " selected" : ""}>${t}</option>`).join("");
+  const n = G.now, auto = S.autoKind || A.themeOf(S), clash = clashInfo(n);
+  const can = A.choicesOf(S), dirs = TYPES[S.cls].kinds || TYPES[S.cls].directions.filter((d) => can.includes(d) || d === S.choice), opts = [["auto", `Auto: ${auto ? DIR[auto] : (L.en ? "General" : "Általános")}`], ...dirs.map((d) => [d, DIR[d]]), ["general", (L.en ? "General" : "Általános")]].filter(([v]) => !TYPES[S.cls].kinds || v !== "general").map(([v, t]) => `<option value="${v}"${S.choice === v ? " selected" : ""}>${t}</option>`).join("");
   const dpsNow = n.dpsInfo ? Math.round(n.dpsInfo.p + n.dpsInfo.e) : 0;
-  const dpsLine = n.dpsInfo ? `<span class="tipped"${tip((L.en ? `Physical ${Math.round(n.dpsInfo.p)} · elemental ${Math.round(n.dpsInfo.e)}\nWith 20% quality, without runes.` : `Physical ${Math.round(n.dpsInfo.p)} · elemental ${Math.round(n.dpsInfo.e)}\n20% quality-vel, rúnák nélkül számolva.`))}>DPS: <b>${dpsNow}</b></span><br>` : "";
+  // the total and both sides apart, the side the weapon is good for stands out (Hubi 2026-12-25)
+  const di = n.dpsInfo, side = (k, name, v) => (v >= 1 ? ` · ${name}: <b${di.mixed || di.side === k ? ' style="color:var(--cc4c4cc)"' : ' class="dim"'}>${Math.round(v)}</b>` : "");
+  const dpsLine = di ? `<span class="tipped"${tip(T("PDPS: Physical DPS, EDPS: Elemental DPS.\n20% quality-vel, rúnák nélkül számolva.", "PDPS: Physical DPS, EDPS: Elemental DPS.\nWith 20% quality, without runes."))}>DPS: <b>${dpsNow}</b>${side("p", "PDPS", di.p)}${side("e", "EDPS", di.e)}</span><br>` : "";
   $("head").innerHTML = `<div class="score" style="color:${S.specials.length ? "var(--cc4c4cc)" : col(n.score)}">${S.mods.length ? hu(n.score) : "?"}<small>/ 10</small>${S.specials.length ? '<span class="star">★</span>' : ""}</div><div class="txt"><b>${esc(S.it.name || "")}</b><br>${dpsLine}<span class="dim">${BASES.of[S.it.base] ? `<span class="tipped" data-base="${esc(S.it.base)}" tabindex="0">${esc(S.it.base)}</span>` : esc(S.it.base)} · ilvl ${S.it.ilvl}${upgrades()}${S.extra ? " · exceptional" : ""}${S.source ? (L.en ? ` · <span class="star">◆ special base: ${esc(tx(S.source))}</span>` : ` · <span class="star">◆ különleges base: ${esc(tx(S.source))}</span>`) : S.retired ? (L.en ? " · <span class=\"star\">◆ old base, no longer drops</span>" : ' · <span class="star">◆ régi base, már nem esik</span>') : ""}${A.lockedBy(S) ? " · " + A.lockedBy(S) : ""}${changed(S.cls) ? (L.en ? ` · <span class="tipped"${tip((L.en ? "You changed the strength of some mods for this type. In Settings they are marked, and you can set them back there." : "Ennél a típusnál átállítottad néhány mod erősségét. A Beállításokban lilával látod, melyikekét, és ott vissza is állíthatod."))}>with your settings</span>` : ` · <span class="tipped"${tip((L.en ? "You changed the strength of some mods for this type. In Settings they are marked, and you can set them back there." : "Ennél a típusnál átállítottad néhány mod erősségét. A Beállításokban lilával látod, melyikekét, és ott vissza is állíthatod."))}>saját beállításokkal</span>`) : ""}${S.specials.length ? (L.en ? `<br><span class="star">scored without ${many(S.specials.length, "special mod")}</span>` : `<br><span class="star">${S.specials.length} különleges mod nélkül számolva</span>`) : ""}</span></div>${dirs.length ? `<label class="dim"><span class="tipped"${tip((L.en ? "Which build to score for? Mods that do not fit it are worth less. Auto works it out from the mods." : "Milyen buildhez pontozzak? A hozzá nem illő modok kevesebbet érnek. Az Auto a modokból találja ki."))}>Build</span> <select id="dir">${opts}</select></label>` : ""}`;
   const box = (title, body) => `<section><h3>${title}</h3>${body}</section>`;
   let score = "";
@@ -451,6 +466,7 @@ function render() {
   $("panel").dataset.cols = parts.length; place();
   out.querySelectorAll(".col").forEach((c, i) => { c.scrollTop = cols[i] || 0; });
   $("anyway")?.addEventListener("click", () => { S.anyway = true; rescore(); });
+  $("withele")?.addEventListener("change", (e) => { tradeOpts.elemental = e.target.checked; write(WITHELE, { on: tradeOpts.elemental }); render(); });
   $("samebase")?.addEventListener("change", (e) => { sameBase = e.target.checked; write(SAMEBASE, { on: sameBase }); render(); });
   $("asif")?.addEventListener("click", () => { S.asIf = goalNow().aug.rune; render(); });
   $("ratebm")?.addEventListener("click", () => { part = "special"; openSettings(S.cls); });
@@ -505,6 +521,34 @@ function orderOf(now, list, others) {
     ...o.filter((c) => c.gen === gen && !c.drops.length && !c.vial && !c.other && !c.aug && !c.swap).map((c) => ({ c, v: c.score }))].sort((a, b) => b.v - a.v).map((x) => x.c).filter((c, i, l) => !l.some((o) => o.types?.includes(c.type)));
   // the tools that put one random mod on a side of this item and take nothing off
   const toolsOf = (item, goal) => A.steps(item, goal).found.filter((s) => s.sure && !s.two && !s.takes && /^(ex|des)/.test(s.family) && !/Abyssal Echoes/.test(s.name));
+  // A missing must-have mod goes first, with Exalted (Hubi 2026-12-24 22:32): cheap, and the desecrate is kept for after a hit.
+  // It may hurt more often than it helps. When Exalted cannot give the mod, the general planning below stays.
+  for (const must of now.missing.list) {
+    if (must.has || !room[must.gen]) continue;
+    const is = (t) => must.types.includes(t) || must.match?.test(t);
+    const goal = adds(list, others, must.gen).find((c) => (c.types || [c.type]).some(is));
+    if (!goal) continue;
+    const both = room.p > 0 && room.s > 0, st = A.steps(S, goal);
+    const usable = (s) => /^ex/.test(s.family) && !s.two && !s.takes && SIDE_OMEN.test(s.name) === both && (s.pHit > 0 || !s.goalKnown) && (s.cost === null || s.cost <= WARN);
+    const step = [st.list, st.found || []].map((l) => l.filter(usable).sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity))[0]).find(Boolean);
+    // under 10% it is too long a shot to start with (Hubi 2026-12-25): the general planning below decides then
+    if (!step || (step.sure && step.goalKnown && step.pHit < 0.1)) continue;
+    const first = { gen: must.gen, step, both, slot: must.gen + 0, aims: [plainName(goal)] }, steps = [first];
+    // one mod can fill the need (Movement Speed), or a whole group (any + Spell Skills, any defence mod)
+    const group = !!must.match || must.types.length > 1, label = group ? tx(must.name) : plainName(goal);
+    // without a known chance all of the group are named; with one, only the mod the chance belongs to
+    if (group && !(step.sure && step.goalKnown)) first.aims = adds(list, others, must.gen).filter((c) => (c.types || [c.type]).some(is)).slice(0, 3).map(plainName);
+    const left = { ...room, [must.gen]: room[must.gen] - 1 }, other = must.gen === "p" ? "s" : "p", g = left[other] ? other : must.gen;
+    const aim = step.typical.aim;
+    if (!S.desecrated && left[g] && aim) {
+      const item = A.withMod(S, aim), n = A.goals(item), open = left.p > 0 && left.s > 0;
+      const good = adds(n.list, adds(n.list, [], g).length ? [] : A.others(item, n.list.map((c) => c.type)), g);
+      const bones = good.length ? toolsOf(item, good[0]).filter((s) => isBone(s) && SIDE_OMEN.test(s.name) === open && s.cost !== null && s.cost <= WARN && s.pc[0] >= s.pc[2]) : [];
+      const low = Math.min(...bones.map((s) => s.cost)), next = bones.filter((s) => s.cost <= Math.max(low * NEAR, low + CHEAP) + 1e-9).sort((a, b) => Math.round((b.pc[0] - b.pc[2] - a.pc[0] + a.pc[2]) / 3) || a.cost - b.cost)[0];
+      if (next) steps.push({ gen: g, step: next, both: open, slot: g + (g === must.gen ? 1 : 0), aims: good.slice(0, 3).map(plainName) });
+    }
+    return { steps, must: label, desecrated: S.desecrated, total: steps.every((x) => x.step.cost !== null) ? steps.reduce((a, x) => a + x.step.cost, 0) : null, room: room.p + room.s };
+  }
   const tools = {}, blocked = [];
   for (const g of ["p", "s"]) {
     tools[g] = [];
@@ -560,6 +604,7 @@ function orderHtml() {
     return `<div class="turn" data-fill="${slot}!"><b>${i + 1}.</b><div><div><b>${GEN[gen]}</b> · ${priceOf(step)}</div>${materials(step.name)}${free}<div>${en ? "Good to get" : "Jó, ha ez jön"}: <b>${aims.map(esc).join(", ")}</b></div><div class="legend"><span class="up">${step.pc[0]}% ${en ? "better" : "jobb"}</span><span class="same">${step.pc[1]}% ${en ? "same" : "ugyanolyan"}</span><span class="down">${step.pc[2]}% ${en ? "worse" : "rosszabb"}</span></div></div></div>`;
   };
   const gate = (t) => `<div class="gate">${t}</div>`;
+  if (G.order.must) return mustHtml(row, gate);
   const check = steps.length > 1 || later.length || more ? gate(en ? `Then press the hotkey on the item again. <b>Go on only if it has at least ${hu(need)} points</b> (${pct(reach)} chance). If less, stop here.` : `Ezután nyomd meg újra a hotkeyt az itemen. <b>Csak akkor folytasd, ha legalább ${hu(need)} pontos</b> (${pct(reach)} esély). Ha kevesebb, itt állj meg.`) : "";
   const again = gate(en ? "Look at it with the hotkey again, and go on only if it did not get worse." : "Nézd meg újra a hotkeyjel, és csak akkor folytasd, ha nem lett rosszabb.");
   const end = [
@@ -570,6 +615,21 @@ function orderHtml() {
   const why = en ? `The item has ${G.now.open.p + G.now.open.s} free slots. Fill them one at a time: if the first fails, you need not pay for the rest.\n\nThe order looks at the price of all steps together and at how often they help. ${both ? "While both a prefix and a suffix slot are free, an omen chooses the side. The last side needs no omen.\n\n" : ""}The percentages show how the item turns out after that step. From the second step on they count with a good result before.` : `Az itemen ${G.now.open.p + G.now.open.s} szabad hely van. Egyszerre csak egyet tölts fel: ha az első nem sikerül, a többire már nem kell költened.\n\nA sorrend az összes lépés együttes árát nézi, és azt, hogy milyen gyakran javítanak. ${both ? "Amíg prefix és suffix hely is szabad, omen választja ki az oldalt. Az utolsó oldalhoz már nem kell omen.\n\n" : ""}A százalékok azt mutatják, milyen lesz az item az adott lépés után. A második lépéstől azzal számolnak, hogy az előző jól sikerült.`;
   const sum = steps.length > 1 ? `<div class="dim" style="margin-top:8px">${en ? "All steps together" : "A lépések együtt"}: ${priceOf({ cost: total })}</div>` : "";
   return `<h4>${en ? "Suggested order" : "Javasolt sorrend"}${info(why)}</h4><div class="order">${steps.map((x, i) => row(x, i) + (i === 0 ? check : i < steps.length - 1 ? again : "")).join("")}${end}${sum}</div>`;
+}
+// the order when a must-have mod is missing: try for it first, go on only if it came
+function mustHtml(row, gate) {
+  const { steps, must, desecrated, total, room } = G.order, en = L.en, [first, second] = steps, s = first.step, name = esc(must);
+  const range = (a, b) => (hu(a) === hu(b) ? hu(a) : `${hu(a)}–${hu(b)}`);
+  const known = s.sure && s.goalKnown, hit = known ? [s.hitLow, s.hitHigh] : s.range?.hit;
+  const odds = `<div>${en ? "Chance" : "Esélye"}: <b>${known ? pct(s.pHit) : en ? "not known" : "nem ismert"}</b></div>${hit ? `<div>${en ? "If it hits" : "Ha bejön"}: <b class="up">${range(...hit)}</b> ${en ? "points" : "pont"}</div>` : ""}`;
+  const head = `<div class="turn" data-fill="${first.slot}!"><b>1.</b><div><div><b>${GEN[first.gen]}</b> · ${priceOf(s)}</div>${materials(s.name)}<div>${en ? "Good to get" : "Jó, ha ez jön"}: <b>${name}</b></div>${odds}</div></div>`;
+  const stop = en ? `Then press the hotkey on the item again. <b>Go on only if ${name} came.</b> If not, stop here and spend no more on it.` : `Ezután nyomd meg újra a hotkeyt az itemen. <b>Csak akkor folytasd, ha a ${name} bejött.</b> Ha nem, itt állj meg, és ne költs rá többet.`;
+  const echo = second && !/Abyssal Echoes/.test(second.step.name) ? `<div class="dim" style="margin-top:6px">${en ? "If the item is good enough by then, you can weigh adding an Omen of Abyssal Echoes (one reroll of the offers)." : "Ha addigra elég jó az item, mérlegelheted mellé az Omen of Abyssal Echoes-t is (egyszer újradobhatod vele az ajánlatokat)."}</div>` : "";
+  const end = second ? (room > 2 ? gate(en ? "There is room for more after this. Press the hotkey again for the next step." : "Ezután még van szabad hely. A következő lépéshez nyomd meg újra a hotkeyt.") : "")
+    : gate(desecrated ? (en ? "The item already has a desecrated mod, so no desecrate step follows. If it came, press the hotkey again to see what is next." : "Az itemen már van desecrated mod, ezért desecrate lépés nem jön utána. Ha bejött, a hotkeyjel nézd meg, mi következhet.") : (en ? "If it came, press the hotkey again to see what is next." : "Ha bejött, a hotkeyjel nézd meg, mi következhet."));
+  const why = en ? `Without ${must} the other mods are worth little, so it comes first, with the cheap Exalted Orb. It often misses, but then little money is lost.${second ? " The desecrate works only once per item, so it is kept for after a hit." : ""}` : `${must} nélkül a többi mod keveset ér, ezért ez jön elsőnek, az olcsó Exalted Orbbal. Sokszor nem jön be, de akkor kevés pénz veszett el.${second ? " A desecrate egy itemen csak egyszer használható, ezért azt a találat utánra hagyjuk." : ""}`;
+  const sum = second && total !== null ? `<div class="dim" style="margin-top:8px">${en ? "All steps together" : "A lépések együtt"}: ${priceOf({ cost: total })}</div>` : "";
+  return `<h4>${en ? "Suggested order" : "Javasolt sorrend"}${info(why)}</h4><div class="order">${head}${gate(stop)}${second ? row(second, 1) + echo : ""}${end}${sum}</div>`;
 }
 function rescore(keep) {
   if (S && !S.error) {
@@ -626,16 +686,16 @@ function drawSettings() {
       if (BLOOD[tab]?.[type] && def[type] === undefined && mine[type] === k) { delete mine[type]; touched[at].delete(type); } else setLevel(at, type, k);
     }), b = row.firstChild;
     if (small) note(b, small);
-    if (split) note(b, T("base-enként eltér; itt egyszerre állítod mindet", "differs by base; this row sets all of them"));
+    if (split) note(b, TYPES[tab].kinds ? T("buildenként eltér; itt egyszerre állítod mindet", "differs by build; this row sets all of them") : T("base-enként eltér; itt egyszerre állítod mindet", "differs by base; this row sets all of them"));
     else if (can) {
-      const x = document.createElement("button"); x.className = "bybase"; x.textContent = (open ? "▾ " : "▸ ") + T("base-enként", "by base");
+      const x = document.createElement("button"); x.className = "bybase"; x.textContent = (open ? "▾ " : "▸ ") + (TYPES[tab].kinds ? T("buildenként", "by build") : T("base-enként", "by base"));
       x.addEventListener("click", () => { open ? byBaseOpen.delete(tab + type) : byBaseOpen.add(tab + type); drawSettings(); }); b.append(x);
     }
-    if (!split && def[type] !== undefined) { if (can && isSplit(tab, type, def)) note(b, T("alap: base-enként eltér", "default: differs by base")); else if (mine[type] !== def[type] && !can || can && levelAt(mine, type, own_[0]) !== levelAt(def, type, own_[0])) note(b, `${T("alap", "default")}: ${LEVEL[def[type]]}`); }
+    if (!split && def[type] !== undefined) { if (can && isSplit(tab, type, def)) note(b, TYPES[tab].kinds ? T("alap: buildenként eltér", "default: differs by build") : T("alap: base-enként eltér", "default: differs by base")); else if (mine[type] !== def[type] && !can || can && levelAt(mine, type, own_[0]) !== levelAt(def, type, own_[0])) note(b, `${T("alap", "default")}: ${LEVEL[def[type]]}`); }
     if (find && !b.textContent.toLowerCase().includes(find)) continue;
     list.append(row);
     if (open) for (const a of own_) {
-      const v = levelAt(mine, type, a), d = levelAt(def, type, a), r = line(" kind" + (v !== d ? " ch" : ""), T(`${BASE[a]} base-en`, `on ${BASE[a]} bases`), v, (k) => setLevel(at, type, k, [a]));
+      const v = levelAt(mine, type, a), d = levelAt(def, type, a), r = line(" kind" + (v !== d ? " ch" : ""), TYPES[tab].kinds ? T(`${BASE[a]} buildnek`, `for ${BASE[a]} builds`) : T(`${BASE[a]} base-en`, `on ${BASE[a]} bases`), v, (k) => setLevel(at, type, k, [a]));
       if (v !== d) note(r.firstChild, `${T("alap", "default")}: ${LEVEL[d]}`);
       list.append(r);
     }
@@ -766,6 +826,7 @@ function drawGeneral() {
     + row(T("Craft árak", "Craft prices"), T(`poe.ninja árak, lekérve: ${priceTime()}. Maguktól frissülnek, a gombbal azonnal is.`, `poe.ninja prices from ${priceTime()}. They update by themselves; the button does it right away.`) + `<div id="pricemsg">${pricemsg}</div>`, `<button id="prices">${T("Árak frissítése", "Refresh prices")}</button>`)
     + row(T("Csak akkor működjön, ha a PoE2 az aktív ablak", "Only work while PoE2 is the active window"), "", check("onlygame", BOOT.settings.require_game))
     + row(T("Az item szövege ne maradjon a vágólapon", "Do not leave the item text on the clipboard"), T("Pontozás után a Ctrl+V újra azt illeszti be, amit előtte másoltál.", "After scoring, Ctrl+V pastes what you had copied before."), check("clip", BOOT.settings.restore_clipboard))
+    + row(T("Bezárás, ha máshova kattintasz", "Close when you click elsewhere"), T("Kikapcsolva csak a Bezár gombbal vagy az Esc-kel tűnik el a panel.", "When off, only the Close button or Esc closes the panel."), check("outside", BOOT.settings.close_outside))
     + `<h3>${T("Megjelenés", "Appearance")}</h3>`
     + row(T("Nyelv", "Language"), T("A játék kifejezései mindig angolul maradnak.", "Game terms are always in English."), `<select id="lang"><option value="hu">Magyar</option><option value="en"${L.en ? " selected" : ""}>English</option></select>`)
     + row(T("Színek", "Colours"), "", [["light", T("Világos", "Light")], ["dark", T("Sötét", "Dark")], ["black", T("Extra sötét", "Extra dark")]].map(([v, t]) => `<button data-th="${v}"${app.theme === v ? ' class="on4"' : ""}>${t}</button>`).join(" "))
@@ -798,6 +859,7 @@ function drawGeneral() {
   $("league").addEventListener("change", (e) => { setLeague(e.target.value); write(LEAGUE, { name: P.league }); rescore(true); });
   $("onlygame").addEventListener("change", (e) => setOption("require_game", e.target.checked));
   $("clip").addEventListener("change", (e) => setOption("restore_clipboard", e.target.checked));
+  $("outside").addEventListener("change", (e) => setOption("close_outside", e.target.checked));
   $("lang").addEventListener("change", (e) => setLang(e.target.value === "en"));
   for (const b of $("general").querySelectorAll("[data-th]")) b.addEventListener("click", () => { store({ theme: b.dataset.th }); applyTheme(); drawGeneral(); });
   $("home").addEventListener("click", () => invoke("reset_pos"));
@@ -844,7 +906,7 @@ function importLevels(json) {
   const out = {}, seen = new Set(); let skipped = 0;
   for (const [c, l] of Object.entries(d.levels)) for (const [full, v] of Object.entries(l || {})) {
     const [k, a] = full.split("@");
-    const known = Object.hasOwn(ratings, c) && (Object.hasOwn(DEFAULTS[c], k) || !!BLOOD[c]?.[k] || /^[bdx]:/.test(k) && Object.hasOwn(ratings[c], k)) && (a === undefined || (ATTRS.includes(a) && !!TYPES[c]?.armour));
+    const known = Object.hasOwn(ratings, c) && (Object.hasOwn(DEFAULTS[c], k) || !!BLOOD[c]?.[k] || /^[bdx]:/.test(k) && Object.hasOwn(ratings[c], k)) && (a === undefined || (ATTRS.includes(a) && (!!TYPES[c]?.armour || !!TYPES[c]?.kinds?.includes(a))));
     if (known && Number.isInteger(v) && v >= 0 && v <= 4) { (out[c] ||= {})[full] = v; seen.add(c + k); } else skipped++;
   }
   const n = seen.size; for (const c of Object.keys(out)) widen(c, out[c]);
@@ -871,7 +933,7 @@ function drawHelp() {
     + sec(T("Trade linkek", "Trade links"), p("A pontozás alatti link a mostanihoz hasonló itemeket keres, csak a jó modokra. A craft kártyán lévő link egy lehetséges kimenetelre keres, így még craft előtt látod, megéri-e. A link a böngésződben nyílik meg, a program maga nem keres a trade site-on.", "The link under the score searches for items like yours, by the good mods only. The link on a craft card searches for one possible result, so you can see before crafting whether it pays. The link opens in your browser; the program itself does not search the trade site."))
     + sec(T("Saját szintek", "Own levels"), info2() + p("Itemtípusonként a Beállításokban állíthatod. Páncélon egy modnak külön szintet adhatsz Armour, Evasion és Energy Shield base-en. Az „Általános” fülön fájlba mentheted, betöltheted, vagy visszaállhatsz a készítő szintjeire.", "Change them per item type in Settings. On armour a mod can have its own level on Armour, Evasion and Energy Shield bases. On the General page you can save them to a file, load them, or go back to the maker's levels."))
     + sec(T("Színek és jelek", "Colours and marks"),
-      mark(dot("6cc46c"), "Zöld pötty: a mod sokat ér.", "Green dot: the mod is worth much.") + mark(dot("d9b64a"), "Sárga: közepeset.", "Yellow: medium.") + mark(dot("d9675a"), "Piros: keveset.", "Red: little.") + mark(dot("6a6a73"), "Szürke: nem számít.", "Grey: does not count.")
+      mark(dot(DOT[4]), "Kék pötty: Nagyon erős mod, T1-en 10 pont.", "Blue dot: Very strong mod, 10 points at T1.") + mark(dot(DOT[3]), "Zöld: Erős, T1-en 7 pont.", "Green: Strong, 7 points at T1.") + mark(dot(DOT[2]), "Sárga: Közepes, T1-en 4 pont.", "Yellow: Medium, 4 points at T1.") + mark(dot(DOT[1]), "Piros: Gyenge, T1-en 1 pont.", "Red: Weak, 1 point at T1.") + mark(dot(DOT[0]), "Szürke: nem számít, vagy még nincs besorolva.", "Grey: does not count, or not rated yet.") + p("A pötty a mod erősségét mutatja, a mellette lévő szám a tierrel együtt a pontját. Alacsonyabb tieren ugyanaz a mod kevesebbet ér.", "The dot shows how strong the mod is; the number next to it is its points, with the tier counted in. In a lower tier the same mod is worth less.")
       + mark('<span class="mod fractured">fractured</span>', "Fractured mod, nem vehető le.", "Fractured mod, cannot be removed.") + mark('<span class="mod desecrated">desecrated</span>', "Desecrated mod.", "Desecrated mod.") + mark('<span class="mod crafted">crafted</span>', "Crafted mod.", "Crafted mod.")
       + mark('<span class="mod clash">mod</span>', "Narancs csík: ütközik egy másik moddal.", "Orange bar: clashes with another mod.") + mark('<span class="mod may main">mod</span>', "Ha egy craft kártyára viszed az egeret: ezt veheti le.", "When pointing at a craft card: it may remove this.") + mark('<span class="mod fill">mod</span>', "Ha egy craft kártyára viszed az egeret: ide kerül az új mod.", "When pointing at a craft card: the new mod goes here.")
       + mark('<span class="star">★</span>', "Különleges mod: a pontszámban nincs benne, amíg be nem állítod.", "Special mod: not in the score until you rate it.") + mark('<span class="bang">⚠</span>', "Figyelmeztetés: drága lépés vagy hiányzó quality / socket.", "Warning: an expensive step, or missing quality / socket.")
@@ -971,6 +1033,7 @@ function newItem(t) {
 listen("item-text", (e) => { invoke("take_pending"); area = e.payload.area; newItem(e.payload.text); });
 listen("open-settings", (e) => { if (tourAt < 0) { winKey = ""; openSettings("general"); if (e.payload) checkUpdate(); } });
 listen("panel-hidden", () => { winKey = ""; });
+listen("closed-outside", () => { $("panel").hidden = true; hideTip(); hideWins(); winKey = ""; });
 listen("update-ready", (e) => { updateReady = e.payload; labels(); });
 const tourOnce = () => { if (tourAt < 0 && !read(TOUR).seen) startTour(); };
 applyTheme(); labels(); $("panel").hidden = true;

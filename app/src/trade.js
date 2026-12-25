@@ -1,7 +1,7 @@
 import { L, tx } from "./i18n.js";
 import { TYPES } from "./types.js";
 import { normLine } from "./parser.js";
-import { changesDps } from "./weapons.js";
+import { changesDps, DAMAGE, FLAT_ELE } from "./weapons.js";
 import { gzipSync, strToU8 } from "./fflate.js";
 // A search link for the official trade site. Only a link: the program itself never calls the trade site.
 export const GREEN = 4.5; // from this many points a mod counts as good (green dot)
@@ -68,18 +68,64 @@ export function searchedOf(S, now, ids, may = null) {
   if (defs.length) on.push((L.en ? `${DEFS.filter(([k]) => defs.some(([d]) => d === k)).map(([, k]) => ({ armour: "Armour", evasion: "Evasion", energy_shield: "Energy Shield" })[k]).join((L.en ? " and " : " és "))} total` : `${DEFS.filter(([k]) => defs.some(([d]) => d === k)).map(([, k]) => ({ armour: "Armour", evasion: "Evasion", energy_shield: "Energy Shield" })[k]).join((L.en ? " and " : " és "))} összesen`));
   const dps = dpsFilter(now);
   if (dps) on.push((L.en ? `${dps.name}: at least ${dps.min}` : `${dps.name}: legalább ${dps.min}`));
+  if (dps?.also) on.push(L.en ? `Elemental DPS: at least ${dps.also}` : `Elemental DPS: legalább ${dps.also}`);
+  if (dps) {
+    for (const r of dpsRows(now, may)) if (!turned(S, now) || !FLAT_ELE.includes(r.x.type)) on.push(name(r) + (r.x.tier ? (L.en ? ` (T${r.x.tier} or better)` : ` (legalább T${r.x.tier})`) : ""));
+    if (noHybrid(S, now, may)) on.push(L.en ? "no Accuracy above 60 (hybrid mod)" : "nincs rajta 60 fölötti Accuracy (hybrid mod)");
+  }
   for (const e of emptyOf(S, now)) on.push((L.en ? `at least ${e.n} empty ${e.name} slot${e.n === 1 ? "" : "s"}` : `legalább ${e.n} üres ${e.name} hely`));
   return { on, out, may: may ? mayOf(S, now, may).map((m) => ({ on: m.on, gone: m.x === may.gone, name: name(m) })) : [] };
 }
 const LOWER = 0.85; // the search starts this far below the item's own value
+const DPS_LOWER = 0.85; // the tiers of the damage mods are searched too, so the DPS may be looser (92% found next to nothing, Hubi 2026-12-25)
+// set by the panel: a physical weapon's elemental DPS is asked for too (Hubi 2026-12-25)
+export const tradeOpts = { elemental: true };
+const MIN_ELE = 20; // less elemental DPS than this changes nothing in the price
+export const extraEle = (now) => { const d = now.dps || now.dpsInfo; return d && !d.mixed && d.side === "p" && d.e >= MIN_ELE ? Math.round(d.e) : 0; };
 // attack weapons: the DPS of the stronger side (both together on a mixed one) instead of the single damage mods
-function dpsFilter(now) {
+export function dpsFilter(now) {
   const d = now.dps || now.dpsInfo;
   if (!d) return null;
   const [key, name, v] = d.mixed ? ["dps", "DPS", d.p + d.e] : d.side === "p" ? ["pdps", "Physical DPS", d.p] : ["edps", "Elemental DPS", d.e];
-  return { key, name, min: Math.floor((v * LOWER) / 5) * 5 };
+  const e = tradeOpts.elemental && extraEle(now);
+  return { key, name, min: Math.floor((v * DPS_LOWER) / 5) * 5, ...(e ? { also: Math.floor((e * DPS_LOWER) / 5) * 5 } : {}) };
 }
 const inDps = (now, r) => !!dpsFilter(now) && !r.x.fractured && changesDps(r.x);
+// The good mods behind the DPS are searched by their tier next to the DPS, on any base too: by DPS alone a high % roll with a T4 flat
+// is a hit (Hubi 2026-12-25).
+const dpsRows = (now, may) => now.rows.filter((r) => inDps(now, r) && r.worth >= GREEN && !may?.rows.some((m) => m.x === r.x));
+// Neighbouring tiers overlap ("Adds 21 to 36" is under the best T3): when the roll allows it, the search starts above the lower tier.
+function tierMin(S, x, min) {
+  const below = x.tier ? S.full.types.get(x.type)?.[x.tier] : null;
+  if (!below || below.tx.includes("\n")) return min;
+  const top = [...below.tx.replace(/\[[^\]|]*\|([^\]]*)\]/g, "$1").matchAll(/\((-?[\d.]+)-(-?[\d.]+)\)|(-?[\d.]+)/g)].map((m) => (m[3] !== undefined ? +m[3] : Math.max(+m[1], +m[2])));
+  const own = [...x.text.matchAll(/(-?[\d.]+)\(-?[\d.]+-+[\d.]+\)|\((-?[\d.]+)-+(-?[\d.]+)\)|(-?[\d.]+)/g)].map((m) => (m[2] !== undefined ? (+m[2] + +m[3]) / 2 : +(m[1] ?? m[4])));
+  const avg = (l) => l.reduce((a, v) => a + v, 0) / l.length;
+  return top.length && min <= avg(top) && avg(own) > avg(top) ? avg(top) + 0.5 : min;
+}
+// The site adds up "% increased Physical Damage" of the plain and the hybrid mod: a T4 with a T4 hybrid would pass as a T2. The hybrid
+// always brings Accuracy, so items with Accuracy are left out when this one has none.
+// The Light Radius suffix brings Accuracy too, 60 at most: only more than that counts as the hybrid.
+const ACC_FROM = 61;
+const PCT_ID = "stat_1509134228", HYBRID = "LocalIncreasedPhysicalDamagePercentAndAccuracyRating", PCT_PHYS = "LocalPhysicalDamagePercent", ACC = "local_accuracy_rating";
+const noHybrid = (S, now, may) => dpsRows(now, may).some((r) => r.x.type === PCT_PHYS) && !S.all.some((x) => /Accuracy/.test(x.text));
+// Crossbow: a Passion of Aldur turns Flat Cold and Lightning into Fire, so the finished crossbows on the site show other elements. With such a
+// mod the elemental DPS holds the flat mods, and their own lines wait switched off (Hubi 2026-12-25).
+// On every other physical weapon with a flat elemental mod the element does not matter either.
+export const turned = (S, now) => {
+  const has = (l) => now.rows.some((r) => l.includes(r.x.type));
+  return TYPES[S.cls].mixed ? has(["LocalColdDamage", "LocalLightningDamage"]) : !!TYPES[S.cls].attack && has(FLAT_ELE) && has(DAMAGE);
+};
+function dpsMods(S, now, ids, may) {
+  const rows = dpsRows(now, may), lines = merge(rows.flatMap((r) => filtersOf(S, { ...r.x, desecrated: false, crafted: false }, ids).map(({ alts, ...f }) => (f.value ? { ...f, value: { min: tierMin(S, r.x, f.value.min) } } : f))));
+  // plain and hybrid % Physical together: their sum may be a bit lower (the DPS holds it), and the hybrid's Accuracy only waits switched off (Hubi 2026-12-25)
+  if (new Set(rows.map((r) => r.x.type).filter((t) => t === PCT_PHYS || t === HYBRID)).size > 1) for (const f of lines) if (f.value && f.id.endsWith(PCT_ID)) f.value.min = Math.floor((f.value.min * LOWER) / 5) * 5;
+  for (const f of lines) if (f.id.endsWith("." + ids[ACC]?.h)) f.disabled = true;
+  if (turned(S, now)) { const flat = new Set(now.rows.filter((r) => inDps(now, r)).filter((r) => FLAT_ELE.includes(r.x.type)).flatMap((r) => filtersOf(S, { ...r.x, desecrated: false, crafted: false }, ids).map((f) => f.id))); for (const f of lines) if (flat.has(f.id)) f.disabled = true; }
+  const out = lines.length ? [{ type: "and", filters: lines }] : [];
+  if (lines.length && noHybrid(S, now, may) && ids[ACC]) out.push({ type: "not", filters: ["explicit", ...[...ids[ACC].k].map((k) => KIND[k])].map((k) => ({ id: `${k}.${ids[ACC].h}`, value: { min: ACC_FROM } })) });
+  return out;
+}
 export function defencesOf(S) {
   const out = {};
   if (!TYPES[S.cls].armour || !DEFS.some(([, k]) => S.props?.[k]?.max)) return out;
@@ -178,23 +224,27 @@ export const SITE = "https://pathofexile2.com/trade/search/poe2/";
 const packed = (query) => btoa(String.fromCharCode(...gzipSync(strToU8(JSON.stringify(query)), { mtime: 0, level: 9 }))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 // A fractured item is always searched as fractured (Hubi): by its fractured mod when that is in the search, and the item filter stays "any",
 // so switching to the plain version of the mod is enough; by the item filter otherwise. A desecrated item is searched as "any".
+// So is one without a free slot: whether it can still be desecrated only matters while there is room (Hubi 2026-12-25).
 // the good mods of the item as it is now, on the same base; null when nothing is worth searching for
 export function tradeUrl(S, now, ids, league, sameBase = false, needLevel = S.it.ilvl, may = null) {
   const stats = groupsOf(S, now, ids, may);
   const dps = dpsFilter(now);
   if (!stats.length && !dps) return null;
+  // the exact element waits switched off on the site: any element is enough unless the user ticks it
+  if (dps?.also && !turned(S, now)) { const f = now.rows.filter((r) => inDps(now, r) && FLAT_ELE.includes(r.x.type)).flatMap((r) => filtersOf(S, r.x, ids)).map(({ alts, ...o }) => ({ ...o, disabled: true })); if (f.length) stats.push({ type: "and", filters: f }); }
+  if (dps) stats.push(...dpsMods(S, now, ids, may));
   const empty = emptyOf(S, now);
   if (empty.length) stats.push({ type: "and", filters: empty.map((e) => ({ id: e.id, value: { min: e.n } })) }); // a group of its own, easy to switch off
   const defs = Object.entries(defencesOf(S)).map(([k, v]) => [k, v ? { min: Math.floor((v * LOWER) / 5) * 5 } : { max: 0 }]);
-  const byMod = stats.some((g) => g.filters.some((f) => !f.disabled && f.id.startsWith("fractured.")));
+  const byMod = stats.some((g) => g.type !== "not" && g.filters.some((f) => !f.disabled && f.id.startsWith("fractured.")));
   const yes = (v) => ({ option: v ? "true" : "false" });
   const query = {
     status: { option: "available" }, ...(sameBase ? { type: S.it.base } : {}), stats,
     filters: {
       type_filters: { filters: { category: { option: TYPES[S.cls].category }, rarity: { option: "rare" }, ...(S.it.quality && !TYPES[S.cls].armour && !TYPES[S.cls].weapon ? { quality: { min: S.it.quality } } : {}), ...(S.it.ilvl ? { ilvl: { min: needLevel } } : {}) } },
       ...(defs.length ? { equipment_filters: { filters: { ...Object.fromEntries(defs), ...(S.extra ? { rune_sockets: { min: S.it.sockets } } : {}) } } } : {}),
-      ...(dps ? { equipment_filters: { filters: { [dps.key]: { min: dps.min }, ...(S.extra ? { rune_sockets: { min: S.it.sockets } } : {}) } } } : {}),
-      misc_filters: { filters: { corrupted: yes(S.it.corrupted), ...(byMod ? {} : { fractured_item: yes(S.it.fractured || S.it.mods.some((m) => m.fractured)) }), ...(S.desecrated === null || S.desecrated ? {} : { desecrated: yes(false) }), sanctified: yes(S.it.sanctified), mirrored: yes(S.it.mirrored) } },
+      ...(dps ? { equipment_filters: { filters: { [dps.key]: { min: dps.min }, ...(dps.also ? { edps: { min: dps.also } } : {}), ...(S.extra ? { rune_sockets: { min: S.it.sockets } } : {}) } } } : {}),
+      misc_filters: { filters: { corrupted: yes(S.it.corrupted), ...(byMod ? {} : { fractured_item: yes(S.it.fractured || S.it.mods.some((m) => m.fractured)) }), ...(S.desecrated === null || S.desecrated || !empty.length ? {} : { desecrated: yes(false) }), sanctified: yes(S.it.sanctified), mirrored: yes(S.it.mirrored) } },
     },
   };
   return `${SITE}${encodeURIComponent(league)}/${packed(query)}`;
