@@ -15,6 +15,7 @@ const DICT = {
   "gyenge a base, kevés a védelem rajta": "weak base, little defence on it",
   "gyenge a base, a %-os védelem keveset ad rajta": "weak base, % defence gives little on it",
   "a Rarity gyenge modok mellett keveset ér": "Rarity is worth little next to weak mods",
+  "csak egyébként is jó itemen ér sokat": "only worth much on an item that is good without it",
   "ütközik": "it clashes with another mod",
   "Olcsó": "Cheap", "Közepes": "Medium", "Drága": "Expensive", "Ár nem ismert": "Price unknown",
   "Wandon és Staffon a skill szint a legfontosabb.": "On a Wand or Staff the skill level matters most.",

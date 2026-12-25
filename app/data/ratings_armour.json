@@ -70,7 +70,8 @@
   "ItemFoundRarityIncrease": 4,
   "EnergyShieldRegeneration": 1,
   "ArmourAppliesToElementalDamage": 4,
-  "EvasionAppliesToDeflection": 4
+  "EvasionAppliesToDeflection": 4,
+  "LocalSocketItemsEffect": 4
  },
  "Boots": {
   "Strength": 1,
@@ -92,7 +93,8 @@
   "ReducedFreezeDuration": 1,
   "EnergyShieldRegeneration": 1,
   "ArmourAppliesToElementalDamage": 4,
-  "EvasionAppliesToDeflection": 4
+  "EvasionAppliesToDeflection": 4,
+  "LocalSocketItemsEffect": 4
  },
  "Defence": {
   "LocalPhysicalDamageReductionRating": 4,

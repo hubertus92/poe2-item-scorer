@@ -6,6 +6,8 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
 
 ## v0.10.0-beta.3
 
+- The strength of several mods has been fine-tuned.
+  HU: Több mod erősségét finomhangoltuk.
 - Close when you click elsewhere: new option under General, off by default.
   HU: Bezárás, ha máshova kattintasz: új beállítás az Általános fülön, alapból kikapcsolva.
 - Scoring of body armours, helmets, gloves, belts and amulets is stricter in the middle range. On gloves Rarity is only worth a lot next to good mods. An amulet needs + Skills or Spirit; % Armour with % Energy Shield counts for less.

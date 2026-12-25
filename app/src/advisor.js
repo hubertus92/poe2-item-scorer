@@ -25,6 +25,8 @@ const isAug = (type) => type.startsWith("aug:");
 const NO_CATALYST = "csak akkor ér sokat, ha legalább 2 modot ugyanaz a catalyst erősít";
 const ONE_FLAT = "csak két Flat elemental mod mellett erős";
 const WEAK_DMG = "gyenge a fegyver sebzése, a suffix önmagában keveset ér", CARRY = { full: 15, free: 5, least: 0.3 };
+// Hubi 2026-12-25 14:34: % increased effect of Socketed Augment Items is very strong, but only on an item that is good without it
+const AUG_EFFECT = "LocalSocketItemsEffect", WEAK_REST = "csak egyébként is jó itemen ér sokat";
 const ARMOUR_ES = "% Armour és % Energy Shield együtt ritkán kell egy buildnek, a gyengébbik a pontja harmadát éri";
 const THIRD = "a harmadik resist fél pontot ér, mert más mod többet érne a helyén";
 const OWN_CRIT = /^(Attack|Spell)?CriticalStrike(Chance|Multiplier)$/, MINION_SKILL = /MinionSpellSkillGemLevel/;
@@ -382,6 +384,11 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     if (quality && !quality.here && quality.level > 1 && !Object.values(CATALYST).some((tag) => rows.filter((r) => r.level >= 2 && !r.why.length && tags[r.x.type]?.includes(tag)).length >= 2)) { lower(quality, POINTS[1] / POINTS[quality.level], NO_CATALYST); quality.level = 1; }
     // `worth` = what a mod counts for when its level matters (colours, ideas, trade search)
     for (const r of rows) r.worth ??= r.pts;
+    // what the item scores without it decides: up to 5 it counts as a weak mod, from 7 it gets everything (Claude's numbers)
+    for (const r of rows) if (r.x.type === AUG_EFFECT && !r.here && r.level > 1) {
+      const f = Math.max(0.1, Math.min(1, (evaluate(S, list.filter((x) => x !== r.x), dir, veiled).score - 5) / 2));
+      if (f < 1) { lower(r, f, WEAK_REST); r.worth = r.pts; }
+    }
     const others = rows.filter((r) => !r.rarity);
     const good = others.reduce((a, r) => a + r.worth, 0) / Math.max(1, others.length);
     const [low, high] = TYPES[S.cls].rarityGate || [2, 4], gate = Math.max(0, Math.min(1, (good - low) / (high - low))); // rarity never lifts a bad ring
@@ -399,7 +406,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     // a free prefix counts as a middling one, it can still become good (Hubi 2026-12-25 13:29)
     if (TYPES[S.cls].attack && !byDps) {
       const dmg = rows.filter((r) => r.x.gen === "p").reduce((a, r) => a + r.pts, 0) + CARRY.free * (veiled.p + (lockedBy(S) ? 0 : open.p)), f = Math.max(CARRY.least, Math.min(1, dmg / CARRY.full));
-      if (f < 0.95) for (const r of rows) if (r.x.gen === "s" && r.level > 1 && !r.here) lower(r, f, WEAK_DMG);
+      if (f < 0.95) for (const r of rows) if (r.x.gen === "s" && r.level > 1 && !r.here && r.x.type !== AUG_EFFECT) lower(r, f, WEAK_DMG);
     }
     const openV = lockedBy(S) ? 0 : r1(2 * Math.min(1, good / 5)), veiledV = 2.5; // nothing can be crafted into a free slot of a corrupted item
     for (const r of all) r.pts = r1(r.pts);
