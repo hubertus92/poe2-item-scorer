@@ -32,6 +32,7 @@ const ARMOUR_ES = "% Armour és % Energy Shield együtt ritkán kell egy buildne
 const THIRD = "a harmadik resist fél pontot ér, mert más mod többet érne a helyén";
 const OWN_CRIT = /^(Attack|Spell)?CriticalStrike(Chance|Multiplier)$/, MINION_SKILL = /MinionSpellSkillGemLevel/;
 export const MINION_CRIT = "minion itemen a saját crit gyenge, mert a minionokra nem hat";
+const BOTTOM_TIER = "ez a mod legalacsonyabb tierje, ezért nem ér pontot";
 const NEEDS_FLAT = "jó Flat védelem nélkül a %-os védelem kevesebbet ad", LONE = "egyetlen resist, a többi suffix gyenge és nincs szabad hely másik resistnek";
 const RESIST = /^(Fire|Cold|Lightning|Chaos|All|Elemental)Resistances?$/;
 // Which element comes hardly matters, so a missing Fire, Cold or Lightning Resistance is one common goal (Hubi 2026-12-24); Chaos stays apart.
@@ -226,7 +227,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       const l = m && pool.types.get(m.k);
       const first = l ? Math.max(0, l.findIndex((x) => x.lv <= it.ilvl)) : 0;
       const i = l && pm.tier ? pm.tier - 1 : null;
-      const x = { key: m?.k || "x:" + k, lv: (m && m.n !== pm.name && pm.tier && pool.types.get(m.k)?.[pm.tier - 1]?.lv) || m?.lv, gen: pm.gen, desecrated: pm.desecrated, crafted: pm.crafted, text: pm.lines.join(" / "), shown: pm.lines.join(" "), m, type: m?.k || "x:" + k, gr: m?.gr || [], tier: pm.tier, fractured: pm.fractured,
+      const x = { key: m?.k || "x:" + k, lv: (m && m.n !== pm.name && pm.tier && pool.types.get(m.k)?.[pm.tier - 1]?.lv) || m?.lv, gen: pm.gen, desecrated: pm.desecrated, crafted: pm.crafted, text: pm.lines.join(" / "), shown: pm.lines.join(" "), m, type: m?.k || "x:" + k, gr: m?.gr || [], tier: pm.tier, tn: l?.length, fractured: pm.fractured,
         q: m?.t === "LocalMaximumQuality" ? 1 : i === null ? (m && !l ? GIVEN_Q : 0.7) : tierQ(Math.max(0, i - first), Math.max(1, l.length - first), TYPES[cls].tierRule) };
       if (m?.aug && l?.length === 1) x.q = wideQ(pm.roll); // one tier with a very wide roll
       if (sp) {
@@ -234,7 +235,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
         const nums = (t) => (t.match(/-?[\d.]+(?=[-)])|-?[\d.]+/g) || []).map(Number), range = (t) => (t.match(/\(-?[\d.]+--?[\d.]+\)/g) || []).join();
         const size = (t) => nums(t).reduce((a, v) => a + Math.abs(v), 0), tiers = [...new Set(same.map((m) => m[2]))].sort((a, b) => size(b) - size(a));
         const at = tiers.findIndex((t) => range(t) === range(x.shown));
-        Object.assign(x, { special: true, m: null, key: "x:" + k, type: "x:" + k, gr: [], lv: undefined, q: tiers.length < 2 ? 1 : at < 0 ? 0.7 : tierQ(at, tiers.length, TYPES[cls].tierRule) });
+        Object.assign(x, { special: true, m: null, key: "x:" + k, type: "x:" + k, gr: [], lv: undefined, q: tiers.length < 2 ? 1 : at < 0 ? 0.7 : tierQ(at, tiers.length, TYPES[cls].tierRule), tn: tiers.length });
         specials.push(x);
       }
       list.push(x);
@@ -291,6 +292,9 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     for (const im of S.it.implicits) {
       const text = im.lines.join(" / ").replace(/(-?[\d.]+)\(-?[\d.]+--?[\d.]+\)/g, "$1");
       if (!text) continue;
+      // a belt's charm slots are always there, only the number matters (Hubi 2026-12-25): 1 weak, 2 medium
+      const charm = text.match(/^Has (\d+) Charm Slots?$/);
+      if (charm) { const key = `b:Charm Slots ${charm[1]}`, level = levelOf(S, key) ?? (+charm[1] >= 2 ? 2 : 1); out.push({ x: { text }, keys: [key], p: (POINTS[level] || 0) * 0.5, level, base: true, here: key in S.local, implicit: true }); continue; }
       const hit = TYPES[S.cls].implicit.find(([re]) => re.test(text)), own = baseMod(S, im.lines);
       if (own) {
         const level = levelOf(S, own.key) ?? own.level;
@@ -360,6 +364,8 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
         if (up < 1 && PCT_DEF.test(t) && !FLAT_DEF.test(t)) lower(r, PURE_PCT.test(t) ? up : (1 + up) / 2, "gyenge a base, a %-os védelem keveset ad rajta");
       }
     }
+    // body armour: the lowest tier of a mod is worth no more than nothing in its place (Hubi 2026-12-25)
+    if (TYPES[S.cls].bottomZero) for (const r of rows) if (!r.here && r.pts && r.x.tier && r.x.tn >= 3 && r.x.tier >= r.x.tn) lower(r, 0, BOTTOM_TIER);
     const el = {};
     for (const r of all) { const e = PERCENT[r.x.type || r.keys[0]]; if (e) (el[e] ||= []).push(r); }
     const els = Object.values(el).sort((a, b) => b.reduce((s, r) => s + r.p, 0) - a.reduce((s, r) => s + r.p, 0));

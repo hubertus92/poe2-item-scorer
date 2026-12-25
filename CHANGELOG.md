@@ -26,8 +26,14 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
   HU: A Sceptre külön pontozást kap minionra és a Knight Squire-jére, saját szintekkel (Razzah jelzése alapján).
 - Weapons show DPS, PDPS and EDPS; the trade search uses the DPS and the tiers of the good damage mods.
   HU: A fegyvereken látszik a DPS, PDPS és EDPS; a trade keresés a DPS-t és a jó sebzés modok tierjét is használja.
-- The dot of a mod now shows its level, not its points.
-  HU: A mod melletti pötty most a mod szintjét mutatja, nem a pontjait.
+- Simpler score panel: signal bars show how strong a mod is, the tier and the points are green, yellow or red, the origin of a mod is a small label, and clashing mods are told in one line.
+  HU: Egyszerűbb pontozó panel: térerő-sávok mutatják a mod erősségét, a tier és a pont zöld, sárga vagy piros, a mod eredete kis címke, az ütközést egyetlen sor jelzi.
+- Body Armour: the upper middle range is stricter, and a mod in its lowest tier is worth no points. Belt charm slots now count (1 is Weak, 2 is Medium).
+  HU: Body Armour: a felső középmezőny szigorúbb, és a legalacsonyabb tierű mod nem ér pontot. A Belt charm slotjai mostantól számítanak (1 = Gyenge, 2 = Közepes).
+- New option: close the panel when you open a trade link. Close and Esc no longer pull the game in front of your browser.
+  HU: Új beállítás: a panel bezárása a trade link megnyitásakor. A Bezár gomb és az Esc nem rántja többé a játékot a böngésző elé.
+- Print Screen no longer closes the panel when "close when you click elsewhere" is on.
+  HU: A Print Screen már nem zárja be a panelt, ha a „Bezárás, ha máshova kattintasz” be van kapcsolva.
 - Suggested order: a missing must-have mod is tried first, with an Exalted Orb.
   HU: Javasolt sorrend: a hiányzó kötelező mod kerül előre, Exalted Orbbal.
 - Mods that only an Essence, Alloy or Bloodvial gives are listed in their own groups.

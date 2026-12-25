@@ -9,6 +9,7 @@ const DICT = {
   "a harmadik resist fél pontot ér, mert más mod többet érne a helyén": "a third resist is worth half, another mod would be worth more in its place",
   "minion itemen a saját crit gyenge, mert a minionokra nem hat": "your own crit is weak on a minion item, it does not affect minions",
   "jó Flat védelem nélkül a %-os védelem kevesebbet ad": "without good Flat defence, % defence gives less",
+  "ez a mod legalacsonyabb tierje, ezért nem ér pontot": "this is the lowest tier of the mod, so it is worth no points",
   "egyetlen resist, a többi suffix gyenge és nincs szabad hely másik resistnek": "a single resist, the other suffixes are weak and there is no free slot for another resist",
   "a base két védelmen osztozik, ezért ebből a védelemből kevesebb van rajta": "the base is split between two defences, so it has less of this one",
   "a base három védelmen osztozik, ezért ebből a védelemből kevés van rajta": "the base is split between three defences, so it has little of this one",

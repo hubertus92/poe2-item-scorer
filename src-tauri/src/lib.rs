@@ -37,6 +37,7 @@ pub struct Settings {
     pub require_game: bool,
     pub restore_clipboard: bool,
     pub close_outside: bool,    // hide the panel when the user clicks elsewhere
+    pub close_trade: bool,      // hide the panel once a trade link has opened
     pub language: String,       // "en" | "hu"
     pub seen_changelog: String, // id of the last "What's new" section the user has seen
     /// where the panel was dragged: its right edge and top, in physical px from the game window's corner
@@ -51,6 +52,7 @@ impl Default for Settings {
             require_game: true,
             restore_clipboard: true,
             close_outside: false,
+            close_trade: false,
             language: "en".into(),
             seen_changelog: String::new(),
             pos: None,
@@ -64,6 +66,8 @@ struct AppState {
     busy: AtomicBool,
     last: Mutex<Instant>,
     game_hwnd: AtomicIsize,
+    /// the last window in front that is not ours: closing the panel goes back to it
+    behind: AtomicIsize,
     /// size of the panel as last shown (css px), for the next hotkey press
     panel: Mutex<(f64, f64)>,
     /// the panel (not the settings window) is what the window shows
@@ -258,13 +262,21 @@ fn reset_pos(app: AppHandle) {
 
 #[tauri::command]
 fn hide_panel(app: AppHandle) {
+    let st = app.state::<AppState>();
+    // Focus is handed back only if the panel holds it, and to what was in front before it: the game,
+    // or the browser after a trade link. Never the game over the browser.
+    let mut had_focus = false;
     if let Some(w) = app.get_webview_window("panel") {
+        had_focus = w.is_focused().unwrap_or(false);
         let _ = w.hide();
     }
     persist(&app);
-    let g = app.state::<AppState>().game_hwnd.load(Ordering::Relaxed);
-    if g != 0 {
-        sys::set_foreground(g);
+    if had_focus {
+        let behind = st.behind.load(Ordering::Relaxed);
+        let back = if behind != 0 { behind } else { st.game_hwnd.load(Ordering::Relaxed) };
+        if back != 0 {
+            sys::set_foreground(back);
+        }
     }
 }
 
@@ -292,6 +304,9 @@ fn watch_clicks(app: AppHandle) {
         let mut held = false;
         loop {
             std::thread::sleep(Duration::from_millis(25));
+            if let Some(h) = sys::foreground_other() {
+                app.state::<AppState>().behind.store(h, Ordering::Relaxed);
+            }
             if sys::mouse_pressed(&mut held) && sys::under_mouse_is_elsewhere() {
                 close_panel_if_shown(&app);
             }
@@ -340,6 +355,7 @@ fn set_option(app: AppHandle, name: String, value: Value) {
             "require_game" => s.require_game = value.as_bool().unwrap_or(true),
             "restore_clipboard" => s.restore_clipboard = value.as_bool().unwrap_or(true),
             "close_outside" => s.close_outside = value.as_bool().unwrap_or(false),
+            "close_trade" => s.close_trade = value.as_bool().unwrap_or(false),
             "language" => s.language = if value.as_str() == Some("hu") { "hu".into() } else { "en".into() },
             _ => return,
         }
@@ -627,6 +643,7 @@ pub fn run() {
             busy: AtomicBool::new(false),
             last: Mutex::new(Instant::now() - Duration::from_secs(5)),
             game_hwnd: AtomicIsize::new(0),
+            behind: AtomicIsize::new(0),
             panel: Mutex::new((418.0, 700.0)),
             in_panel: AtomicBool::new(true),
             dragging: AtomicBool::new(false),

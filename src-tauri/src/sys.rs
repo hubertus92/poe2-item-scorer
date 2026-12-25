@@ -24,6 +24,19 @@ mod imp {
         }
     }
 
+    /// The foreground window when it is another program's.
+    pub fn foreground_other() -> Option<isize> {
+        unsafe {
+            let h = GetForegroundWindow();
+            if h.0.is_null() {
+                return None;
+            }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(h, Some(&mut pid));
+            (pid != 0 && pid != std::process::id()).then_some(h.0 as isize)
+        }
+    }
+
     /// The game's window, when it runs.
     pub fn find_game() -> Option<isize> {
         unsafe { FindWindowW(None, windows::core::w!("Path of Exile 2")).ok().map(|h| h.0 as isize) }
