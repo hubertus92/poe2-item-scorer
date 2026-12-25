@@ -70,8 +70,6 @@ struct AppState {
     in_panel: AtomicBool,
     /// the user is dragging the window: its moves are remembered
     dragging: AtomicBool,
-    /// a link was just opened: the focus it takes away does not close the panel
-    keep_open: AtomicBool,
     pending: Mutex<Option<String>>,
     update: Mutex<Option<ReadyUpdate>>,
     /// the updater plugin started (without it there is nothing to check with)
@@ -193,7 +191,6 @@ fn dock(app: &AppHandle, mode: &str, width: f64, height: f64) {
     let Some(win) = app.get_webview_window("panel") else { return };
     let st = app.state::<AppState>();
     st.dragging.store(false, Ordering::Relaxed);
-    st.keep_open.store(false, Ordering::Relaxed);
     st.in_panel.store(mode == "panel", Ordering::Relaxed);
     let (gx, gy, gw, gh, game) = screen(app);
     let scale = scale_of(app);
@@ -271,37 +268,34 @@ fn hide_panel(app: AppHandle) {
     }
 }
 
-/// The page is about to open a link in the browser.
-#[tauri::command]
-fn keep_open(app: AppHandle) {
-    app.state::<AppState>().keep_open.store(true, Ordering::Relaxed);
-}
+// ---- "Close when you click elsewhere"
 
-/// "Close when you click elsewhere": the panel's window lost the focus.
-fn close_if_left(app: AppHandle) {
+fn close_panel_if_shown(app: &AppHandle) {
     let st = app.state::<AppState>();
-    if st.keep_open.swap(false, Ordering::Relaxed) || !st.settings.lock().unwrap().close_outside {
+    if st.busy.load(Ordering::SeqCst) || !st.in_panel.load(Ordering::Relaxed) || !st.settings.lock().unwrap().close_outside {
         return;
     }
+    let Some(w) = app.get_webview_window("panel") else { return };
+    if !w.is_visible().unwrap_or(false) {
+        return;
+    }
+    let _ = w.hide();
+    persist(app);
+    let _ = app.emit_to("panel", "closed-outside", ());
+}
+
+/// Windows: a real mouse click outside the program closes the panel. Losing the focus alone does not
+/// (Print Screen's snip, Alt+Tab), and the click counts also when the panel had no focus any more.
+#[cfg(windows)]
+fn watch_clicks(app: AppHandle) {
     std::thread::spawn(move || {
-        // dragging and the hotkey take the focus away only for a moment
-        std::thread::sleep(Duration::from_millis(150));
-        let st = app.state::<AppState>();
-        if st.busy.load(Ordering::SeqCst) || !st.in_panel.load(Ordering::Relaxed) {
-            return;
+        let mut held = false;
+        loop {
+            std::thread::sleep(Duration::from_millis(25));
+            if sys::mouse_pressed(&mut held) && sys::under_mouse_is_elsewhere() {
+                close_panel_if_shown(&app);
+            }
         }
-        let Some(w) = app.get_webview_window("panel") else { return };
-        #[cfg(windows)]
-        let own = w.hwnd().map(|h| h.0 as isize).unwrap_or(0);
-        #[cfg(not(windows))]
-        let own = 0isize;
-        // our own dialogs and lists are not "elsewhere"
-        if !w.is_visible().unwrap_or(false) || w.is_focused().unwrap_or(true) || sys::ours(own) {
-            return;
-        }
-        let _ = w.hide();
-        persist(&app);
-        let _ = app.emit_to("panel", "closed-outside", ());
     });
 }
 
@@ -636,16 +630,17 @@ pub fn run() {
             panel: Mutex::new((418.0, 700.0)),
             in_panel: AtomicBool::new(true),
             dragging: AtomicBool::new(false),
-            keep_open: AtomicBool::new(false),
             pending: Mutex::new(None),
             update: Mutex::new(None),
             updater_ok: AtomicBool::new(false),
         })
-        .invoke_handler(tauri::generate_handler![get_boot, fit, drag_panel, set_pos, reset_pos, hide_panel, set_store, set_option, keep_open, set_hotkey, pause_hotkey, save_levels_file, open_levels_file, refresh_prices, ack_changelog, take_pending, close_window, check_update_now])
+        .invoke_handler(tauri::generate_handler![get_boot, fit, drag_panel, set_pos, reset_pos, hide_panel, set_store, set_option, set_hotkey, pause_hotkey, save_levels_file, open_levels_file, refresh_prices, ack_changelog, take_pending, close_window, check_update_now])
         .on_window_event(|window, event| {
+            // elsewhere there is no click to watch: losing the focus closes the panel
+            #[cfg(not(windows))]
             if let tauri::WindowEvent::Focused(false) = event {
                 if window.label() == "panel" {
-                    close_if_left(window.app_handle().clone());
+                    close_panel_if_shown(window.app_handle());
                 }
             }
             // remember where the user dragged the panel
@@ -688,6 +683,8 @@ pub fn run() {
                     }
                 });
             }
+            #[cfg(windows)]
+            watch_clicks(app.handle().clone());
             if let Err(e) = app.global_shortcut().register(hotkey.as_str()) {
                 log(&format!("could not register hotkey {hotkey}: {e}"));
             }
