@@ -6,6 +6,12 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
 
 ## v0.10.0-beta.3
 
+- Mods the program cannot rate are marked "Unknown" in orange: they are worth 0 points until you set their level. A second click on a level removes the mark.
+  HU: Amit a program nem tud pontozni, az narancssárgán "Nem ismert": 0 pontot ér, amíg be nem állítod a szintjét. A szintre még egyszer kattintva a jelölés lejön.
+- Essence, Alloy and desecrated mods have their own settings tab and default levels.
+  HU: Az Essence, Alloy és desecrated modok saját fület kaptak a beállításokban, alap szintekkel.
+- One search in the settings covers every item type; the origin of a mod is marked in colour.
+  HU: A beállításokban egy kereső néz minden item típust; a modok eredete színes jelölést kapott.
 - The strength of several mods has been fine-tuned.
   HU: Több mod erősségét finomhangoltuk.
 - Close when you click elsewhere: new option under General, off by default.

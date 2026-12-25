@@ -36,7 +36,8 @@ const IRON = [["Greater", "Sanguine Iron", 35], ["Perfect", "Sovereign Iron", 50
 const SKILL_UP = ["GlobalIncreaseMeleeSkillGemLevelWeapon", "GlobalIncreaseProjectileSkillGemLevelWeapon"];
 const PHYS_PAIR = { any: DAMAGE, pts: 4, all: 8, when: "p" }, ELE_PAIR = { any: FLAT_ELE, pts: 4, all: 8, when: "e" };
 // Passion of Aldur (a cheap rune) turns every Cold and Lightning mod of a weapon into Fire, so they count as Fire (Hubi 2026-12-25 12:21)
-const FIRE_PAIR = { any: [...FLAT_ELE, "LocalPhysicalDamage", "LocalPhysicalDamagePercent", "IncreasedWeaponElementalDamagePercent"], needs: FLAT_ELE, pts: 4, all: 8, skill: 3, skillOf: [...SKILL_UP, "EssenceAttackSkillLevel"] };
+// Hubi 14:51: only physical + Flat Fire (with or without % Elemental Damage) is played; three Flat elemental mods without physical ask 5 divine, so no bonus without a physical mod (`also`)
+const FIRE_PAIR = { any: [...FLAT_ELE, "LocalPhysicalDamage", "LocalPhysicalDamagePercent", "IncreasedWeaponElementalDamagePercent"], needs: FLAT_ELE, also: DAMAGE, pts: 4, all: 8, skill: 3, skillOf: [...SKILL_UP, "EssenceAttackSkillLevel"] };
 // bow and 2H Sword: what the market pays for (Hubi 2026-12-25)
 const STRONG_PHYS = { ...PHYS_PAIR, pts: 8, all: 12, trio: 2, skill: 5, skillOf: SKILL_UP };
 // casters (Hubi 2026-12-24): a skill level is the core of a wand / staff, Spirit of a sceptre; the numbers are Claude's

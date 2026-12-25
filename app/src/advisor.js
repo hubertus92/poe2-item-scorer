@@ -23,7 +23,8 @@ const AUG_WEIGHT = 500;
 const AUG_TAGS = new Map(Object.values(TYPES).flatMap((t) => t.augments || []));
 const isAug = (type) => type.startsWith("aug:");
 const NO_CATALYST = "csak akkor ér sokat, ha legalább 2 modot ugyanaz a catalyst erősít";
-const ONE_FLAT = "csak két Flat elemental mod mellett erős";
+const NO_PHYS = "crossbow-n physical mod nélkül kevés embernek kell", NO_PHYS_KEEP = 0.85;
+const ONE_FLAT = "csak két Flat elemental mod, vagy % Physical és egy Flat elemental mod mellett erős";
 const WEAK_DMG = "gyenge a fegyver sebzése, a suffix önmagában keveset ér", CARRY = { full: 15, free: 5, least: 0.3 };
 // Hubi 2026-12-25 14:34: % increased effect of Socketed Augment Items is very strong, but only on an item that is good without it
 const AUG_EFFECT = "LocalSocketItemsEffect", WEAK_REST = "csak egyébként is jó itemen ér sokat";
@@ -145,8 +146,8 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   };
   // only the item types that have a direction take sides
   const sideIn = (S, tx) => { const d = sideOf(tx); return TYPES[S.cls].directions.includes(d) ? d : null; };
-  // base points (0..10) of a mod; `est` = not rated by Hubi, the hand-written rule is used
-  const rate = (S, key, tx) => { const l = levelOf(S, key); return l === 0 ? { p: 0, level: 0, est: false, here: key in S.local } : l ? { p: POINTS[l], level: l, est: false, here: key in S.local } : { p: 10 * fallback(tx), level: 0, est: true }; };
+  // base points (0..10) of a mod; `est` = nobody rated it (no level, or -1): on the item it is worth 0 until the user does, for possible results of a craft step the hand-written rule is used
+  const rate = (S, key, tx) => { const l = levelOf(S, key); return l === 0 ? { p: 0, level: 0, est: false, here: key in S.local } : l > 0 ? { p: POINTS[l], level: l, est: false, here: key in S.local } : { p: 10 * fallback(tx), level: 0, est: true }; };
   // A desecrate-only "Fire and Chaos Resistances" is worth its two halves together (Hubi), each at the tier its roll would be.
   const HYBRID_RES = /% to (Fire|Cold|Lightning) and Chaos Resistances/;
   function hybridRate(S, x) {
@@ -298,7 +299,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       }
       const keys = hit ? hit[1] : ["x:" + normLine(text)];
       const q = 0.6 + 0.4 * (im.roll ?? 0.5);
-      const r = keys.map((k) => (levelOf(S, k) ? rate(S, k, text) : { p: 0, level: 0, none: true }));
+      const r = keys.map((k) => { const l = levelOf(S, k); return l > 0 ? rate(S, k, text) : { p: 0, level: 0, none: !(l >= 0) }; });
       const best = r.reduce((a, o) => (o.p > a.p ? o : a));
       out.push({ x: { text }, keys, p: best.p * q * 0.5 * (r.length > 1 ? 1.3 : 1), level: best.level, none: best.none, here: keys.some((k) => k in S.local), implicit: true, rarity: /Rarity/i.test(text) });
     }
@@ -338,8 +339,8 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
         const less = dpsValue(S, list.filter((y) => y !== x));
         return { x, keys: [x.key], p: 0, pts: 0, level: dps.pts - less.pts >= 5 ? 3 : 1, est: false, here: false, why: [], adds: Math.round(dps.total - less.total), worth: r1(dps.pts - less.pts) };
       }
-      const hy = x.unrated ? null : hybridRate(S, x), r = x.unrated ? { p: 0, level: 0, est: false, here: false } : hy || rate(S, x.key, x.text), p = r.p * (hy ? 1 : x.q);
-      return { x, keys: [x.key], p, pts: p, level: r.level, est: r.est, here: r.here, why: [], rarity: /increased Rarity of Items/i.test(x.text) };
+      const own = S.all.includes(x), hy = x.unrated ? null : hybridRate(S, x), r = x.unrated ? { p: 0, level: 0, est: false, here: false } : hy || rate(S, x.key, x.text), unknown = r.est && own, p = unknown ? 0 : r.p * (hy ? 1 : x.q);
+      return { x, keys: [x.key], p, pts: p, level: r.level, est: r.est, unknown, here: r.here, why: [], rarity: /increased Rarity of Items/i.test(x.text) };
     });
     const implicit = implicitRows(S).map((r) => ({ ...r, pts: r.p, why: [] })), all = [...rows, ...implicit];
     // the user may say that a clashing mod is fine on this one item ("free:" + key in S.local): it keeps its full points
@@ -375,8 +376,11 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
         side = p >= e ? "p" : "e";
         // flat elemental and physical mods do not clash on any attack weapon: both raise the DPS (Hubi 2026-12-25 12:47)
       }
-      // crossbow: % Elemental Damage is strong next to two Flat elemental mods (28 of the 51 that have it), next to physical mods only medium (Hubi 2026-12-25 12:27)
-      if (TYPES[S.cls].mixed && rows.some((r) => DAMAGE.includes(r.x.type)) && rows.some((r) => FLAT_ELE.includes(r.x.type)) && rows.filter((r) => FLAT_ELE.includes(r.x.type)).length < 2) for (const r of rows) if (r.x.type === "IncreasedWeaponElementalDamagePercent" && !r.here && r.level > 2) { lower(r, POINTS[2] / POINTS[r.level], ONE_FLAT); r.level = 2; }
+      // crossbow: % Elemental Damage is strong next to two Flat elemental mods (28 of the 51 that have it), next to physical mods only medium (Hubi 2026-12-25 12:27),
+      // but strong again next to % Physical + a Flat elemental mod (Hubi 14:43: "% phys + flat fire"; Flat Cold / Lightning become Fire with the rune)
+      if (TYPES[S.cls].mixed && rows.some((r) => DAMAGE.includes(r.x.type)) && rows.some((r) => FLAT_ELE.includes(r.x.type)) && rows.filter((r) => FLAT_ELE.includes(r.x.type)).length < 2 && !rows.some((r) => r.x.type === "LocalPhysicalDamagePercent")) for (const r of rows) if (r.x.type === "IncreasedWeaponElementalDamagePercent" && !r.here && r.level > 2) { lower(r, POINTS[2] / POINTS[r.level], ONE_FLAT); r.level = 2; }
+      // crossbow without a physical mod and without a free prefix for one: nobody plays it, its elemental mods are worth less (Hubi 14:51: Próba 7 about 7.9; the 0.85 is fitted to that)
+      if (TYPES[S.cls].mixed && !rows.some((r) => DAMAGE.includes(r.x.type)) && (lockedBy(S) || rows.filter((r) => r.x.gen === "p").length + veiled.p >= S.slots[0])) for (const r of rows) if ((FLAT_ELE.includes(r.x.type) || r.x.type === "IncreasedWeaponElementalDamagePercent") && !r.here && r.level > 1) lower(r, NO_PHYS_KEEP, NO_PHYS);
       for (const r of rows) if (side === "p" && !(TYPES[S.cls].mixed && rows.some((o) => FLAT_ELE.includes(o.x.type))) ? r.x.type === "IncreasedWeaponElementalDamagePercent" : side === "e" && LEECH.test(r.x.type || "")) lower(r, 0.35, "ütközik");
     }
     // Maximum Quality (Hubi): strong only when one catalyst boosts at least two real mods of the item; a level set for this one item wins
@@ -389,7 +393,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       const f = Math.max(0.1, Math.min(1, (evaluate(S, list.filter((x) => x !== r.x), dir, veiled).score - 5) / 2));
       if (f < 1) { lower(r, f, WEAK_REST); r.worth = r.pts; }
     }
-    const others = rows.filter((r) => !r.rarity);
+    const others = rows.filter((r) => !r.rarity && !r.unknown);
     const good = others.reduce((a, r) => a + r.worth, 0) / Math.max(1, others.length);
     const [low, high] = TYPES[S.cls].rarityGate || [2, 4], gate = Math.max(0, Math.min(1, (good - low) / (high - low))); // rarity never lifts a bad ring
     if (gate < 1) for (const r of all) if (r.rarity) lower(r, gate, "a Rarity gyenge modok mellett keveset ér");
@@ -400,7 +404,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     // armour: one lone resist next to a wasted suffix, with no free slot for a second one, is worth half (Hubi 2026-12-24 17:57)
     if (TYPES[S.cls].armour && (lockedBy(S) || !open.s) && !veiled.s) {
       const suffixes = rows.filter((r) => r.x.gen === "s"), resist = suffixes.filter((r) => RESIST.test(r.x.type || ""));
-      if (resist.length === 1 && !resist[0].here && suffixes.some((r) => r !== resist[0] && r.pts < 2)) lower(resist[0], 0.5, LONE);
+      if (resist.length === 1 && !resist[0].here && suffixes.some((r) => r !== resist[0] && r.pts < 2 && !r.unknown)) lower(resist[0], 0.5, LONE);
     }
     // attack weapons are sold by their damage, which comes from the prefixes: suffixes are worth their full points only next to good ones;
     // a free prefix counts as a middling one, it can still become good (Hubi 2026-12-25 13:29)
@@ -429,7 +433,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
         // all three physical prefixes at T4 or better are worth a little more even when the tiers are not good (Hubi 2026-12-25)
         const trio = p.trio && p.when === side ? rows.filter((r) => p.any.includes(r.x.type) && r.x.tier && r.x.tier <= 4 && !r.why.length) : [], more = trio.length > 2 && hit.length < 3 ? p.trio : 0;
         if (more && hit.length < 2) Object.assign(pair, { v: more, keys: trio.map((r) => r.x.key) });
-        if ((p.needs ? hit.some((r) => p.needs.includes(r.x.type)) : p.when === side) && hit.length >= 2) {
+        if ((p.needs ? hit.some((r) => p.needs.includes(r.x.type)) && (!p.also || hit.some((r) => p.also.includes(r.x.type))) : p.when === side) && hit.length >= 2) {
           // + Melee / Projectile Skills in a good tier lift a good physical weapon further (Hubi 2026-12-25: +5 Melee, 375 divine)
           const up = p.skill && rows.find((r) => p.skillOf.includes(r.x.type) && r.x.q >= 0.7 && r.level >= 3 && r.why.every((w) => w === WEAK_DMG));
           Object.assign(pair, { v: r1((hit.length > 2 ? p.all : p.pts) + more + (up ? p.skill * up.x.q : 0)), keys: (more ? trio : hit).map((r) => r.x.key), skill: up ? up.x.key : null });
@@ -526,7 +530,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     if (!drops.length || S.all.some((x) => x.fractured)) return [];
     const fits = (blood[S.cls] || []).filter((b) => !b.attr || S.attrs.includes(b.attr));
     return [...new Set(fits.flatMap((b) => b.vials))].map((vial) => {
-      const pool = fits.filter((b) => b.vials.includes(vial)).map((b) => ({ key: b.key, type: b.key, gen: b.gen, gr: b.gr, text: b.tx.replace(/\n/g, " "), q: 1, m: null, special: true, fractured: true, unrated: !levelOf(S, b.key) }));
+      const pool = fits.filter((b) => b.vials.includes(vial)).map((b) => ({ key: b.key, type: b.key, gen: b.gen, gr: b.gr, text: b.tx.replace(/\n/g, " "), q: 1, m: null, special: true, fractured: true, unrated: !(levelOf(S, b.key) > 0), unknown: !(levelOf(S, b.key) >= 0) }));
       return { type: "vial:" + vial, vial, gen: "s", gr: [], tiers: pool, pool, drops, rated: pool.filter((x) => !x.unrated).length };
     });
   }

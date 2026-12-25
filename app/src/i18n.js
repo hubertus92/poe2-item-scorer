@@ -2,7 +2,7 @@
 // DICT translates the Hungarian strings that are also used as ids (reasons, type rules, groups) or come from data files.
 export const L = { en: false };
 const DICT = {
-  "csak két Flat elemental mod mellett erős": "only strong next to two Flat elemental mods",
+  "csak két Flat elemental mod, vagy % Physical és egy Flat elemental mod mellett erős": "only strong next to two Flat elemental mods, or next to % Physical and one Flat elemental mod",
   "gyenge a fegyver sebzése, a suffix önmagában keveset ér": "the weapon's damage is weak, a suffix is worth little on its own",
   "csak akkor ér sokat, ha legalább 2 modot ugyanaz a catalyst erősít": "it is only worth much if the same catalyst boosts at least 2 mods",
   "% Armour és % Energy Shield együtt ritkán kell egy buildnek, a gyengébbik a pontja harmadát éri": "few builds need % Armour and % Energy Shield together, the weaker one is worth a third",
@@ -16,6 +16,7 @@ const DICT = {
   "gyenge a base, a %-os védelem keveset ad rajta": "weak base, % defence gives little on it",
   "a Rarity gyenge modok mellett keveset ér": "Rarity is worth little next to weak mods",
   "csak egyébként is jó itemen ér sokat": "only worth much on an item that is good without it",
+  "crossbow-n physical mod nélkül kevés embernek kell": "few people want a crossbow without a physical mod",
   "ütközik": "it clashes with another mod",
   "Olcsó": "Cheap", "Közepes": "Medium", "Drága": "Expensive", "Ár nem ismert": "Price unknown",
   "Wandon és Staffon a skill szint a legfontosabb.": "On a Wand or Staff the skill level matters most.",
