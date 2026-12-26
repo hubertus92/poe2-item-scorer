@@ -38,8 +38,15 @@ const RESIST = /^(Fire|Cold|Lightning|Chaos|All|Elemental)Resistances?$/;
 // Which element comes hardly matters, so a missing Fire, Cold or Lightning Resistance is one common goal (Hubi 2026-12-24); Chaos stays apart.
 // A goal made of several mods has them in `types`.
 const ELEMENTAL = ["FireResistance", "ColdResistance", "LightningResistance"], ANY_ELEMENT = "ElementalResistance";
+// The same for "Gain % of Damage as Extra Fire / Cold / Lightning" on staves and wands (Hubi 2026-12-25), only while the user rates
+// them alike; Extra Chaos stays apart.
+const EXTRA = ["DamageGainedAsFire", "DamageGainedAsCold", "DamageGainedAsLightning"], ANY_EXTRA = "DamageGainedAsElemental";
+const FAMILIES = [
+  { any: ANY_ELEMENT, types: ELEMENTAL, re: /to (Fire|Cold|Lightning) Resistance/, plain: "Elemental Resistance", row: "to Elemental Resistance" },
+  { any: ANY_EXTRA, types: EXTRA, re: /as Extra (Fire|Cold|Lightning) Damage/, plain: "as Extra Elemental Damage", row: "as Extra Elemental Damage", alike: true },
+];
 const inGoal = (goal, type) => (goal.types ? goal.types.includes(type) : type === goal.type);
-const anyElement = (base, members) => ({ ...base, type: ANY_ELEMENT, types: members.map((c) => c.type), members, tiers: base.tiers.map((t) => ({ ...t, text: t.text.replace(/to (Fire|Cold|Lightning) Resistance/, "Elemental Resistance") })) });
+const anyElement = (fam, base, members) => ({ ...base, type: fam.any, types: members.map((c) => c.type), members, tiers: base.tiers.map((t) => ({ ...t, text: t.text.replace(fam.re, fam.plain) })) });
 const PERCENT = { FireDamagePercentage: "fire", ColdDamagePercentage: "cold", LightningDamagePercentage: "lightning", IncreasedChaosDamage: "chaos", GlobalIncreaseFireSpellSkillGemLevelWeapon: "fire", GlobalIncreaseColdSpellSkillGemLevelWeapon: "cold", GlobalIncreaseLightningSpellSkillGemLevelWeapon: "lightning", GlobalIncreaseChaosSpellSkillGemLevelWeapon: "chaos", GlobalIncreasePhysicalSpellSkillGemLevelWeapon: "physical" };
 // points of the DPS row at each level, out of an ideal of 40
 const DPS_POINTS = { 4: 30, 3: 21, 2: 12, 1: 3 };
@@ -98,7 +105,7 @@ const HYBRID = ["", "", "a base két védelmen osztozik, ezért ebből a védele
 const WEAK = 0.8, VERY_WEAK = 0.5, FLAT_DEF = /^Local(Base.*|PhysicalDamageReductionRating|EvasionRating|EnergyShield)$/, PCT_DEF = /^Local(Armour|Evasion|EnergyShield|PhysicalDamageReductionRatingPercent|Increased(Armour|Evasion|EnergyShield))/;
 const PURE_PCT = /^Local(PhysicalDamageReductionRatingPercent|EvasionRatingIncreasePercent|EnergyShieldPercent|(Armour|Evasion)And(Evasion|EnergyShield|EvasionAndEnergyShield))$/;
 const PROPS = [["armour", /to Armour/], ["evasion", /to Evasion/], ["energy_shield", /to maximum Energy Shield/]];
-export function createAdvisor({ slim, weights, targeted, special, ratings, prices, tags = {}, touched = {}, implicits = {}, drop = {}, defence = {}, weapons = {}, blood = {}, genesis = {} }) {
+export function createAdvisor({ slim, weights, targeted, special, ratings, prices, tags = {}, touched = {}, implicits = {}, drop = {}, defence = {}, weapons = {}, blood = {}, genesis = {}, keyed = {} }) {
   // what counts as a full DPS: 3 matching T1 prefixes + T1 Attack Speed (middle rolls) on the second strongest base of the type
   const refs = new Map();
   function refOf(cls) {
@@ -327,7 +334,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     return TYPES[S.cls].directions.filter((d) => best < CLEAR_SIDE || sum[d] >= best / 2);
   }
   // one of the type's directions | null (general) used for the score
-  const direction = (S) => (!TYPES[S.cls].directions.length ? null : S.choice === "auto" ? themeOf(S) : S.choice === "general" ? null : S.choice);
+  const direction = (S) => (!TYPES[S.cls].directions.length ? null : S.choice === "auto" ? themeOf(S) : S.choice === "general" || S.choice === "own" ? null : S.choice);
 
   // the item level a buyer needs: the highest tier of any mod this item can have (all mods, whatever their rating: Hubi)
   const needLevel = (S) => {
@@ -471,7 +478,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       if ((must.types.length && !must.types.some((k) => levelOf(S, k) >= 3)) || (must.when && !rows.some((r) => r.x.key === must.when))) continue;
       // a key mod that lifts only some of the other mods (amulet): without a good tier of it those are worth less, the rest is not touched
       if (must.supports) {
-        if (rows.some((r) => is(r.x) && r.x.q >= 0.7 && r.level >= 3 && !r.why.length)) continue;
+        if (rows.some((r) => (is(r.x) || (r.level === 4 && keyed[S.cls]?.has(r.x.key))) && r.x.q >= 0.7 && r.level >= 3 && !r.why.length)) continue;
         const free = (g) => (lockedBy(S) ? 0 : open[g]) + veiled[g], v = r1(rows.filter((r) => must.supports.test(r.x.type || "")).reduce((a, r) => a + r.pts, 0) * (1 - (free("p") || free("s") ? must.open : must.none)));
         if (v) { missing.v = r1(missing.v + v); missing.list.push({ ...must, gen: free("p") ? "p" : "s", v, has: false }); }
         continue;
@@ -598,10 +605,11 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       const one = best.from.length === 1, sc = best.l.map((e) => e.score);
       fams.set(c.type, { ...c, drop: one ? best.from[0] : null, drops: one ? [] : best.from, gain: best.raw - now.raw, side, sum: best.sum, rows: [{ t: c.tiers[0], low: Math.min(...sc), score: Math.max(...sc) }] });
     }
-    const res = ELEMENTAL.map((t) => fams.get(t)).filter(Boolean).sort((a, b) => b.gain - a.gain);
-    if (res.length > 1) {
-      const members = candidates(S, res[0].drop ? without(S, res[0].drop) : S.mods, "s").filter((c) => res.some((o) => o.type === c.type));
-      if (members.length > 1) { res.forEach((o) => fams.delete(o.type)); fams.set(ANY_ELEMENT, anyElement(res[0], members)); }
+    for (const f of FAMILIES) {
+      const res = alike(S, f, f.types.map((t) => fams.get(t)).filter(Boolean).sort((a, b) => b.gain - a.gain));
+      if (res.length < 2) continue;
+      const members = candidates(S, res[0].drop ? without(S, res[0].drop) : S.mods, res[0].gen).filter((c) => res.some((o) => o.type === c.type));
+      if (members.length > 1) { res.forEach((o) => fams.delete(o.type)); fams.set(f.any, anyElement(f, res[0], members)); }
     }
     // on a tie the common goal comes first: it is about three times as likely as a single mod
     const all = [...fams.values()].sort((a, b) => !!b.types - !!a.types).sort((a, b) => b.gain - a.gain || b.sum - a.sum);
@@ -641,6 +649,13 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     return { now, list, removals };
   }
 
+  // the members of a family that may share one row: all of them, or only those rated like the first
+  const alike = (S, f, list) => {
+    if (!f.alike || !list.length) return list;
+    const lv = (c) => rate(S, c.type, (c.tiers[0].text || c.tiers[0].t.text)).level;
+    return list.filter((c) => lv(c) === lv(list[0]));
+  };
+
   // Every other mod the item can get (also the ones only an essence or alloy gives), for users who want one on purpose.
   // `any`: the steps count each hit of the mod, even when the score does not get better.
   // `drops`: the mods it could replace (same side); empty when there is an open slot for it.
@@ -666,8 +681,10 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       if (drops.length && !skip.includes(c.type)) fams.set(c.type, { ...c, drops, any: true });
     }
     // the common elemental goal is in the list too when it was not recommended; the single elements are always there for those who want one
-    const res = ELEMENTAL.map((t) => fams.get(t)).filter(Boolean).sort((a, b) => b.drops.length - a.drops.length), same = res.filter((c) => c.drops.length === res[0].drops.length);
-    if (same.length > 1 && !skip.includes(ANY_ELEMENT)) fams.set(ANY_ELEMENT, anyElement(same[0], same));
+    for (const f of FAMILIES) {
+      const res = alike(S, f, f.types.map((t) => fams.get(t)).filter(Boolean).sort((a, b) => b.drops.length - a.drops.length)), same = res.filter((c) => c.drops.length === res[0].drops.length);
+      if (same.length > 1 && !skip.includes(f.any)) fams.set(f.any, anyElement(f, same[0], same));
+    }
     for (const g of otherworldly(S)) fams.set(g.type, g);
     for (const g of bloodGoals(S)) if (!skip.includes(g.type)) fams.set(g.type, { ...g, any: true });
     for (const c of fams.values()) if (isAug(c.type)) { const [tag, rune] = S.augments.find(([t]) => t === c.tiers[0].m.aug); c.aug = { tag, rune }; }
@@ -1020,8 +1037,10 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     const best = (l) => l.sort((a, b) => b.raw - a.raw);
     let rows = best(candidates(S, S.mods, gen).filter((c) => !isAug(c.type)).map((c) => row(c.type, c.tiers)));
     // fire / cold / lightning are one row, as everywhere (Hubi)
-    const ele = rows.filter((r) => ELEMENTAL.includes(r.type));
-    if (ele.length > 1) rows = best([...rows.filter((r) => !ele.includes(r)), { ...ele[0], tiers: ele[0].tiers.map((x) => ({ ...x, t: { ...x.t, text: x.t.text.replace(/to (Fire|Cold|Lightning) Resistance/, "to Elemental Resistance") } })) }]);
+    for (const f of FAMILIES) {
+      const ele = alike(S, f, rows.filter((r) => f.types.includes(r.type)));
+      if (ele.length > 1) rows = best([...rows.filter((r) => !ele.includes(r)), { ...ele[0], tiers: ele[0].tiers.map((x) => ({ ...x, t: { ...x.t, text: x.t.text.replace(f.re, f.row) } })) }]);
+    }
     const taken = new Set(S.mods.flatMap((x) => x.gr));
     const hybrids = Object.values(mods).filter((m) => m.d === "desecrated" && m.g === gen && m.lv <= S.it.ilvl && HYBRID_RES.test(m.text) && spawnable(m, S.pool.tags) && !m.gr.some((g) => taken.has(g)))
       .map((m) => row(m.t, [{ key: m.t, gen, text: m.text, m, type: m.t, gr: m.gr, lv: m.lv, tier: null, q: 1, fractured: false, desecrated: true }]));
