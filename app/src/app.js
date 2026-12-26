@@ -490,7 +490,9 @@ function groupsHtml(st, n, goal) {
   const lone = st.groups.filter((g) => g.list.length).length === 1;
   return warn + st.groups.filter((g) => g.list.length || g.key !== "dear").map((g) => {
     if (!g.list.length) return `<div class="line group none"><span class="txt"><b>${tx(g.title)}</b> <span class="dim">${RANGE[g.key]}</span></span><span class="sub">${g.key === "cheap" ? (goal.any ? (L.en ? "no such step" : "nincs ilyen lépés") : (L.en ? "none that helps on average" : "nincs, ami átlagban javítana")) : (L.en ? "would not be much better" : "nem lenne sokkal jobb")}</span></div>`;
-    const cards = g.list.map((s) => stepHtml(s, n, goal)).join(""), known = g.list.filter((s) => s.sure && s.goalKnown);
+    // one free slot on an item below the limit, with a much cheaper Exalted beside it: the desecrate is not yet worth it (Hubi 2026-12-26)
+    const early = (s) => isBone(s) && n.score < EARLY_NEED && n.open.p + n.open.s === 1 && st.list.some((o) => o.family.startsWith("ex") && o.cost !== null && s.cost !== null && o.cost <= s.cost * EARLY_PRICE);
+    const cards = g.list.map((s) => stepHtml(s, n, goal) + (early(s) ? `<div class="sub">${L.en ? `Worth it only from ${hu(EARLY_NEED)} points. Try the Exalted first.` : `Csak ${hu(EARLY_NEED)} ponttól éri meg. Előbb az Exaltedet próbáld.`}</div>` : "")).join(""), known = g.list.filter((s) => s.sure && s.goalKnown);
     const best = known.reduce((a, s) => (s.pHit > (a?.pHit ?? -1) ? s : a), null), open = openGroup === null ? lone : openGroup === g.key;
     // closed: only the name, the number of steps and the best chance; what the prices mean is said where the prices are
     const value = best ? (L.en ? `<span class="avg"${tip((L.en ? "The chance of the chosen mod with the best step of this group." : "Ennyi a kiválasztott mod esélye a csoport legjobb lépésével."))}><span class="sub">chance up to</span> <b>${pct(best.pHit)}</b></span>` : `<span class="avg"${tip((L.en ? "The chance of the chosen mod with the best step of this group." : "Ennyi a kiválasztott mod esélye a csoport legjobb lépésével."))}><span class="sub">esély akár</span> <b>${pct(best.pHit)}</b></span>`) : "";
@@ -544,7 +546,7 @@ function render() {
   const label = (v) => (v === "auto" ? T("Általános", "General") : DIR[v]);
   const entry = (v, t, small) => `<button class="entry${chosen === v ? " on4" : ""}" data-v="${esc(v)}">${esc(t)}${small ? ` <span class="dim">${esc(small)}</span>` : ""}</button>`;
   const fold = (key, title, body) => `<button class="entry fold" data-fold="${key}" aria-expanded="${unfolded.has(key)}">${unfolded.has(key) ? "▾" : "▸"} ${title}</button><div class="sublist" data-list="${key}"${unfolded.has(key) ? "" : " hidden"}>${body}</div>`;
-  const trash = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.6 6.5v4.5M9.4 6.5v4.5"/></svg>`;
+  const trash = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.6 6.5v4.5M9.4 6.5v4.5"/></svg>`;
   const menu = entry("auto", label("auto"), autoName ? DIR[autoName] : "")
     + (dirs.length ? fold("other", T("Egyéb", "Other"), dirs.map((v) => entry(v, label(v))).join("")) : "")
     + fold("mine", T("Saját profilok", "My profiles"), profiles.map((p) => `<div class="mybuild">${entry("p:" + p.id, p.name)}<button class="del" data-del="${esc(p.id)}" title="${T("Törlés", "Delete")}" aria-label="${T("Törlés", "Delete")}">${trash}</button></div>`).join("") + `<button class="entry" data-v="+">${T("+ Új profil", "+ New profile")}</button>`);
@@ -635,16 +637,22 @@ function plan() {
   const others = A.others(S, list.map((c) => c.type));
   return { ...g, list, others, unreachable: g.list.length > 0 && !list.length, order: orderOf(g.now, list, others) };
 }
-// Two or more free slots (Hubi 2026-12-24 15:21 and 20:07): the whole way is planned, one mod at a time, looking at the item after each.
+// The next step for an item with free slots. Only this one step is shown (Hubi 2026-12-26 13:11): what comes after it depends on luck,
+// and the program works it out again on the real item when the hotkey is pressed next.
+// Two or more free slots: the whole way is still planned inside, one mod at a time, to choose the first step.
 // - A side omen is only needed while both sides still have room: the last side is filled without one, so the plan counts the price of all steps together.
 // - Desecrate works once per item. A step must help at least as often as it hurts.
 // - From the ways that cost about the same (at most NEAR times or CHEAP div more than the cheapest) the one with the better odds is taken, then the cheaper one, then the one that starts cheaper.
-// The later steps are calculated on the item as it is after a good result of the earlier ones.
-const NEAR = 1.5, CHEAP = 0.1, STEPS_SHOWN = 3, SIDE_OMEN = / \+ Omen of (Sinistral|Dextral) (Exaltation|Necromancy)/;
+// - Under EARLY_UNDER points a much cheaper Exalted goes before the desecrate, even if it hurts more often than it helps (Hubi 2026-12-26):
+//   much cheaper = at most EARLY_PRICE of the desecrate, and better in at least EARLY_ODDS %.
+// One free slot: the tool with the best odds; under EARLY_NEED points no desecrate when an Exalted is much cheaper (a Collarbone only when the item is worth it).
+// An open slot is worth something only because a good mod can go there, so the program never says to keep it empty.
+const EARLY_UNDER = 7, EARLY_PRICE = 0.25, EARLY_ODDS = 25, EARLY_NEED = 6;
+const NEAR = 1.5, CHEAP = 0.1, SIDE_OMEN = / \+ Omen of (Sinistral|Dextral) (Exaltation|Necromancy)/;
 const isBone = (s) => s.name.includes("Desecrate"), bareName = (s) => s.name.replace(SIDE_OMEN, "");
 function orderOf(now, list, others) {
   const room = { ...now.open };
-  if (room.p + room.s < 2 || !(list.length || S.anyway)) return null;
+  if (room.p + room.s < 1 || !(list.length || S.anyway)) return null;
   const adds = (l, o, gen) => [...l.filter((c) => c.gen === gen && !c.drop && !c.drops?.length && !c.swap && !c.vial).map((c) => ({ c, v: Math.max(...c.rows.map((r) => r.score)) })),
     ...o.filter((c) => c.gen === gen && !c.drops.length && !c.vial && !c.other && !c.aug && !c.swap).map((c) => ({ c, v: c.score }))].sort((a, b) => b.v - a.v).map((x) => x.c).filter((c, i, l) => !l.some((o) => o.types?.includes(c.type)));
   // the tools that put one random mod on a side of this item and take nothing off
@@ -661,23 +669,23 @@ function orderOf(now, list, others) {
     const step = [st.list, st.found || []].map((l) => l.filter(usable).sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity))[0]).find(Boolean);
     // under 10% it is too long a shot to start with (Hubi 2026-12-25): the general planning below decides then
     if (!step || (step.sure && step.goalKnown && step.pHit < 0.1)) continue;
-    const first = { gen: must.gen, step, both, slot: must.gen + 0, aims: [plainName(goal)] }, steps = [first];
+    const first = { gen: must.gen, step, both, slot: must.gen + 0, aims: [plainName(goal)] };
     // one mod can fill the need (Movement Speed), or a whole group (any + Spell Skills, any defence mod)
     const group = !!must.match || must.types.length > 1, label = group ? tx(must.name) : plainName(goal);
     // without a known chance all of the group are named; with one, only the mod the chance belongs to
     if (group && !(step.sure && step.goalKnown)) first.aims = adds(list, others, must.gen).filter((c) => (c.types || [c.type]).some(is)).slice(0, 3).map(plainName);
-    const left = { ...room, [must.gen]: room[must.gen] - 1 }, other = must.gen === "p" ? "s" : "p", g = left[other] ? other : must.gen;
-    const aim = step.typical.aim;
-    if (!S.desecrated && left[g] && aim) {
-      const item = A.withMod(S, aim), n = A.goals(item), open = left.p > 0 && left.s > 0;
-      const good = adds(n.list, adds(n.list, [], g).length ? [] : A.others(item, n.list.map((c) => c.type)), g);
-      const bones = good.length ? toolsOf(item, good[0]).filter((s) => isBone(s) && SIDE_OMEN.test(s.name) === open && s.cost !== null && s.cost <= WARN && s.pc[0] >= s.pc[2]) : [];
-      const low = Math.min(...bones.map((s) => s.cost)), next = bones.filter((s) => s.cost <= Math.max(low * NEAR, low + CHEAP) + 1e-9).sort((a, b) => Math.round((b.pc[0] - b.pc[2] - a.pc[0] + a.pc[2]) / 3) || a.cost - b.cost)[0];
-      if (next) steps.push({ gen: g, step: next, both: open, slot: g + (g === must.gen ? 1 : 0), aims: good.slice(0, 3).map(plainName) });
-    }
-    return { steps, must: label, desecrated: S.desecrated, total: steps.every((x) => x.step.cost !== null) ? steps.reduce((a, x) => a + x.step.cost, 0) : null, room: room.p + room.s };
+    return { ...first, must: label };
   }
-  const tools = {}, blocked = [];
+  // named as good to get: only what lifts the score (from `from` points on), the best three
+  const top = (c) => c.score ?? Math.max(...c.rows.map((r) => r.score)), named = (l, from) => { const up = l.filter((c) => top(c) > now.score && Math.round(top(c) * 10) / 10 >= from); return (up.length ? up : l.slice(0, 1)).slice(0, 3).map(plainName); };
+  if (room.p + room.s === 1) {
+    const gen = room.p ? "p" : "s", good = adds(list, others, gen);
+    const all = good.length ? toolsOf(S, good[0]).filter((s) => !SIDE_OMEN.test(s.name) && !/Perfect|Catalys|Ancient/.test(s.name) && s.cost !== null && s.cost <= WARN) : [];
+    const ex = Math.min(...all.filter((s) => !isBone(s)).map((s) => s.cost));
+    const step = all.filter((s) => !isBone(s) || (!S.desecrated && (now.score >= EARLY_NEED || ex > s.cost * EARLY_PRICE))).sort((a, b) => Math.round((b.pc[0] - b.pc[2] - a.pc[0] + a.pc[2]) / 3) || a.cost - b.cost)[0];
+    return step ? { gen, step, slot: gen + 0, aims: named(good, 0), last: true } : null;
+  }
+  const tools = {}, early = [];
   for (const g of ["p", "s"]) {
     tools[g] = [];
     if (!room[g]) continue;
@@ -685,9 +693,11 @@ function orderOf(now, list, others) {
     if (!all.length) return null;
     for (const s of all) {
       const bare = A.costOf(bareName(s).split(" + "));
-      if (s.cost !== null && bare !== null && s.cost <= WARN && s.pc[0] >= s.pc[2]) tools[g].push({ s, omen: s.cost, bare, bone: isBone(s), good: s.pc[0] - s.pc[2] });
+      if (s.cost === null || bare === null || s.cost > WARN) continue;
+      const t = { s, omen: s.cost, bare, bone: isBone(s), good: s.pc[0] - s.pc[2] };
+      if (s.pc[0] >= s.pc[2]) tools[g].push(t);
+      if (!t.bone && s.family.startsWith("ex") && !/Perfect|Catalys/.test(s.name) && s.pc[0] >= EARLY_ODDS) early.push({ g, t });
     }
-    if (!tools[g].length) blocked.push(g);
   }
   const plans = [];
   const walk = (left, path, bone, cost, good) => {
@@ -704,24 +714,21 @@ function orderOf(now, list, others) {
   const most = Math.max(...plans.map((x) => x.full)), full = plans.filter((x) => x.full === most), low = Math.min(...full.map((x) => x.cost));
   const first = (x) => (room.p && room.s ? x.path[0].t.omen : x.path[0].t.bare);
   const best = full.filter((x) => x.cost <= Math.max(low * NEAR, low + CHEAP) + 1e-9).sort((a, b) => Math.round((b.good - a.good) / 3) || a.cost - b.cost || first(a) - first(b))[0];
-  // now step by step, with the real numbers
-  const steps = [], used = { p: 0, s: 0 };
-  let item = S, g0 = { list, others };
-  for (const { g, t } of best.path.slice(0, STEPS_SHOWN)) {
-    const good = adds(g0.list, g0.others, g), both = room.p > used.p && room.s > used.s;
-    const step = good.length && toolsOf(item, good[0]).find((s) => bareName(s) === bareName(t.s) && SIDE_OMEN.test(s.name) === both);
-    if (!step || step.cost === null) break;
-    steps.push({ gen: g, step, both, slot: g + used[g], aims: good.slice(0, 3).map(plainName) });
-    used[g]++;
-    if (steps.length === Math.min(best.path.length, STEPS_SHOWN) || !step.typical.aim) break;
-    item = A.withMod(item, step.typical.aim, isBone(step));
-    // the list of all mods takes long: only when the ideas have none for the next side
-    const n = A.goals(item), next = best.path[steps.length].g;
-    g0 = { list: n.list, others: adds(n.list, [], next).length ? [] : A.others(item, n.list.map((c) => c.type)) };
+  let way = best.path, firstEx = false;
+  if (now.score < EARLY_UNDER && way[0].t.bone) {
+    const price = (t) => (room.p && room.s ? t.omen : t.bare), bone = way[0];
+    // the better odds first, then the cheaper one; the desecrate keeps its side while a slot is left there
+    for (const ex of early.filter((x) => price(x.t) <= price(bone.t) * EARLY_PRICE).sort((a, b) => b.t.good - a.t.good || price(a.t) - price(b.t))) {
+      const left = { ...room, [ex.g]: room[ex.g] - 1 };
+      const next = left[bone.g] ? bone : ["p", "s"].flatMap((g) => (left[g] ? tools[g].filter((t) => t.bone).map((t) => ({ g, t })) : [])).sort((a, b) => b.t.good - a.t.good)[0];
+      if (next) { way = [ex, next]; firstEx = true; break; }
+    }
   }
-  if (!steps.length) return null;
-  const need = Math.max(CRAFT_FROM, now.score), rest = ["p", "s"].filter((g) => room[g] > used[g]);
-  return { steps, need, both: room.p > 0 && room.s > 0, total: steps.reduce((a, x) => a + x.step.cost, 0), leave: rest.filter((g) => blocked.includes(g)), later: best.path.length > steps.length ? [] : rest.filter((g) => !blocked.includes(g)), more: best.path.length > steps.length, reach: steps[0].step.dist.reduce((a, [p, sc]) => a + (Math.round(sc * 10) / 10 >= need ? p : 0), 0) };
+  const { g, t } = way[0], good = adds(list, others, g), both = room.p > 0 && room.s > 0;
+  const step = good.length && toolsOf(S, good[0]).find((s) => bareName(s) === bareName(t.s) && SIDE_OMEN.test(s.name) === both);
+  if (!step || step.cost === null) return null;
+  const need = Math.max(CRAFT_FROM, now.score);
+  return { gen: g, step, slot: g + 0, aims: named(good, firstEx ? EARLY_NEED : 0), need, reach: step.dist.reduce((a, [p, sc]) => a + (Math.round(sc * 10) / 10 >= need ? p : 0), 0) };
 }
 // why ideas are shown below the limit, with this item's own facts
 function promiseNote(n) {
@@ -733,39 +740,15 @@ function promiseNote(n) {
 }
 function orderHtml() {
   if (!G.order) return "";
-  const { steps, need, both, total, leave, later, more, reach } = G.order, en = L.en, side = (g) => GEN[g].toLowerCase();
-  if (reach < 0.01 && need > G.now.score) return `<h4>${en ? "Suggested order" : "Javasolt sorrend"}</h4><div class="order"><div class="gate">${en ? `One step will not take this item to ${hu(need)} points, so better not spend on it.` : `Egy lépéssel ez az item nem jut el ${hu(need)} pontig, ezért inkább ne költs rá.`}</div></div>`;
-  const row = ({ gen, step, slot, aims, both: omen }, i) => {
-    const free = both && !omen ? `<div class="dim">${en ? `No side omen needed: only a ${side(gen)} slot is free by then.` : `Ide már nem kell omen, mert addigra csak ${side(gen)} hely marad szabadon.`}</div>` : "";
-    return `<div class="turn" data-fill="${slot}!"><b>${i + 1}.</b><div><div><b>${GEN[gen]}</b> · ${priceOf(step)}</div>${materials(step.name)}${free}<div>${en ? "Good to get" : "Jó, ha ez jön"}: <b>${aims.map(esc).join(", ")}</b></div><div class="legend"><span class="up">${step.pc[0]}% ${en ? "better" : "jobb"}</span><span class="same">${step.pc[1]}% ${en ? "same" : "ugyanolyan"}</span><span class="down">${step.pc[2]}% ${en ? "worse" : "rosszabb"}</span></div></div></div>`;
-  };
-  const gate = (t) => `<div class="gate">${t}</div>`;
-  if (G.order.must) return mustHtml(row, gate);
-  const check = steps.length > 1 || later.length || more ? gate(en ? `Then press the hotkey on the item again. <b>Go on only if it has at least ${hu(need)} points</b> (${pct(reach)} chance). If less, stop here.` : `Ezután nyomd meg újra a hotkeyt az itemen. <b>Csak akkor folytasd, ha legalább ${hu(need)} pontos</b> (${pct(reach)} esély). Ha kevesebb, itt állj meg.`) : "";
-  const again = gate(en ? "Look at it with the hotkey again, and go on only if it did not get worse." : "Nézd meg újra a hotkeyjel, és csak akkor folytasd, ha nem lett rosszabb.");
-  const end = [
-    more && gate(en ? "There is room for more after this. Press the hotkey again for the next step." : "Ezután még van szabad hely. A következő lépéshez nyomd meg újra a hotkeyt."),
-    later.length && gate(en ? `There is still a free ${later.map(side).join(" and ")} slot after this. Only an Exalted Orb can go there (desecrate works once per item), and now it would more likely hurt. Check with the hotkey then.` : `Ezután még marad szabad ${later.map(side).join(" és ")} hely. Oda már csak Exalted Orb jöhet (desecrate egy itemen csak egyszer használható), és az most inkább rontana. Nézd meg akkor a hotkeyjel.`),
-    leave.length && gate(en ? `Leave the free ${leave.map(side).join(" and ")} slot empty: a bad mod is more likely there now.` : `A szabad ${leave.map(side).join(" és ")} helyet hagyd üresen, mert oda most inkább rossz mod jönne.`),
-  ].filter(Boolean).join("");
-  const why = en ? `The item has ${G.now.open.p + G.now.open.s} free slots. Fill them one at a time: if the first fails, you need not pay for the rest.\n\nThe order looks at the price of all steps together and at how often they help. ${both ? "While both a prefix and a suffix slot are free, an omen chooses the side. The last side needs no omen.\n\n" : ""}The percentages show how the item turns out after that step. From the second step on they count with a good result before.` : `Az itemen ${G.now.open.p + G.now.open.s} szabad hely van. Egyszerre csak egyet tölts fel: ha az első nem sikerül, a többire már nem kell költened.\n\nA sorrend az összes lépés együttes árát nézi, és azt, hogy milyen gyakran javítanak. ${both ? "Amíg prefix és suffix hely is szabad, omen választja ki az oldalt. Az utolsó oldalhoz már nem kell omen.\n\n" : ""}A százalékok azt mutatják, milyen lesz az item az adott lépés után. A második lépéstől azzal számolnak, hogy az előző jól sikerült.`;
-  const sum = steps.length > 1 ? `<div class="dim" style="margin-top:8px">${en ? "All steps together" : "A lépések együtt"}: ${priceOf({ cost: total })}</div>` : "";
-  return `<h4>${en ? "Suggested order" : "Javasolt sorrend"}${info(why)}</h4><div class="order">${steps.map((x, i) => row(x, i) + (i === 0 ? check : i < steps.length - 1 ? again : "")).join("")}${end}${sum}</div>`;
-}
-// the order when a must-have mod is missing: try for it first, go on only if it came
-function mustHtml(row, gate) {
-  const { steps, must, desecrated, total, room } = G.order, en = L.en, [first, second] = steps, s = first.step, name = esc(must);
-  const range = (a, b) => (hu(a) === hu(b) ? hu(a) : `${hu(a)}–${hu(b)}`);
-  const known = s.sure && s.goalKnown, hit = known ? [s.hitLow, s.hitHigh] : s.range?.hit;
-  const odds = `<div>${en ? "Chance" : "Esélye"}: <b>${known ? pct(s.pHit) : en ? "not known" : "nem ismert"}</b></div>${hit ? `<div>${en ? "If it hits" : "Ha bejön"}: <b class="up">${range(...hit)}</b> ${en ? "points" : "pont"}</div>` : ""}`;
-  const head = `<div class="turn" data-fill="${first.slot}!"><b>1.</b><div><div><b>${GEN[first.gen]}</b> · ${priceOf(s)}</div>${materials(s.name)}<div>${en ? "Good to get" : "Jó, ha ez jön"}: <b>${name}</b></div>${odds}</div></div>`;
-  const stop = en ? `Then press the hotkey on the item again. <b>Go on only if ${name} came.</b> If not, stop here and spend no more on it.` : `Ezután nyomd meg újra a hotkeyt az itemen. <b>Csak akkor folytasd, ha a ${name} bejött.</b> Ha nem, itt állj meg, és ne költs rá többet.`;
-  const echo = second && !/Abyssal Echoes/.test(second.step.name) ? `<div class="dim" style="margin-top:6px">${en ? "If the item is good enough by then, you can weigh adding an Omen of Abyssal Echoes (one reroll of the offers)." : "Ha addigra elég jó az item, mérlegelheted mellé az Omen of Abyssal Echoes-t is (egyszer újradobhatod vele az ajánlatokat)."}</div>` : "";
-  const end = second ? (room > 2 ? gate(en ? "There is room for more after this. Press the hotkey again for the next step." : "Ezután még van szabad hely. A következő lépéshez nyomd meg újra a hotkeyt.") : "")
-    : gate(desecrated ? (en ? "The item already has a desecrated mod, so no desecrate step follows. If it came, press the hotkey again to see what is next." : "Az itemen már van desecrated mod, ezért desecrate lépés nem jön utána. Ha bejött, a hotkeyjel nézd meg, mi következhet.") : (en ? "If it came, press the hotkey again to see what is next." : "Ha bejött, a hotkeyjel nézd meg, mi következhet."));
-  const why = en ? `Without ${must} the other mods are worth little, so it comes first, with the cheap Exalted Orb. It often misses, but then little money is lost.${second ? " The desecrate works only once per item, so it is kept for after a hit." : ""}` : `${must} nélkül a többi mod keveset ér, ezért ez jön elsőnek, az olcsó Exalted Orbbal. Sokszor nem jön be, de akkor kevés pénz veszett el.${second ? " A desecrate egy itemen csak egyszer használható, ezért azt a találat utánra hagyjuk." : ""}`;
-  const sum = second && total !== null ? `<div class="dim" style="margin-top:8px">${en ? "All steps together" : "A lépések együtt"}: ${priceOf({ cost: total })}</div>` : "";
-  return `<h4>${en ? "Suggested order" : "Javasolt sorrend"}${info(why)}</h4><div class="order">${head}${gate(stop)}${second ? row(second, 1) + echo : ""}${end}${sum}</div>`;
+  const { gen, step, slot, aims, must, last, need, reach } = G.order, en = L.en, title = en ? "Next step" : "Következő lépés";
+  if (reach < 0.01 && need > G.now.score) return `<h4>${title}</h4><div class="order"><div class="gate">${en ? `One step will not take this item to ${hu(need)} points, so better not spend on it.` : `Egy lépéssel ez az item nem jut el ${hu(need)} pontig, ezért inkább ne költs rá.`}</div></div>`;
+  // the numbers stay in the bubble: the box itself only says what to use and what to hope for
+  const odds = must ? (step.sure && step.goalKnown ? (en ? `Chance of ${must}: ${pct(step.pHit)}.` : `A ${must} esélye: ${pct(step.pHit)}.`) : "")
+    : en ? `Chance that the item gets better: ${step.pc[0]}%.` : `${step.pc[0]}% eséllyel lesz jobb az item.`;
+  const why = (odds ? odds + "\n\n" : "") + (must ? (en ? `Without ${must} the other mods are worth little, so it comes first.` : `${must} nélkül a többi mod keveset ér, ezért ez jön elsőnek.`)
+    : isBone(step) ? (en ? "Desecrate works only once per item." : "Desecrate egy itemen csak egyszer használható.")
+    : en ? "An Exalted is cheap, so little money is lost if it misses." : "Az Exalted olcsó, így kevés pénz vész el, ha nem jön be.");
+  return `<h4>${title}${info(why)}</h4><div class="order"><div class="turn" style="grid-template-columns:minmax(0,1fr)" data-fill="${slot}!"><div><div><b>${GEN[gen]}</b> · ${priceOf(step)}</div>${materials(step.name)}<div>${en ? "Goal" : "Cél"}: <b>${must ? esc(must) : aims.map(esc).join(", ")}</b></div></div></div>${last ? "" : `<div class="gate">${en ? "Then score it again, and I will show the next step." : "Utána pontozd újra, és mutatom a következő lépést."}</div>`}</div>`;
 }
 // Another profile or build that scores the item much higher: at least MUCH points more and at least WORTH.
 const MUCH = 1.5, WORTH = 6;
@@ -1231,7 +1214,7 @@ function importLevels(json) {
 }
 
 // ---- help
-const ISSUES = "https://github.com/hubertus92/poe2-item-scorer/issues", DISCORD = "https://discord.gg/TWQjbKbwtS";
+const ISSUES = "https://github.com/hubertus92/poe2-item-scorer/issues/new?template=bug_report.yml", DISCORD = "https://discord.gg/TWQjbKbwtS";
 function drawHelp() {
   const sec = (h, body) => `<h3>${h}</h3>${body}`, p = (hu_, en) => `<p>${T(hu_, en)}</p>`;
   const mark = (sample, hu_, en) => `<div class="hm"><span>${sample}</span><span>${T(hu_, en)}</span></div>`;
@@ -1306,9 +1289,15 @@ function tourShow() {
 }
 
 // ---- footer, keys
+// footer icons: plain one-colour marks, they take the colour of the other footer links
+const ICON = {
+  discord: "M13.55 3.04A13.2 13.2 0 0 0 10.29 2l-.4.82a12.2 12.2 0 0 0-3.78 0L5.7 2a13.2 13.2 0 0 0-3.26 1.04C.38 6.13-.18 9.14.1 12.1a13.3 13.3 0 0 0 4 2.02l.86-1.4a8.6 8.6 0 0 1-1.35-.65l.33-.26a9.5 9.5 0 0 0 8.12 0l.33.26c-.43.26-.88.47-1.35.65l.86 1.4a13.3 13.3 0 0 0 4-2.02c.34-3.43-.57-6.41-2.35-9.06zM5.35 10.3c-.79 0-1.43-.72-1.43-1.61s.63-1.62 1.43-1.62c.81 0 1.45.73 1.43 1.62 0 .89-.63 1.61-1.43 1.61zm5.3 0c-.79 0-1.43-.72-1.43-1.61s.63-1.62 1.43-1.62c.81 0 1.45.73 1.43 1.62 0 .89-.62 1.61-1.43 1.61z",
+  github: "M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z",
+};
+const iconLink = (url, name, tip) => `<a class="ficon" href="${url}" target="_blank" rel="noopener" title="${tip}" aria-label="${tip}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="${ICON[name]}"/></svg></a>`;
 function labels() {
   document.documentElement.lang = L.en ? "en" : "hu";
-  $("foot").innerHTML = `<span>${VERSION}</span> · <a href="#" id="fhelp">? ${T("Súgó", "Help")}</a> · <a href="#" id="gear">⚙ ${T("Beállítások", "Settings")}</a>${updateReady ? ` · <span class="up" data-tip="${esc(T("Letöltve. Ha kilépsz a programból (tálca ikon, Quit), feltelepül.", "Downloaded. It is installed when you quit the program (tray icon, Quit)."))}">⬆ v${esc(updateReady)}</span>` : ""} <a href="#" id="fclose">✕ ${T("Bezár", "Close")} (Esc)</a>`;
+  $("foot").innerHTML = `<span title="${VERSION}">v${BOOT.version}</span> <a href="#" id="fhelp">? ${T("Súgó", "Help")}</a> <a href="#" id="gear">⚙ ${T("Beállítások", "Settings")}</a>${updateReady ? ` <span class="up" data-tip="${esc(T("Letöltve. Ha kilépsz a programból (tálca ikon, Quit), feltelepül.", "Downloaded. It is installed when you quit the program (tray icon, Quit)."))}">⬆ v${esc(updateReady)}</span>` : ""} <span class="ficons">${iconLink(DISCORD, "discord", T("Discord: kérdés, ötlet", "Discord: questions, ideas"))}${iconLink(ISSUES, "github", T("GitHub: hibajelentés", "GitHub: report a bug"))}</span> <a href="#" id="fclose">✕ ${T("Bezár", "Close")} (Esc)</a>`;
   $("fhelp").onclick = (e) => { e.preventDefault(); openHelp(); }; $("gear").onclick = (e) => { e.preventDefault(); openSettings("general"); }; $("fclose").onclick = (e) => { e.preventDefault(); closePanel(); };
   $("find").placeholder = T("Keresés minden itemtípusban, pl. ring life vagy essence", "Search every item type, e.g. ring life or essence");
   $("wintitle").textContent = T("Beállítások", "Settings"); $("helptitle").textContent = T("Súgó", "Help");

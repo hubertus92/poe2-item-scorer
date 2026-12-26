@@ -5,6 +5,6 @@
   "permissions": [
     "core:default",
     "updater:default",
-    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://pathofexile2.com/trade/search/poe2/*" }, { "url": "https://github.com/hubertus92/poe2-item-scorer/issues" }, { "url": "https://discord.gg/TWQjbKbwtS" }] }
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://pathofexile2.com/trade/search/poe2/*" }, { "url": "https://github.com/hubertus92/poe2-item-scorer/issues/new?template=bug_report.yml" }, { "url": "https://discord.gg/TWQjbKbwtS" }] }
   ]
 }

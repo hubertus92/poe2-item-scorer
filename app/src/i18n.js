@@ -16,6 +16,8 @@ const DICT = {
   "gyenge a base, kevés a védelem rajta": "weak base, little defence on it",
   "gyenge a base, a %-os védelem keveset ad rajta": "weak base, % defence gives little on it",
   "a Rarity gyenge modok mellett keveset ér": "Rarity is worth little next to weak mods",
+  "gyenge suffixek mellett a Rarity keveset ér": "Rarity is worth little next to weak suffixes",
+  "gyenge itemen a Rarity keveset ér": "Rarity is worth little on a weak item",
   "csak egyébként is jó itemen ér sokat": "only worth much on an item that is good without it",
   "crossbow-n physical mod nélkül kevés embernek kell": "few people want a crossbow without a physical mod",
   "ütközik": "it clashes with another mod",

@@ -4,6 +4,15 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.10.0-beta.6
+
+- "Next step" box instead of the suggested order: it shows only what to do now, with its price; a cheap Exalted comes before an expensive desecrate.
+  HU: „Következő lépés” doboz a javasolt sorrend helyett: csak azt mutatja, mit csinálj most, az árával; az olcsó Exalted megelőzi a drága desecrate-et.
+- Rarity on armour counts more realistically: it lifts a very good item a lot, a middling one a little, a bad one not at all.
+  HU: Az armorokon a Rarity reálisabban számít: nagyon jó itemet sokat emel, közepeset keveset, rosszat semennyit.
+- Discord and GitHub links in the bottom row; the GitHub one opens the bug report form.
+  HU: Discord és GitHub link az alsó sorban; a GitHub a hibajelentő űrlapot nyitja meg.
+
 ## v0.10.0-beta.5
 
 - Craft ideas also below 5 points, when the item already has two good mods and a free slot; a note says why.

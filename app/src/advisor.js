@@ -29,6 +29,9 @@ const WEAK_DMG = "gyenge a fegyver sebzése, a suffix önmagában keveset ér", 
 // Hubi 2026-12-25 14:34: % increased effect of Socketed Augment Items is very strong, but only on an item that is good without it
 const AUG_EFFECT = "LocalSocketItemsEffect", WEAK_REST = "csak egyébként is jó itemen ér sokat";
 const ARMOUR_ES = "% Armour és % Energy Shield együtt ritkán kell egy buildnek, a gyengébbik a pontja harmadát éri";
+const LOCAL_DEFENCE = /^Local.*(Armour|Evasion|EnergyShield|PhysicalDamageReduction)/;
+const RARITY_ARMOUR = new Set(["Boots", "Gloves", "Helmet", "Body Armour"]); // on a body armour only a Grasping Mail can have it
+const RARITY = /increased Rarity of Items/i, RARITY_MODS = "a Rarity gyenge modok mellett keveset ér", RARITY_SUFFIX = "gyenge suffixek mellett a Rarity keveset ér", RARITY_ITEM = "gyenge itemen a Rarity keveset ér";
 const THIRD = "a harmadik resist fél pontot ér, mert más mod többet érne a helyén";
 const OWN_CRIT = /^(Attack|Spell)?CriticalStrike(Chance|Multiplier)$/, MINION_SKILL = /MinionSpellSkillGemLevel/;
 export const MINION_CRIT = "minion itemen a saját crit gyenge, mert a minionokra nem hat";
@@ -359,7 +362,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
         return { x, keys: [x.key], p: 0, pts: 0, level: dps.pts - less.pts >= 5 ? 3 : 1, est: false, here: false, why: [], adds: Math.round(dps.total - less.total), worth: r1(dps.pts - less.pts) };
       }
       const own = S.all.includes(x), hy = x.unrated ? null : hybridRate(S, x), r = x.unrated ? { p: 0, level: 0, est: false, here: false } : hy || rate(S, x.key, x.text), unknown = r.est && own, p = unknown ? 0 : r.p * (hy ? 1 : x.q);
-      return { x, keys: [x.key], p, pts: p, level: r.level, est: r.est, unknown, here: r.here, why: [], rarity: /increased Rarity of Items/i.test(x.text) };
+      return { x, keys: [x.key], p, pts: p, level: r.level, est: r.est, unknown, here: r.here, why: [], rarity: RARITY.test(x.text) };
     });
     const implicit = implicitRows(S).map((r) => ({ ...r, pts: r.p, why: [] })), all = [...rows, ...implicit];
     // the user may say that a clashing mod is fine on this one item ("free:" + key in S.local): it keeps its full points
@@ -417,7 +420,26 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     const others = rows.filter((r) => !r.rarity && !r.unknown);
     const good = others.reduce((a, r) => a + r.worth, 0) / Math.max(1, others.length);
     const [low, high] = TYPES[S.cls].rarityGate || [2, 4], gate = Math.max(0, Math.min(1, (good - low) / (high - low))); // rarity never lifts a bad ring
-    if (gate < 1) for (const r of all) if (r.rarity) lower(r, gate, "a Rarity gyenge modok mellett keveset ér");
+    // armour (Hubi 2026-12-26): Rarity lifts a very good item a lot, a middling one a little, a bad one not at all.
+    // It keeps the smallest of: the rarityGate share, what the two best other suffixes allow (a third resist counts half,
+    // an empty slot as a middling mod, an unknown mod is left out), and what the item's score without Rarity allows.
+    if (RARITY_ARMOUR.has(S.cls) && rows.some((r) => r.rarity)) {
+      const sfx = rows.filter((r) => r.x.gen === "s" && !r.rarity && !r.unknown), res = sfx.filter((r) => RESIST.test(r.x.type || "")).sort((a, b) => b.worth - a.worth);
+      const v = sfx.map((r) => (res.indexOf(r) >= 2 ? r.worth / 2 : r.worth)).sort((a, b) => b - a).slice(0, 2);
+      const want = Math.max(0, 2 - rows.filter((r) => r.x.gen === "s" && !r.rarity && r.unknown).length);
+      while (v.length < want) v.push(lockedBy(S) ? 0 : 3);
+      const part = (n, from, over) => Math.max(0, Math.min(1, (n - from) / over));
+      const side = v.length ? part(0.75 * v[0] + 0.25 * (v[1] ?? v[0]), 2.3, 4.7) : 1; // the best one counts most (Hubi 2026-12-26)
+      const whole = part(evaluate(S, list.filter((x) => !RARITY.test(x.text) && !rows.some((r) => r.x === x && r.unknown)), dir, veiled).score, 3.9, 2.2);
+      let g = Math.min(gate, side, whole);
+      // only a pure Energy Shield helmet on a good base is bought for its defence too: there the Rarity keeps its value next to two
+      // defence prefixes. Armour / Evasion and hybrid helmets follow the rule of the other armour pieces (Hubi's trade checks 2026-12-26)
+      if (S.cls === "Helmet" && S.attrs.length === 1 && S.attrs[0] === "int" && implicitRows(S).some((r) => r.base && r.level >= 3)) {
+        const def = rows.filter((r) => r.x.gen === "p" && LOCAL_DEFENCE.test(r.x.type || "")).map((r) => r.worth).sort((a, b) => b - a);
+        g = Math.max(g, part(def[1] ?? 0, 1.5, 1.5));
+      }
+      if (g < 1) for (const r of all) if (r.rarity && !r.here) lower(r, g, whole < Math.min(side, gate) ? RARITY_ITEM : side < gate ? RARITY_SUFFIX : RARITY_MODS);
+    } else if (gate < 1) for (const r of all) if (r.rarity) lower(r, gate, RARITY_MODS);
     if (TYPES[S.cls].thirdResist) rows.filter((r) => RESIST.test(r.x.type || "")).sort((a, b) => b.pts - a.pts).slice(2).forEach((r) => lower(r, 0.5, THIRD));
     const used = { p: veiled.p, s: veiled.s };
     for (const x of list) used[x.gen]++;
@@ -425,7 +447,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     // armour: one lone resist next to a wasted suffix, with no free slot for a second one, is worth half (Hubi 2026-12-24 17:57)
     if (TYPES[S.cls].armour && (lockedBy(S) || !open.s) && !veiled.s) {
       const suffixes = rows.filter((r) => r.x.gen === "s"), resist = suffixes.filter((r) => RESIST.test(r.x.type || ""));
-      if (resist.length === 1 && !resist[0].here && suffixes.some((r) => r !== resist[0] && r.pts < 2 && !r.unknown)) lower(resist[0], 0.5, LONE);
+      if (resist.length === 1 && !resist[0].here && suffixes.some((r) => r !== resist[0] && r.pts < 2 && !r.unknown && !(r.rarity && r.worth >= 2))) lower(resist[0], 0.5, LONE);
     }
     // attack weapons are sold by their damage, which comes from the prefixes: suffixes are worth their full points only next to good ones;
     // a free prefix counts as a middling one, it can still become good (Hubi 2026-12-25 13:29)
@@ -1011,7 +1033,9 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     const order = (a, b) => step(b) - step(a) || b.avg - a.avg;
     // a step is only offered when the ring gets better on average and is not more likely to get worse than better
     // Exalted takes nothing away, so with an open slot it is always listed with its chance
-    const worth = (s) => goal.any || !s.sure || s.family.startsWith("ex") || s.family === "cat" || (s.avg > nowAvg && s.pc[0] >= s.pc[2]);
+    // From 6 points a desecrate into a free slot is listed too, even if a weak mod is more likely: the open slot is there to be filled (Hubi 2026-12-26)
+    const fills = (s) => s.family.startsWith("des") && !s.takes && now.score >= 6 && s.pc[0] > 0;
+    const worth = (s) => goal.any || !s.sure || s.family.startsWith("ex") || s.family === "cat" || fills(s) || (s.avg > nowAvg && s.pc[0] >= s.pc[2]);
     const tooDear = (s) => s.cost !== null && s.cost > WARN && now.potential < dearFrom(S);
     // a dearer step must be clearly better than every cheaper one shown: more points, or a much better chance of the chosen mod
     const PLUS = 0.3, clearly = (s, l) => goal.any ? l.every((o) => (s.pHit >= o.pHit * 2 && s.pHit >= o.pHit + 0.02) || (s.family === "ess" && s.pHit >= o.pHit && s.avg >= o.avg + PLUS)) : l.every((o) => s.avg >= o.avg + PLUS || (s.pGoal >= o.pGoal * 1.5 && s.pGoal >= o.pGoal + 0.05 && s.avg > nowAvg - 0.05));

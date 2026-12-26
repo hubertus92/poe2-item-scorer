@@ -1,6 +1,7 @@
 {
  "_note": "Reviewed by Hubi 2026-12-23 19:03; 23:57 life on every body armour strong (was very strong); 2026-12-24 00:18 ArmourAppliesToElementalDamage very strong (key mod). 10:01 EvasionAppliesToDeflection very strong on body, boots, gloves, helmet. 4 very strong, 3 strong, 2 medium, 1 weak. _byBase: exception by base type (str=Armour, dex=Evasion, int=ES); hybrid bases take the better value. 'Defence' is shared by all four types. 12:17: Life strong everywhere; flat and % defence of the base very strong (key), the hybrids with another mod strong.",
  "BodyArmour": {
+  "ItemFoundRarityIncrease": 4,
   "Strength": 1,
   "Dexterity": 1,
   "Intelligence": 1,
@@ -37,7 +38,7 @@
   "IncreasedAccuracy": 1,
   "CriticalStrikeChance": 3,
   "ItemFoundRarityIncrease": 4,
-  "ItemFoundRarityIncreasePrefix": 4,
+  "ItemFoundRarityIncreasePrefix": 3,
   "LightRadiusAndAccuracy": 1,
   "EnergyShieldRegeneration": 1,
   "ArmourAppliesToElementalDamage": 4,
