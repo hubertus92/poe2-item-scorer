@@ -82,6 +82,12 @@ const CATALYSTS_FOR_20 = 16; // shown as 16–20 (Hubi 2026-12-24): 20 is the mo
 const boostOf = (quality) => 1 + 0.2 * Math.min(20, quality) + 0.12 * Math.max(0, quality - 20);
 // below this score the ring is scored but nothing is suggested
 export const CRAFT_FROM = 5;
+// ... unless it can easily become good: at least this many good mods (worth GOOD points or more, in a fair tier) and a free slot, and
+// middling mods in the free slots bring it to REACH (Hubi 2026-12-26: a ring with two free suffixes)
+const PROMISE = { mods: 2, good: 3.5, reach: 5.8 };
+// a good mod is also in the upper half of the tiers that mod has on this item type, halves rounded up (Hubi 2026-12-26:
+// "T4" means something else for a mod with 10 tiers than for one with 6)
+const fairTier = (x) => !x.tier || !x.tn || x.tier <= Math.ceil(x.tn / 2);
 export const BEND = 8;
 const CLEAR_SIDE = 5; // points of attack / caster / minion mods from which an item clearly belongs to that build
 const dearFrom = (S) => TYPES[S.cls].dearFrom ?? DEAR_FROM;
@@ -567,13 +573,35 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   }
   // why the item can no longer be crafted, or null
   const lockedBy = (S) => (S.it.corrupted ? "Corrupted" : S.it.sanctified ? "Sanctified" : S.it.mirrored ? "Mirrored" : null);
+  // Why an item below CRAFT_FROM still gets ideas, or null. `reach`: its score with every free slot filled by the best
+  // family that can really come there, in its middle tier.
+  function promiseOf(S, now, dir) {
+    if (now.score >= CRAFT_FROM || lockedBy(S) || S.unsure || !(now.open.p + now.open.s)) return null;
+    const good = now.rows.filter((r) => r.worth >= PROMISE.good && fairTier(r.x));
+    if (good.length < PROMISE.mods) return null;
+    let list = S.mods, at = now;
+    for (const gen of GENS) for (let i = 0; i < now.open[gen]; i++) {
+      let best = null;
+      for (const c of candidates(S, list, gen)) {
+        const side = sideIn(S, c.tiers[0].text);
+        if (isAug(c.type) || (S.choice === "general" && side) || (dir && side && side !== dir)) continue;
+        const t = c.tiers[Math.floor((c.tiers.length - 1) / 2)], after = evaluate(S, [...list, t], dir);
+        if (!best || after.raw > best.after.raw) best = { t, after };
+      }
+      if (best && best.after.raw > at.raw) { list = [...list, best.t]; at = best.after; }
+    }
+    return at.score >= PROMISE.reach ? { good: good.map((r) => r.x), open: now.open, reach: at.score } : null;
+  }
   // Goals: single mods that raise the score, either into an open slot or in place of a mod. Every tier is listed.
   function goals(S) {
     arrange(S); S.pool = poolFor(S.it.base, S.augIn);
     const dir = direction(S), now = evaluate(S, S.mods, dir);
-    if (lockedBy(S) || S.unsure || (now.potential < CRAFT_FROM && !S.anyway)) return { now, list: [], removals: [] };
+    if (!lockedBy(S) && !S.unsure) now.promise = promiseOf(S, now, dir);
+    if (lockedBy(S) || S.unsure || (now.potential < CRAFT_FROM && !S.anyway && !now.promise)) return { now, list: [], removals: [] };
     // below the limit only a missing key mod makes the item worth crafting: then nothing else is suggested (the rest stays in the list of all mods)
-    const keyOnly = now.score < CRAFT_FROM && !S.anyway;
+    // (a missing key mod that can still carry the item to the limit keeps that rule)
+    if (now.promise && now.missing.list.length && now.potential >= CRAFT_FROM) now.promise = null;
+    const keyOnly = now.score < CRAFT_FROM && !S.anyway && !now.promise;
     const fams = new Map(), worth = (x) => now.rows.find((r) => r.x === x).worth;
     for (const drop of [null, ...removableOf(S).sort((a, b) => worth(a) - worth(b))]) {
       const keep = drop ? without(S, drop) : S.mods;
@@ -663,7 +691,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   // `drops`: the mods it could replace (same side); empty when there is an open slot for it.
   function others(S, skip = []) {
     const dir = direction(S), now = evaluate(S, S.mods, dir), fams = new Map();
-    if (lockedBy(S) || S.unsure || (now.potential < CRAFT_FROM && !S.anyway)) return [];
+    if (lockedBy(S) || S.unsure || (now.potential < CRAFT_FROM && !S.anyway && !promiseOf(S, now, direction(S)))) return [];
     S.pool = S.full; // the rune mods too, whether the rune is there or not
     for (const drop of [null, ...removableOf(S)]) {
       const keep = drop ? without(S, drop) : S.mods;

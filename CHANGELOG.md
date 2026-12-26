@@ -4,6 +4,13 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.10.0-beta.5
+
+- Craft ideas also below 5 points, when the item already has two good mods and a free slot; a note says why.
+  HU: Craft ötletek 5 pont alatt is, ha az itemen már van két jó mod és szabad hely; a program meg is írja, miért.
+- Prismatic Ring base is rated higher.
+  HU: A Prismatic Ring base értékesebbnek számít.
+
 ## v0.10.0-beta.4
 
 - Your own profiles: save mod levels under a name (for example for an attribute stacker), switch between them on the panel, and share one as a file. The program tells you when a profile scores an item much higher.
