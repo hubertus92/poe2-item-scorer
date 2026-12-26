@@ -4,7 +4,7 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
-## Unreleased
+## v0.10.0-beta.4
 
 - Your own profiles: save mod levels under a name (for example for an attribute stacker), switch between them on the panel, and share one as a file. The program tells you when a profile scores an item much higher.
   HU: Saját profilok: a modok szintjeit elnevezett profilba mentheted (például attribute stackerhez), a panelen válthatsz köztük, és fájlként megoszthatod őket. A program szól, ha egy profillal az item jóval többet ér.

@@ -2716,7 +2716,7 @@ dependencies = [
 
 [[package]]
 name = "poe2-item-scorer"
-version = "0.10.0-beta.3"
+version = "0.10.0-beta.4"
 dependencies = [
  "arboard",
  "reqwest",
