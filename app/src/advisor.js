@@ -43,10 +43,12 @@ const ELEMENTAL = ["FireResistance", "ColdResistance", "LightningResistance"], A
 const EXTRA = ["DamageGainedAsFire", "DamageGainedAsCold", "DamageGainedAsLightning"], ANY_EXTRA = "DamageGainedAsElemental";
 const FAMILIES = [
   { any: ANY_ELEMENT, types: ELEMENTAL, re: /to (Fire|Cold|Lightning) Resistance/, plain: "Elemental Resistance", row: "to Elemental Resistance" },
-  { any: ANY_EXTRA, types: EXTRA, re: /as Extra (Fire|Cold|Lightning) Damage/, plain: "as Extra Elemental Damage", row: "as Extra Elemental Damage", alike: true },
+  { any: ANY_EXTRA, types: EXTRA, re: /as Extra (Fire|Cold|Lightning) Damage/, plain: (t) => extraName(t), row: (t) => extraName(t), alike: true },
 ];
+// no such mod as "Elemental Damage" exists, so the elements that can come are named (Hubi 2026-12-26)
+const extraName = (types) => `as Extra ${types.map((t) => t.replace("DamageGainedAs", "")).join(" / ")} Damage`;
 const inGoal = (goal, type) => (goal.types ? goal.types.includes(type) : type === goal.type);
-const anyElement = (fam, base, members) => ({ ...base, type: fam.any, types: members.map((c) => c.type), members, tiers: base.tiers.map((t) => ({ ...t, text: t.text.replace(fam.re, fam.plain) })) });
+const anyElement = (fam, base, members) => ({ ...base, type: fam.any, types: members.map((c) => c.type), members, tiers: base.tiers.map((t) => ({ ...t, text: t.text.replace(fam.re, typeof fam.plain === "function" ? fam.plain(members.map((c) => c.type)) : fam.plain) })) });
 const PERCENT = { FireDamagePercentage: "fire", ColdDamagePercentage: "cold", LightningDamagePercentage: "lightning", IncreasedChaosDamage: "chaos", GlobalIncreaseFireSpellSkillGemLevelWeapon: "fire", GlobalIncreaseColdSpellSkillGemLevelWeapon: "cold", GlobalIncreaseLightningSpellSkillGemLevelWeapon: "lightning", GlobalIncreaseChaosSpellSkillGemLevelWeapon: "chaos", GlobalIncreasePhysicalSpellSkillGemLevelWeapon: "physical" };
 // points of the DPS row at each level, out of an ideal of 40
 const DPS_POINTS = { 4: 30, 3: 21, 2: 12, 1: 3 };
@@ -1039,7 +1041,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     // fire / cold / lightning are one row, as everywhere (Hubi)
     for (const f of FAMILIES) {
       const ele = alike(S, f, rows.filter((r) => f.types.includes(r.type)));
-      if (ele.length > 1) rows = best([...rows.filter((r) => !ele.includes(r)), { ...ele[0], tiers: ele[0].tiers.map((x) => ({ ...x, t: { ...x.t, text: x.t.text.replace(f.re, f.row) } })) }]);
+      if (ele.length > 1) rows = best([...rows.filter((r) => !ele.includes(r)), { ...ele[0], tiers: ele[0].tiers.map((x) => ({ ...x, t: { ...x.t, text: x.t.text.replace(f.re, typeof f.row === "function" ? f.row(ele.map((r) => r.type)) : f.row) } })) }]);
     }
     const taken = new Set(S.mods.flatMap((x) => x.gr));
     const hybrids = Object.values(mods).filter((m) => m.d === "desecrated" && m.g === gen && m.lv <= S.it.ilvl && HYBRID_RES.test(m.text) && spawnable(m, S.pool.tags) && !m.gr.some((g) => taken.has(g)))

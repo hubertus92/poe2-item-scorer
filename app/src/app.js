@@ -137,7 +137,7 @@ const goalNow = () => (openGoal === null ? null : openGoal === "other" ? otherNo
 // mods only an essence or alloy gives have no name of their own: the text without its numbers, like the names of the others
 const bare = (t) => t.split(" / ").map((p) => { if (/^\S+% increased maximum Life$/.test(p)) return "% maximum Life"; const x = p.replace(/^[+-]?\(?[\d.]+(-[\d.]+\))?%? (to |of |increased )?/, "").replace(/^Gain \S+% of Damage as Extra (\w+) Damage$/, "Gain Damage as Extra $1"); return x[0].toUpperCase() + x.slice(1); }).join(" + ");
 // the side is written next to it, so "(prefix)" would say it twice
-const plainName = (g) => g.types ? (g.type === "DamageGainedAsElemental" ? "Extra Elemental Damage" : "Elemental Resistance") : (g.vial ? (L.en ? `Bloodmark mod (${g.vial.replace("Bloodvial of ", "")})` : `Bloodmark mod (${g.vial.replace("Bloodvial of ", "")})`) : (nameOf(g.type) || bare(g.tiers[0].text)).replace(/ \((prefix|suffix)\)$/, ""));
+const plainName = (g) => g.types ? (g.type === "DamageGainedAsElemental" ? `Extra ${g.types.map((t) => t.replace("DamageGainedAs", "")).join(" / ")} Damage` : "Elemental Resistance") : (g.vial ? (L.en ? `Bloodmark mod (${g.vial.replace("Bloodvial of ", "")})` : `Bloodmark mod (${g.vial.replace("Bloodvial of ", "")})`) : (nameOf(g.type) || bare(g.tiers[0].text)).replace(/ \((prefix|suffix)\)$/, ""));
 // the Bloodmark and Genesis Tree mods as they are listed in the settings
 const BLOOD = {};
 for (const data of [DATA.blood, DATA.genesis]) for (const [c, l] of Object.entries(data)) for (const b of l) (BLOOD[c] ||= {})[b.key] = b.tx.replace(/\n/g, " ");
