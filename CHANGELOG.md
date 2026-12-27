@@ -6,6 +6,8 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
 
 ## v0.10.2 (not released yet)
 
+- A cheap desecrate (Rib, Jawbone, Collarbone) is suggested below 6 points too, when it costs about as much as the Exalted.
+  HU: Az olcsó desecrate (Rib, Jawbone, Collarbone) 6 pont alatt is megjelenik, ha nagyjából annyiba kerül, mint az Exalted.
 - The program looks for a new version every hour, not only every 6 hours, so updates arrive sooner.
   HU: A program óránként nézi meg, van-e új verzió, nem csak 6 óránként, így hamarabb megjön a frissítés.
 - Middling Body Armours score lower: good defence alone is not enough without good suffixes.

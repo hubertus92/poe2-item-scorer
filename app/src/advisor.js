@@ -43,7 +43,7 @@ const THIRD = "a harmadik resist fél pontot ér, mert más mod többet érne a 
 const OWN_CRIT = /^(Attack|Spell)?CriticalStrike(Chance|Multiplier)$/, MINION_SKILL = /MinionSpellSkillGemLevel/;
 export const MINION_CRIT = "minion itemen a saját crit gyenge, mert a minionokra nem hat";
 const BOTTOM_TIER = "ez a mod legalacsonyabb tierje, ezért nem ér pontot";
-const NEEDS_FLAT = "jó Flat védelem nélkül a %-os védelem kevesebbet ad", LONE = "egyetlen resist, a többi suffix gyenge és nincs szabad hely másik resistnek", TWO_WASTED = "két elpazarolt suffix mellett, szabad hely nélkül a prefixek is kevesebbet érnek";
+const NEEDS_FLAT = "jó Flat védelem nélkül a %-os védelem kevesebbet ad", LONE = "egyetlen resist, a többi suffix gyenge és nincs szabad hely másik resistnek", TWO_WASTED = "két elpazarolt suffix mellett, szabad hely nélkül a prefixek is kevesebbet érnek", POOR_SUFFIXES = "gyenge suffixek mellett a jó prefixek is kevesebbet érnek";
 const RESIST = /^(Fire|Cold|Lightning|Chaos|All|Elemental)Resistances?$/;
 // Which element comes hardly matters, so a missing Fire, Cold or Lightning Resistance is one common goal (Hubi 2026-12-24); Chaos stays apart.
 // A goal made of several mods has them in `types`.
@@ -92,6 +92,7 @@ const CATALYSTS_FOR_20 = 16; // shown as 16–20 (Hubi 2026-12-24): 20 is the mo
 const boostOf = (quality) => 1 + 0.2 * Math.min(20, quality) + 0.12 * Math.max(0, quality - 20);
 // below this score the ring is scored but nothing is suggested
 export const CRAFT_FROM = 5;
+export const EARLY_PRICE = 0.25; // below 6 points an Exalted that costs at most this share of the desecrate comes first
 // ... unless it can easily become good: at least this many good mods (worth GOOD points or more, in a fair tier) and a free slot, and
 // middling mods in the free slots bring it to REACH (Hubi 2026-12-26: a ring with two free suffixes)
 const PROMISE = { mods: 2, good: 3.5, reach: 5.8 };
@@ -466,9 +467,12 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       const suffixes = rows.filter((r) => r.x.gen === "s"), resist = suffixes.filter((r) => RESIST.test(r.x.type || ""));
       if (resist.length === 1 && !resist[0].here && suffixes.some((r) => r !== resist[0] && r.pts < 2 && !r.unknown && !(r.rarity && r.worth >= 2))) lower(resist[0], 0.5, LONE);
     }
-    // body armour: two wasted suffixes and no free slot to mend it, so good prefixes alone sell for little (Hubi 2026-12-27, Brood Sanctuary)
-    if (TYPES[S.cls].wastedSuffixes && (lockedBy(S) || !open.s) && !veiled.s && rows.filter((r) => r.x.gen === "s" && r.pts < 2 && !r.unknown && !r.here).length >= 2)
-      for (const r of rows) if (r.x.gen === "p" && !r.here && !r.unknown) lower(r, TYPES[S.cls].wastedSuffixes, TWO_WASTED);
+    // body armour: good prefixes alone sell for little when the suffixes are poor (Hubi 2026-12-27, Brood Sanctuary: 5 with a free suffix, about 4 without)
+    if (TYPES[S.cls].wastedSuffixes && !veiled.s) {
+      const sfx = rows.filter((r) => r.x.gen === "s"), waste = sfx.filter((r) => r.pts < 2 && !r.unknown && !r.here).length, full = lockedBy(S) || !open.s;
+      const [some, most] = TYPES[S.cls].wastedSuffixes, f = waste >= 2 && full ? most : waste && sfx.length - waste < 2 ? some : 1;
+      if (f < 1) for (const r of rows) if (r.x.gen === "p" && !r.here && !r.unknown) lower(r, f, f === most ? TWO_WASTED : POOR_SUFFIXES);
+    }
     // attack weapons are sold by their damage, which comes from the prefixes: suffixes are worth their full points only next to good ones;
     // a free prefix counts as a middling one, it can still become good (Hubi 2026-12-25 13:29)
     if (TYPES[S.cls].attack && !byDps) {
@@ -1056,7 +1060,9 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     // a step is only offered when the ring gets better on average and is not more likely to get worse than better
     // Exalted takes nothing away, so with an open slot it is always listed with its chance
     // From 6 points a desecrate into a free slot is listed too, even if a weak mod is more likely: the open slot is there to be filled (Hubi 2026-12-26)
-    const fills = (s) => s.family.startsWith("des") && !s.takes && now.score >= 6 && s.pc[0] > 0;
+    // (below 6 only when it costs about as much as the best affordable Exalted: Oblivion Cloak, 5.9, Rib 0.03 div, Hubi 2026-12-27)
+    const slam = found.filter((s) => s.family.startsWith("ex") && !s.two && s.cost !== null && s.cost <= WARN).sort((a, b) => b.pc[0] - a.pc[0] || a.cost - b.cost)[0];
+    const fills = (s) => s.family.startsWith("des") && !s.takes && s.pc[0] > 0 && (now.score >= 6 || (slam && s.cost !== null && slam.cost > s.cost * EARLY_PRICE));
     const worth = (s) => goal.any || !s.sure || s.family.startsWith("ex") || s.family === "cat" || fills(s) || (s.avg > nowAvg && s.pc[0] >= s.pc[2]);
     const tooDear = (s) => s.cost !== null && s.cost > WARN && now.potential < dearFrom(S);
     // a dearer step must be clearly better than every cheaper one shown: more points, or a much better chance of the chosen mod
