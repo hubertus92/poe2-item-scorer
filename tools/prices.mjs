@@ -3,7 +3,7 @@
 // users' programs never call poe.ninja themselves. Usage: node tools/prices.mjs prices.json
 import fs from "node:fs"; import { execFileSync } from "node:child_process";
 // curl so that the machine's proxy settings are used
-const get = (path) => JSON.parse(execFileSync("curl", ["-sf", "--retry", "3", "-A", "poe2-item-scorer-price-snapshot", "https://poe.ninja/poe2/api/economy/" + path]));
+const get = (path) => JSON.parse(execFileSync("curl", ["-sf", "--retry", "3", "-A", "poe2-item-scorer-price-snapshot (+https://github.com/hubertus92/poe2-item-scorer)", "https://poe.ninja/poe2/api/economy/" + path]));
 const all = get("leagues").map((l) => l.id).filter((l) => !/Early Access/.test(l)); // current softcore first, then hardcore, then the permanent ones
 const out = [];
 for (const league of all) {
