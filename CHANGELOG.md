@@ -10,6 +10,8 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
   HU: Javítva: a program Essence-t vagy Alloyt ajánlott olyan itemre, amin már van crafted mod. Egy itemen csak egy lehet, az Astrid's Creativity rúnával a socketben kettő. (jelentette: Rockatona)
 - Rings with good Life and three elemental resistances score higher.
   HU: A jó Life + három elemi resist gyűrűk több pontot kapnak.
+- Hidden desecrated mod: every mod in the "What can the reveal give?" list has a Trade link that shows what the item would sell for with it.
+  HU: Rejtett desecrated mod: a „Mit adhat a felfedés?” lista minden modjánál van egy Trade link, ami megmutatja, mennyit érne vele az item.
 
 ## v0.10.0 (first open beta of the new program)
 

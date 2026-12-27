@@ -1104,8 +1104,8 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     arrange(S); S.pool = poolFor(S.it.base, S.augIn);
     const gen = S.veiled.p ? "p" : "s", dir = direction(S), rest = { ...S.veiled, [gen]: S.veiled[gen] - 1 };
     const row = (type, list) => {
-      const tiers = list.map((t) => ({ t, after: evaluate(S, [...S.mods, t], dir, rest) }));
-      return { type, tiers: tiers.map(({ t, after }) => ({ t, score: after.score })), raw: tiers[0].after.raw, score: tiers[0].after.score };
+      const tiers = list.map((t) => { const aim = { ...t, desecrated: true }, mods = [...S.mods, aim]; return { t, aim, mods, after: evaluate(S, mods, dir, rest) }; });
+      return { type, tiers: tiers.map(({ t, aim, mods, after }) => ({ t, score: after.score, typical: { list: mods, now: after, aim } })), raw: tiers[0].after.raw, score: tiers[0].after.score };
     };
     const best = (l) => l.sort((a, b) => b.raw - a.raw);
     let rows = best(candidates(S, S.mods, gen).filter((c) => !isAug(c.type)).map((c) => row(c.type, c.tiers)));
