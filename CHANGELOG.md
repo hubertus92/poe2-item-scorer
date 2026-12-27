@@ -6,6 +6,8 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
 
 ## v0.10.2 (not released yet)
 
+- The desecrated Elemental and Chaos hybrid resistance is worth as much as a T2 elemental resistance, a T1 one is a little better.
+  HU: A desecrated Elemental and Chaos hibrid resist annyit ér, mint egy T2 elemi resist, a T1 kicsivel jobb nála.
 - A cheap desecrate (Rib, Jawbone, Collarbone) is suggested below 6 points too, when it costs about as much as the Exalted.
   HU: Az olcsó desecrate (Rib, Jawbone, Collarbone) 6 pont alatt is megjelenik, ha nagyjából annyiba kerül, mint az Exalted.
 - The program looks for a new version every hour, not only every 6 hours, so updates arrive sooner.
