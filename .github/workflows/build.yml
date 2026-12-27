@@ -68,16 +68,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           node tools/make_latest_json.mjs "${{ github.ref_name }}" release-files release-out "${{ github.repository }}"
-          # Not marked "pre-release": the updater looks at the latest normal release.
+          # A normal tag is not marked "pre-release": the updater looks at the latest normal release.
+          # A tag with a dash (v0.10.0-beta.1) is a test version: a pre-release, never "latest", no Discord post.
+          pre=""
+          case "${{ github.ref_name }}" in *-*) pre="--prerelease --latest=false" ;; esac
           # If the release was already created by hand in the GitHub UI, only add the files to it.
           if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            [ -z "$pre" ] || gh release edit "${{ github.ref_name }}" $pre
             gh release upload "${{ github.ref_name }}" release-out/* --clobber
           else
-            gh release create "${{ github.ref_name }}" release-out/* \
+            gh release create "${{ github.ref_name }}" release-out/* $pre \
               --title "${{ github.ref_name }}" \
               --notes "Open beta. Windows: run the .exe installer. Linux: .AppImage or .deb. See CHANGELOG.md for what changed."
           fi
       - name: Announce on Discord
+        if: ${{ !contains(github.ref_name, '-') }}
         # Skipped when the DISCORD_WEBHOOK_URL secret does not exist. A failed post never fails the release.
         continue-on-error: true
         env:

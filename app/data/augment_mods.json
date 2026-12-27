@@ -1,0 +1,356 @@
+{
+ "_note": "Rune mods of armour (tag -> [mod type, shown name, level]). Levels are Claude's guesses 2026-12-23, not reviewed by Hubi.",
+ "Boots": {
+  "chronomancy": [
+   [
+    "MovementVelocitySlowPotencyHybrid",
+    "Movement Speed + kisebb lassítás rajtad",
+    4
+   ],
+   [
+    "GlobalCooldownRecovery",
+    "Cooldown Recovery Rate",
+    3
+   ],
+   [
+    "SkillEffectDuration",
+    "Skill Effect Duration",
+    2
+   ],
+   [
+    "DodgeRollDistance",
+    "Dodge Roll távolság",
+    2
+   ],
+   [
+    "ChargeChanceToNotConsume",
+    "Esély, hogy nem fogy Charge",
+    2
+   ],
+   [
+    "MovementVelocityWhileSprinting",
+    "Movement Speed Sprint közben",
+    1
+   ],
+   [
+    "DebuffTimePassed",
+    "Debuffok gyorsabban lejárnak rajtad",
+    1
+   ]
+  ]
+ },
+ "Body Armour": {
+  "soul": [
+   [
+    "MaximumLifeIncreasePercent",
+    "% maximum Life",
+    4
+   ],
+   [
+    "MaximumSpiritPercentageAllowBaseSpirit",
+    "% Spirit",
+    4
+   ],
+   [
+    "BaseLifeAndMana",
+    "Life + Mana",
+    4
+   ],
+   [
+    "FireAndChaosDamageResistance",
+    "Fire és Chaos resist",
+    4
+   ],
+   [
+    "ColdAndChaosDamageResistance",
+    "Cold és Chaos resist",
+    4
+   ],
+   [
+    "LightningAndChaosDamageResistance",
+    "Lightning és Chaos resist",
+    4
+   ],
+   [
+    "LocalIncreasedArmourAndSpiritNoLife",
+    "% Armour + Spirit",
+    4
+   ],
+   [
+    "LocalIncreasedEvasionAndSpiritNoLife",
+    "% Evasion + Spirit",
+    4
+   ],
+   [
+    "LocalIncreasedEnergyShieldAndSpiritNoLife",
+    "% ES + Spirit",
+    4
+   ],
+   [
+    "LocalIncreasedArmourAndEvasionAndSpiritNoLife",
+    "% Armour/Evasion + Spirit",
+    4
+   ],
+   [
+    "LocalIncreasedArmourAndEnergyShieldAndSpiritNoLife",
+    "% Armour/ES + Spirit",
+    4
+   ],
+   [
+    "LocalIncreasedEvasionAndEnergyShieldAndSpiritNoLife",
+    "% Evasion/ES + Spirit",
+    4
+   ],
+   [
+    "LocalIncreasedArmourAndManaNoLife",
+    "% Armour + Mana (rúnás)",
+    3
+   ],
+   [
+    "LocalIncreasedEvasionAndManaNoLife",
+    "% Evasion + Mana (rúnás)",
+    3
+   ],
+   [
+    "LocalIncreasedEnergyShieldAndManaNoLife",
+    "% ES + Mana (rúnás)",
+    3
+   ],
+   [
+    "LocalIncreasedArmourAndEvasionAndManaNoLife",
+    "% Armour/Evasion + Mana (rúnás)",
+    3
+   ],
+   [
+    "LocalIncreasedArmourAndEnergyShieldAndManaNoLife",
+    "% Armour/ES + Mana (rúnás)",
+    3
+   ],
+   [
+    "LocalIncreasedEvasionAndEnergyShieldAndManaNoLife",
+    "% Evasion/ES + Mana (rúnás)",
+    3
+   ],
+   [
+    "MaximumManaIncreasePercent",
+    "% maximum Mana",
+    2
+   ],
+   [
+    "AilmentDurationOnYou",
+    "Rövidebb Ailmentek rajtad",
+    2
+   ],
+   [
+    "ReducedCriticalStrikeDamageTaken",
+    "Kevesebb Critical sebzés rajtad",
+    2
+   ]
+  ]
+ },
+ "Helmet": {
+  "berserking": [
+   [
+    "MaximumRage",
+    "Maximum Rage",
+    3
+   ],
+   [
+    "WarcryDamage",
+    "Sebzés Warcryval",
+    2
+   ],
+   [
+    "WarcryPower",
+    "Warcry Power",
+    2
+   ],
+   [
+    "ArmourBreakEffect",
+    "Fully Broken Armour hatása",
+    2
+   ],
+   [
+    "GainRageWhenHit",
+    "Rage, ha eltalálnak",
+    2
+   ],
+   [
+    "WarcrySpeed",
+    "Warcry Speed",
+    2
+   ],
+   [
+    "WarcryCooldownSpeed",
+    "Warcry Cooldown",
+    2
+   ],
+   [
+    "RecoverLifeOnWarcry",
+    "Life Warcry használatkor",
+    2
+   ],
+   [
+    "ChanceToGenerateAdditionalCombo",
+    "Esély plusz Combóra",
+    2
+   ],
+   [
+    "GloryGeneration",
+    "Glory generation",
+    1
+   ],
+   [
+    "RageCostEfficiency",
+    "Rage Cost Efficiency",
+    1
+   ],
+   [
+    "RageLossDelay",
+    "Rage később kezd fogyni",
+    1
+   ],
+   [
+    "WarcryAreaOfEffect",
+    "Warcry terület",
+    1
+   ],
+   [
+    "ArmourBreakDuration",
+    "Armour Break hossza",
+    1
+   ]
+  ]
+ },
+ "Gloves": {
+  "decay": [
+   [
+    "CurseEffectiveness",
+    "Curse Magnitude",
+    4
+   ],
+   [
+    "IgniteEffect",
+    "Ignite Magnitude",
+    3
+   ],
+   [
+    "BleedDotMultiplier",
+    "Bleeding Magnitude",
+    3
+   ],
+   [
+    "PoisonEffect",
+    "Poison Magnitude",
+    3
+   ],
+   [
+    "AilmentEffect",
+    "Ailment Magnitude",
+    3
+   ],
+   [
+    "FasterAilmentDamage",
+    "Gyorsabban sebző Ailmentek",
+    3
+   ],
+   [
+    "WitheredEffect",
+    "Withered Magnitude",
+    3
+   ],
+   [
+    "ElementalExposureEffect",
+    "Exposure hatása",
+    3
+   ],
+   [
+    "DamagingAilmentDuration",
+    "Sebző Ailmentek hossza",
+    2
+   ],
+   [
+    "LeechAndLeechSpeed",
+    "Life Leech + Leech sebesség",
+    2
+   ],
+   [
+    "CurseDelay",
+    "Gyorsabb Curse aktiválás",
+    2
+   ],
+   [
+    "IncreasedLifeLeechAmountGloves",
+    "Több Life Leech",
+    1
+   ],
+   [
+    "BaseCurseDuration",
+    "Curse hossza",
+    1
+   ]
+  ],
+  "marksman": [
+   [
+    "GlobalIncreaseProjectileSkillGemLevel",
+    "+ szint: Projectile skillek",
+    4
+   ],
+   [
+    "AdditionalProjectileChance",
+    "Esély plusz Projectile-ra",
+    4
+   ],
+   [
+    "ProjectileDamage",
+    "% Projectile Damage",
+    3
+   ],
+   [
+    "MarkEffect",
+    "Mark hatása",
+    3
+   ],
+   [
+    "CriticalStrikeChance",
+    "Critical Hit Chance (rúnás)",
+    3
+   ],
+   [
+    "ChainFromTerrain",
+    "Chain a falakról",
+    3
+   ],
+   [
+    "ProjectileSpeed",
+    "Projectile Speed",
+    2
+   ],
+   [
+    "ChanceToPierce",
+    "Esély Pierce-re",
+    2
+   ],
+   [
+    "ForkingProjectiles",
+    "Esély plusz Projectile-ra Forknál",
+    2
+   ],
+   [
+    "MarkSkillGemLevels",
+    "+ szint: Mark skillek",
+    2
+   ],
+   [
+    "MarkDuration",
+    "Mark hossza",
+    1
+   ],
+   [
+    "MarkUseSpeed",
+    "Mark Use Speed",
+    1
+   ]
+  ]
+ }
+}

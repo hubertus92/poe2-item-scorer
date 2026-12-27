@@ -1,80 +1,129 @@
 <p align="center"><img src="docs/logo.png" width="128" alt="PoE2 Item Scorer logó"></p>
 <h1 align="center">PoE2 Item Scorer</h1>
-<p align="center">Rare item pontozó a Path of Exile 2 endgame-hez</p>
+<p align="center">Item pontozó és craft segéd a Path of Exile 2 endgame-hez</p>
 <p align="center"><a href="README.md">English</a> | <b>Magyar</b></p>
-<p align="center"><b><a href="../../releases/latest">⬇ Letöltés</a></b> &nbsp;·&nbsp; <a href="https://discord.gg/TWQjbKbwtS">Discord</a> &nbsp;·&nbsp; <a href="https://github.com/hubertus92/poe2-item-scorer/issues/new?template=bug_report.yml">Hibajelentés</a></p>
+<p align="center">
+  <a href="../../releases/latest"><img src="docs/buttons/download_hu.png" width="220" alt="Letöltés"></a>&nbsp;
+  <a href="https://discord.gg/TWQjbKbwtS"><img src="docs/buttons/discord_hu.png" width="220" alt="Discord"></a>&nbsp;
+  <a href="https://github.com/hubertus92/poe2-item-scorer/issues/new?template=bug_report.yml"><img src="docs/buttons/bug_hu.png" width="220" alt="Hibajelentés"></a>&nbsp;
+</p>
 
-> [!IMPORTANT]
-> **Ez a végleges verzió.** A build adatok a 2026. december 23-i állapotot mutatják, és előreláthatólag nem lesz adatbázis-bővítés, így a később népszerűvé váló buildek nincsenek benne. Mindenki saját felelősségére használja.
+Vidd az egeret egy rare itemre, és nyomd meg a hotkeyt (Ctrl+Q, átállítható). Egy panelen azonnal látod:
 
-Találtál egy rare itemet a földön a Path of Exile 2 endgame-jében (65+ item level), és nem tudod, megéri-e foglalkozni vele? Húzd az egeret az itemre, és nyomd meg a gyorsgombot (alapértelmezés: Ctrl+Q, a Beállításokban átállítható), és az overlay megmondja.
+- **hány pontos az item** a 10-ből, és melyik mod mennyit ad hozzá,
+- **mit érdemes rátenni**, craft lépésekkel, árral és eséllyel,
+- **mennyit ér most, és mennyit érne craft után**, egy kattintással a trade site-on.
 
-## Két elrendezés (Beállítások)
+<p align="center"><img src="docs/screenshots/panel_hu.png" width="900" alt="A panel: pontozás, ajánlott modok és craft lépések egymás mellett"></p>
 
-<table>
-<tr><th width="50%">Simple (egyszerű)</th><th width="50%">Advanced (haladó)</th></tr>
-<tr><td valign="top">Csak a pontszámot teszi eléd. A modokat, a crafting lehetőségeket (Fill, Crafts) és a hozzád illő buildeket egy kattintással, füleken éred el.</td><td valign="top">A pontszámot, az összes modot és néhány egyszerű crafting lépést egyetlen listában mutatja, így a craftolási ötletek rögtön szem előtt vannak.</td></tr>
-<tr><td align="center" valign="top"><img src="docs/screenshots/simple_hu.png" width="380" alt="Simple elrendezés"></td><td align="center" valign="top"><img src="docs/screenshots/advanced_hu.png" width="380" alt="Advanced elrendezés"></td></tr>
-</table>
+<table><tr><td>
 
-## Nézd meg a pontszámot bármelyik buildre
+**A pontszám kiindulópont, nem ítélet.** A program nem azt mondja, hogy ami ritka, az jó, és azt sem, hogy amit kiszámolt, az biztos. Az alap szinteket kézzel állítottuk be, saját tapasztalat és a piac mostani állása alapján. Adatbázisból nem lehet őket minden buildhez vagy a metához igazítani, és mindkettő bármikor változhat, ezért mindegyik szint **módosítható, személyre szabható**.
 
-A fő pontszám azt mutatja, mennyire jó az item annak a buildnek, amelyikhez a legjobban illik. Te mással játszol? A panel alján az **Összes build** lista (a Simple elrendezésben a Buildek fülön találod) a top 3 buildre mutatja az item pontszámát, egy gombbal pedig kinyithatod az összes többit, amelyikhez van elég adat az adott itemtípusból. Keress rá a classodra vagy a skilledre, és kattints rá: a pontok, a leggyengébb mod és a craft ötletek innentől arra a buildre vonatkoznak. A **Vissza** gombbal térhetsz vissza a szokásos nézethez.
+</td></tr></table>
 
-<table>
-<tr><th width="50%">1. Válassz egy buildet a listából</th><th width="50%">2. Nézd meg, mennyit ér neki az item</th></tr>
-<tr><td align="center" valign="top"><img src="docs/screenshots/build_list_hu.png" width="380" alt="Az Összes build lista a buildenkénti pontszámokkal"></td><td align="center" valign="top"><img src="docs/screenshots/build_view_hu.png" width="380" alt="A panel a kiválasztott buildre számolt pontszámmal"></td></tr>
-</table>
+## Miből áll össze a pontszám?
+
+1. **A mod erőssége.** Minden modnak van egy szintje itemtípusonként: Nagyon erős, Erős, Közepes vagy Gyenge.
+2. **A mod tierje.** Egy T1 Nagyon erős mod 10 pontot ér, alacsonyabb tieren kevesebbet.
+3. **A base item.** Ugyanaz a mod mást ér egy jó és egy gyenge base-en.
+4. **Hogyan illenek össze a modok.** Ami együtt erősebb, plusz pontot kap. Ami ütközik, például attack és caster mod egy itemen, az kevesebbet ér. A fegyvereknél az is számít, mire használják őket, és a panel kiírja a DPS-t.
+5. **A te módosításaid.** Ezek mindig felülírják az alap szinteket.
+
+Amit a program nem ismer, azt megmondja: a mod **Nem ismert** jelölést kap, és 0 pontot ér, amíg be nem állítod a szintjét.
+
+A modok gyakorisága nem a pontszámba számít bele, hanem a craft lépések esélyébe. Attól, hogy egy mod ritka, még nem lesz jó.
+
+## Szabd személyre
+
+A te builded vagy a piac mást is értékelhet, mint az alap szintek.
+
+- **Egy itemnél:** kattints a modra a panelen, és válassz másik szintet. Ha bepipálod, hogy csak ennél az itemnél, a többire nem hat.
+- **Minden itemnél:** a Beállításokban itemtípusonként ott az összes mod és base. Páncélon ugyanaz a mod mást is érhet Armour, Evasion és Energy Shield base-en. Amit átállítottál, lila hátteret kap, és mellette látod az eredeti szintet.
+- **Saját profilok:** a szinteket elnevezett profilba mentheted, például attribute stackerhez, és a panelen válthatsz köztük. A program szól, ha egy item valamelyik profiloddal jóval többet ér.
+- **Megosztható:** az összes szintedet vagy egyetlen profilt is fájlba mentheted, átadhatod másnak, vagy betöltheted valaki másét.
+- **Megmarad:** egy új verzió nem írja felül, amit átállítottál. Ha mégis az alap szinteket szeretnéd, egy gombbal visszaállíthatod, és onnantól a legfrissebb alap érvényes.
+
+<p align="center"><img src="docs/screenshots/settings_hu.png" width="860" alt="A modok szintjei a Beállításokban"></p>
+
+## Craft lépések, árral és eséllyel
+
+Válassz egy modot, és a program megmutatja, hogyan teheted rá az itemre. A lépések három árkategóriában jönnek: **olcsó**, **közepes** és **drága**. A drágábbakat csak akkor mutatja, ha az item elég jó hozzájuk. Minden kártya egy próbálkozás, és ezt látod rajta:
+
+- mennyibe kerül (poe.ninja árak a te ligádban, maguktól frissülnek),
+- mekkora eséllyel jön a kiválasztott mod,
+- hány pontos lesz az item, ha bejön, és hány, ha nem,
+- melyik modot veheti le, vagy melyik szabad helyre kerül az új: ha a kártyára viszed az egeret, a listában megjelöli.
+
+Ha egy modról nincs megbízható adat, a program azt írja ki, hogy az esély nem ismert. Nem talál ki számot.
+
+**Mit csinálj most?** A „Következő lépés” doboz csak a soron következő lépést mutatja, az árával. Az olcsó Exalted Orb megelőzi a drága desecrate-et.
+
+<p align="center"><img src="docs/screenshots/next_step_hu.png" width="420" alt="A Következő lépés doboz"></p>
+
+## Nézd meg az árát, mielőtt költesz
+
+- **„Mennyit ér most?”** A pontozás alatti gomb a mostanihoz hasonló itemeket keres, a fontos modokra.
+- **„Mennyit érne ezzel?”** A craft kártyán lévő gomb egy lehetséges eredményre keres. Így még a craft előtt látod, megéri-e.
+
+Mindkettő a böngésződben nyitja meg a hivatalos trade site-ot, kitöltött kereséssel. A program maga nem keres rajta, és nem mond árat az itemre.
 
 ## Kinek szól?
 
-Elsősorban azoknak, akik még tanulják a játékot, nem a profi craftolóknak. Egyetlen egyszerű kérdésre válaszol: *érdemes-e ezzel a rare itemmel foglalkoznom, vagy nyugodtan figyelmen kívül hagyhatom?* Ezért **pontozó** program, nem craftoló szimulátor: csak néhány alap crafting lehetőséget mutat, és nem sorolja fel az összeset.
+Annak, aki endgame-ben gyűjti a rare itemeket, és gyorsan el akarja dönteni: eldobja, eladja, vagy craftol rajta. Ha már tudod, melyik mod mit ér neked, a saját szintjeiddel fogod igazán szeretni. Ha még tanulod, az alap szintek jó kiindulást adnak.
 
-## Hogyan működik
+## Mit tud, és mit nem?
 
-- **Pontszám 0-tól 10-ig.** Az item prefixeit és suffixeit, valamint a base itemet (az itemtípust) összeveti azzal, amit a jelenleg legnépszerűbb buildek ténylegesen viselnek. A jó, buildhez illő modok emelik a pontszámot, a haszontalanok lehúzzák.
-- **Build.** Itt a build ascendancy + fő skill (például *Infernalist / Ravenous Swarm*). Jelenleg 20 build és kb. 2000 karakter adatából dolgozik, a [poe.ninja](https://poe.ninja) alapján. A panel megmutatja, melyik buildekhez illik legjobban az item, és bármelyik másik buildre is megnézheted a pontszámát. Páncélnál csak azok a buildek számítanak, amelyek tényleg ilyen alapú (Strength, Dexterity, Intelligence vagy vegyes) páncélt hordanak.
-- **A Rarity bónusz.** A Rarity több lootot hoz, de a karaktert nem teszi erősebbé. Ha nincs az itemen, azért nem jár levonás, ha pedig van, csak akkor ad pontot, ha a többi mod is jó.
-- **Néhány crafting ötlet.** A pontszám mellett a panel pár alap crafting lehetőséget javasol (szabad hely kitöltése, gyenge mod cseréje, essence, desecrate ...), és megmutatja, mennyit mozdíthat a pontszámon. Egy javaslatra kattintva minden tiert látsz az értéktartományával és azzal a pontszámmal, amit adna (zöld = jobb, piros = rosszabb, mint most). Csak olyan tier szerepel, amit az item level megenged.
-- **Csak endgame-re: 65-ös vagy magasabb item level.** Az itemeket endgame karakterek felszereléséhez hasonlítja, ezért a szintezős felszerelés pontszáma félrevezető lenne. 65-ös item level alatt a panel ezt írja ki pontszám helyett.
-- **Csak rare felszerelésen és jeweleken** működik. A többi item (map, unique, magic ...) nincs pontozva, és a panel ezt ki is írja.
+<table align="center">
+<tr><th>Pontozza</th><th>Nem pontozza</th></tr>
+<tr><td>Rare ring, amulet, belt</td><td>Jewel (még nem)</td></tr>
+<tr><td>Rare páncél, off-hand</td><td>Magic és unique item</td></tr>
+<tr><td>Rare fegyver</td><td>65-ös item level alatti item</td></tr>
+</table>
+
+- **Három színvilág:** világos, sötét, extra sötét.
+- **Két nyelv:** magyar és angol. A játék kifejezései mindig angolul maradnak.
+- **Bemutató:** az első indításkor végigvezet a fontosabb lépéseken, és ki is hagyható.
+
+<p align="center"><img src="docs/screenshots/themes_hu.png" width="860" alt="A három színvilág: világos, sötét, extra sötét"></p>
 
 <details>
-<summary><b>További részletek</b></summary>
+<summary><b>További részletek: adatvédelem és működés</b></summary>
 
-- **Nem mindenre.** Ha egy itemtípust a jelenlegi ligában túl kevés top build használ (például Quarterstaff), nincs mihez megbízhatóan viszonyítani, ezért a panel ezt írja ki ahelyett, hogy kamu pontszámot adna. Az ilyen item attól még lehet értékes.
-- **Ingyenes**: nincs bejelentkezés, fiók vagy előfizetés. A pontozás teljesen offline működik, és az app nem küld el rólad vagy az itemeidről semmilyen adatot. Az egyetlen netes kapcsolat egy kis ellenőrzés a GitHubon, hogy van-e új verzió (indításkor és pár óránként), és annak letöltése; a talált frissítés az app bezárásakor települ. Kézzel is kereshetsz frissítést a Beállításokban.
-- **Dátumozott adatok**: a panel kiírja a build adatok dátumát.
-- Az item szövegét a vágólapról olvassa (gyorsgombonként egyetlen másolás-billentyű, hogy a játék a teljes szöveget adja), a játék memóriájához nem nyúl.
-- A felület angol és magyar nyelven is elérhető (Beállítások).
+- **Ingyenes.** Nincs bejelentkezés, fiók vagy előfizetés.
+- **Nem küld el rólad vagy az itemeidről semmit.** Az internetet két dologra használja: letölti a friss árakat, és megnézi a GitHubon, van-e új verzió.
+- **A játék memóriájához nem nyúl.** Az item szövegét a vágólapról olvassa, hotkeyenként egyetlen másolással.
+- Változások: [CHANGELOG.md](CHANGELOG.md)
 
 </details>
 
-### A "? Súgó" képernyő
-
-A panel láblécében a "? Súgó" link egy jelmagyarázatot nyit meg (olyat, mint a térképeken: megmondja, melyik szín mit jelent), ami elmagyaráz minden színt, keretet és feliratot a panelen. A játékban a súgó görgethető, a kép az egészet mutatja, négy részre osztva.
-
-<p align="center"><img src="docs/screenshots/help_grid_hu.png" width="860" alt="A súgó jelmagyarázata"></p>
-
 ## Letöltés
 
-A legfrissebb verzió a [Releases oldalon](../../releases) található: Windowshoz `.exe` telepítő, Linuxhoz `.AppImage` / `.deb` (kísérleti).
+A legfrissebb verzió a [Releases oldalon](../../releases) van: Windowshoz `.exe` telepítő, Linuxhoz `.AppImage` vagy `.deb` (kísérleti; Waylanden neked kell kimásolnod az itemet, utána nyomd meg a hotkeyt).
 
-**Windows figyelmeztetés:** a telepítő nincs digitálisan aláírva (az pénzbe kerül), ezért a Windows SmartScreen "A Windows megvédte a számítógépét" üzenetet adhat. Kattints a "További információ", majd a "Futtatás mindenképpen" gombra. A teljes forráskód ebben a repóban van, a telepítőket a GitHub Actions építi belőle automatikusan.
+**Windows figyelmeztetés:** a telepítő nincs digitálisan aláírva, ezért a Windows SmartScreen azt írhatja: „A Windows megvédte a számítógépét”. Kattints a „További információ”, majd a „Futtatás mindenképpen” gombra. A teljes forráskód ebben a repóban van, a telepítőt a GitHub Actions építi belőle.
 
-Ez egy nyílt béta (0.9.x): a pontozási súlyok még finomodnak, ezért ha furcsa pontszámot látsz, nyiss egy issue-t, és told be az item szövegét.
+Ez egy **nyílt béta** (0.10.x). Mindenki saját felelősségére használja.
 
-## Hibát találtál, vagy van javaslatod?
+<table><tr><td>
 
-Írj nekünk! Nyiss egy hibajegyet a [GitHub Issues](https://github.com/hubertus92/poe2-item-scorer/issues) oldalon, vagy csatlakozz a [Discord szerverhez](https://discord.gg/TWQjbKbwtS). Egy rövid űrlap vár: illeszd be az item szövegét (Ctrl+Alt+C az item fölött), és írd le, mit vártál. Ugyanez a két gomb az appban a "? Súgó" képernyőn is megvan.
+<h3>📦 A régi, buildekre épülő verziót keresed?</h3>
+
+A 0.10 egy teljesen új program. A régi **Classic** néven [külön letölthető marad](../../releases/tag/v0.9.8-classic). Már nem fejlesztjük, és magától nem frissül az újra.
+
+</td></tr></table>
+
+## Hibát találtál, vagy másképp látsz egy modot?
+
+Írj nekünk [GitHubon](https://github.com/hubertus92/poe2-item-scorer/issues/new?template=bug_report.yml) vagy a [Discord szerveren](https://discord.gg/TWQjbKbwtS). Ha egy pontszám furcsa, küldd el az item szövegét (Ctrl+Alt+C az item fölött), és írd meg, melyik modot milyen szintűnek látod. Az ilyen visszajelzésekből lesznek jobbak az alap szintek.
 
 ## Adatforrások, licenc
 
-**Licenc.** A [LICENSE](LICENSE) fájlban lévő MIT licenc csak a program kódjára vonatkozik. A `data/` mappa fájljaira nem.
+Ez a program semmilyen módon nem áll kapcsolatban a Grinding Gear Gamesszel, és a Grinding Gear Games nem hagyta jóvá. Ugyanez igaz a poe.ninja, a PoE2DB és a RePoE oldalakra. A Path of Exile a Grinding Gear Games védjegye.
 
-- A Path of Exile játékadatok a Grinding Gear Games tulajdonát képezik.
-- A mod- és alaptárgy-adatok a [RePoE](https://github.com/repoe-fork/repoe) projektből származnak; az ott generált adatfájlok a Grinding Gear Games tulajdonát képezik.
-- A modsúlyok és a craft-táblák a [PoE2DB](https://poe2db.tw) oldalról származnak, vagy abból készültek. A PoE2DB a wikitartalmát, ahol mást nem jelez, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) licenc alatt teszi közzé; a `data/` mappa innen származó részei ugyanezen feltételekkel adhatók tovább (nem kereskedelmi célra, a forrás megjelölésével, azonos licenccel). Az eredeti táblákat átalakítottuk és összesítettük.
-- A build statisztikák a [poe.ninja](https://poe.ninja) adataiból készült összesítések.
+A [LICENSE](LICENSE) fájlban lévő MIT licenc csak a program kódjára vonatkozik. A `data/` mappára és a játék képeire nem.
 
-Ez a program semmilyen módon nem áll kapcsolatban a Grinding Gear Gamesszel, és a Grinding Gear Games nem hagyta jóvá; ugyanez igaz a poe.ninja, a PoE2DB és a RePoE oldalakra.
+- A játékadatok és a currency ikonok a Grinding Gear Games tulajdonát képezik.
+- A mod- és base-adatok a [RePoE](https://github.com/repoe-fork/repoe) projektből származnak.
+- A modok gyakorisága és a craft-táblák a [PoE2DB](https://poe2db.tw) oldalról származnak, vagy abból készültek ([CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)). Az innen származó részek ugyanezen feltételekkel adhatók tovább: nem kereskedelmi célra, a forrás megjelölésével, azonos licenccel. Az eredeti táblákat átalakítottuk és összesítettük.
+- Az árak a [poe.ninja](https://poe.ninja) oldalról származnak.

@@ -2,7 +2,8 @@
 
 #[cfg(windows)]
 mod imp {
-    use windows::Win32::Foundation::{HWND, RECT};
+    use windows::Win32::Foundation::{CloseHandle, HWND, POINT, RECT};
+    use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
     use windows::Win32::UI::Input::KeyboardAndMouse::*;
     use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -23,6 +24,24 @@ mod imp {
         }
     }
 
+    /// The foreground window when it is another program's.
+    pub fn foreground_other() -> Option<isize> {
+        unsafe {
+            let h = GetForegroundWindow();
+            if h.0.is_null() {
+                return None;
+            }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(h, Some(&mut pid));
+            (pid != 0 && pid != std::process::id()).then_some(h.0 as isize)
+        }
+    }
+
+    /// The game's window, when it runs.
+    pub fn find_game() -> Option<isize> {
+        unsafe { FindWindowW(None, windows::core::w!("Path of Exile 2")).ok().map(|h| h.0 as isize) }
+    }
+
     pub fn set_foreground(h: isize) {
         unsafe {
             let _ = SetForegroundWindow(hwnd(h));
@@ -36,6 +55,43 @@ mod imp {
             GetWindowRect(hwnd(h), &mut r).ok()?;
             Some((r.left, r.top, r.right - r.left, r.bottom - r.top))
         }
+    }
+
+    /// A mouse button was pressed since the last call (`held` keeps the state between calls).
+    pub fn mouse_pressed(held: &mut bool) -> bool {
+        let down = unsafe { [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].iter().any(|k| (GetAsyncKeyState(k.0 as i32) as u16 & 0x8000) != 0) };
+        let pressed = down && !*held;
+        *held = down;
+        pressed
+    }
+
+    /// The window under the mouse is "elsewhere": not ours, not a list of our page, not Windows' screen snip.
+    pub fn under_mouse_is_elsewhere() -> bool {
+        unsafe {
+            let mut p = POINT::default();
+            if GetCursorPos(&mut p).is_err() {
+                return false;
+            }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(WindowFromPoint(p), Some(&mut pid));
+            if pid == 0 || pid == std::process::id() {
+                return false;
+            }
+            !["msedgewebview2.exe", "snippingtool.exe", "screenclippinghost.exe", "screensketch.exe"].contains(&exe_name(pid).as_str())
+        }
+    }
+
+    /// File name of a process, lower case; empty when Windows does not tell.
+    unsafe fn exe_name(pid: u32) -> String {
+        let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return String::new() };
+        let mut buf = [0u16; 512];
+        let mut n = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut n).is_ok();
+        let _ = CloseHandle(h);
+        if !ok {
+            return String::new();
+        }
+        String::from_utf16_lossy(&buf[..n as usize]).rsplit('\\').next().unwrap_or_default().to_lowercase()
     }
 
     pub fn modifiers_down() -> bool {
@@ -108,6 +164,7 @@ mod imp {
     }
 
     pub fn foreground() -> Option<(isize, String)> { None }
+    pub fn find_game() -> Option<isize> { None }
     pub fn set_foreground(_h: isize) {}
     pub fn window_rect(_h: isize) -> Option<(i32, i32, i32, i32)> { None }
 
@@ -158,6 +215,7 @@ mod imp {
 #[cfg(not(any(windows, target_os = "linux")))]
 mod imp {
     pub fn foreground() -> Option<(isize, String)> { None }
+    pub fn find_game() -> Option<isize> { None }
     pub fn set_foreground(_h: isize) {}
     pub fn window_rect(_h: isize) -> Option<(i32, i32, i32, i32)> { None }
     pub fn modifiers_down() -> bool { false }
