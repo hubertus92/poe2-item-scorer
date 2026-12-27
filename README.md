@@ -1,104 +1,129 @@
 <p align="center"><img src="docs/logo.png" width="128" alt="PoE2 Item Scorer logo"></p>
 <h1 align="center">PoE2 Item Scorer</h1>
-<p align="center">Rare item scorer for the Path of Exile 2 endgame</p>
+<p align="center">Item scorer and craft helper for the Path of Exile 2 endgame</p>
 <p align="center"><b>English</b> | <a href="README.hu.md">Magyar</a></p>
-<p align="center"><b><a href="../../releases/latest">⬇ Download</a></b> &nbsp;·&nbsp; <a href="https://discord.gg/TWQjbKbwtS">Discord</a> &nbsp;·&nbsp; <a href="https://github.com/hubertus92/poe2-item-scorer/issues/new?template=bug_report.yml">Report a bug</a></p>
+<p align="center">
+  <a href="../../releases/latest"><img src="docs/buttons/download.png" width="220" alt="Download"></a>&nbsp;
+  <a href="https://discord.gg/TWQjbKbwtS"><img src="docs/buttons/discord.png" width="220" alt="Discord"></a>&nbsp;
+  <a href="https://github.com/hubertus92/poe2-item-scorer/issues/new?template=bug_report.yml"><img src="docs/buttons/bug.png" width="220" alt="Report a bug"></a>&nbsp;
+</p>
 
-> [!IMPORTANT]
-> **This is the final version.** The build data is a snapshot of 23 December 2026 and no database expansion is expected, so builds that become popular later are not in it. Use at your own responsibility.
+Move your mouse over a rare item and press the hotkey (Ctrl+Q, you can change it). One panel shows you right away:
 
-Found a rare item on the ground in the endgame of Path of Exile 2 (item level 65+) and not sure if it is worth your time? Move your mouse over it, press the hotkey (default: Ctrl+Q, changeable in Settings), and this overlay tells you.
+- **how good the item is**, from 0 to 10, and how much each mod adds,
+- **what to put on it**, with craft steps, their price and their chance,
+- **what it sells for now, and what it would sell for after the craft**, one click away on the trade site.
 
-## Two layouts (Settings)
+<p align="center"><img src="docs/screenshots/panel.png" width="900" alt="The panel: score, suggested mods and craft steps side by side"></p>
 
-<table>
-<tr><th width="50%">Simple</th><th width="50%">Advanced</th></tr>
-<tr><td valign="top">Puts the score in front of you and nothing else. The mods, the crafting options (Fill, Crafts) and the matching builds are one click away in tabs.</td><td valign="top">Shows the score, every mod and a few simple crafting ideas all in one list, so the crafting ideas are in your face right away.</td></tr>
-<tr><td align="center" valign="top"><img src="docs/screenshots/simple.png" width="380" alt="Simple layout"></td><td align="center" valign="top"><img src="docs/screenshots/advanced.png" width="380" alt="Advanced layout"></td></tr>
-</table>
+<table><tr><td>
 
-## See the score for any build
+**The score is a starting point, not a verdict.** The program does not say that a mod is good because it is rare, or that a number is right because it was calculated. The default levels were set by hand, from own experience and the current state of the market. No database can match them to every build or to the meta, and both can change at any time, so **every one of them can be changed to suit you**.
 
-The main score shows how good the item is for the build it fits best. Playing something else? The **All builds** list at the bottom of the panel (in the Simple layout: on the Builds tab) shows the item's score for the top 3 builds, and a button opens every other build that has enough data for this item type. Search for your class or skill and click it: the points, the weakest mod and the crafting ideas are now shown for that build. **Back** takes you to the normal view.
+</td></tr></table>
 
-<table>
-<tr><th width="50%">1. Pick a build from the list</th><th width="50%">2. See the item scored for that build</th></tr>
-<tr><td align="center" valign="top"><img src="docs/screenshots/build_list.png" width="380" alt="The All builds list with the score for each build"></td><td align="center" valign="top"><img src="docs/screenshots/build_view.png" width="380" alt="The panel showing the score for the chosen build"></td></tr>
-</table>
+## What makes up the score?
+
+1. **How strong the mod is.** Every mod has a level for each item type: Very strong, Strong, Medium or Weak.
+2. **The tier of the mod.** A Very strong mod at T1 is worth 10 points, and less at lower tiers.
+3. **The base item.** The same mod is worth more on a good base than on a weak one.
+4. **How the mods fit together.** Mods that are stronger together get extra points. Mods that clash, such as an attack and a caster mod on one item, are worth less. Weapons are also scored by what they are used for, and the panel shows their DPS.
+5. **Your own changes.** They always override the default levels.
+
+If the program does not know a mod, it says so: the mod is marked **Unknown** and is worth 0 points until you give it a level.
+
+How often a mod rolls does not count in the score. It is used for the chances of the craft steps. A mod is not good just because it is rare.
+
+## Make it yours
+
+Your build or the market may value things differently than the default levels do.
+
+- **For one item:** click the mod on the panel and pick another level. Tick "Only on this item" and nothing else changes.
+- **For every item:** Settings lists all mods and bases for each item type. On armour the same mod can have a different level on Armour, Evasion and Energy Shield bases. What you change gets a purple background, with the original level next to it.
+- **Your own profiles:** save levels under a name, for example for an attribute stacker, and switch between them on the panel. The program tells you when an item is worth much more with one of your profiles.
+- **To share:** save your levels or a single profile to a file, give it to others, or load someone else's.
+- **It stays:** a new version does not overwrite what you changed. If you want the defaults back, one button resets them, and from then on the newest defaults apply.
+
+<p align="center"><img src="docs/screenshots/settings.png" width="860" alt="The levels of the mods in Settings"></p>
+
+## Craft steps with price and chance
+
+Pick a mod and the program shows how you can put it on the item. The steps come in three price groups: **cheap**, **medium** and **expensive**. The expensive ones are only shown when the item is good enough for them. Each card is one attempt and shows:
+
+- what it costs (poe.ninja prices in your league, updated by themselves),
+- the chance of getting the mod you picked,
+- the score of the item if it hits, and if it does not,
+- which mod it may remove, or which free slot the new one goes into: point at the card and the list marks it.
+
+When there is no reliable data on a mod, the program says that the chance is unknown. It does not make up a number.
+
+**What should you do now?** The "Next step" box shows only the step that comes next, with its price. A cheap Exalted Orb comes before an expensive desecrate.
+
+<p align="center"><img src="docs/screenshots/next_step.png" width="420" alt="The Next step box"></p>
+
+## Check the price before you spend
+
+- **"What does it sell for now?"** The button under the score searches for items like yours, by the mods that matter.
+- **"What would it sell for with…?"** The button on a craft card searches for one possible result, so you can see before the craft whether it pays.
+
+Both open the official trade site in your browser with the search filled in. The program itself does not search there and does not put a price on your item.
 
 ## Who is it for?
 
-Mainly for players who are still learning the game, not for expert crafters. It answers one simple question: *is this rare item worth my attention, or can I ignore it?* That is why it is a **scoring** tool and not a crafting simulator: it only shows a few basic crafting options and does not list every possible crafting method.
+For players who pick up rare items in the endgame and want to decide quickly: drop it, sell it, or craft on it. If you already know what each mod is worth to you, your own levels are where it shines. If you are still learning, the default levels are a good start.
 
-## How it works
+## What it does and does not do
 
-- **Score from 0 to 10.** The prefixes and suffixes of the item, and also its base item type, are compared with what the currently most popular builds actually wear. Good, build-relevant mods raise the score, useless ones pull it down.
-- **Builds.** A "build" here means ascendancy + main skill (for example *Infernalist / Ravenous Swarm*). Right now the data covers 20 builds and about 2,000 characters from [poe.ninja](https://poe.ninja). The panel shows which builds fit the item best, and you can check the score for any other build too. Armour is only compared with builds that really wear that type of base (Strength, Dexterity, Intelligence or mixed).
-- **Item Rarity is a bonus.** Rarity brings more loot but does not make a character stronger. A missing Rarity mod never lowers the score, and it only adds points when the other mods on the item are good.
-- **A few crafting ideas.** Besides the score, the panel suggests a few basic crafting options (filling an open slot, replacing a weak mod, essences, desecration, ...) and shows how much each one could move the score. Click a suggestion to see every tier with its value range and the score it would give (green = better, red = worse than now). Only tiers that the item level allows are listed.
-- **Endgame only: item level 65 or higher.** Items are compared with what endgame characters wear, so a score for levelling gear would be misleading. Below item level 65 the panel tells you this instead of a score.
-- **Rare equipment and jewels only.** Other items (maps, uniques, magic items, ...) are not scored, and the panel tells you so.
+<table align="center">
+<tr><th>Scored</th><th>Not scored</th></tr>
+<tr><td>Rare rings, amulets, belts</td><td>Jewels (not yet)</td></tr>
+<tr><td>Rare armour, off-hands</td><td>Magic and unique items</td></tr>
+<tr><td>Rare weapons</td><td>Items below item level 65</td></tr>
+</table>
+
+- **Three colour themes:** light, dark, extra dark.
+- **Two languages:** English and Hungarian.
+- **A short tour** takes you through the most important steps at the first start. You can skip it.
+
+<p align="center"><img src="docs/screenshots/themes.png" width="860" alt="The three themes: light, dark, extra dark"></p>
 
 <details>
-<summary><b>More details</b></summary>
+<summary><b>More details: privacy and how it works</b></summary>
 
-- **Not for everything.** If too few top builds use an item type in the current league (for example Quarterstaves), there is nothing reliable to compare against, so the panel says that instead of guessing a score. Such an item can still be valuable.
-- **Free to use**: no login, no account, no subscription. Scoring works fully offline and no data about you or your items is sent anywhere. The only internet use is a small check for a new version on GitHub (and the download of it), at start and every few hours; a found update is installed when you close the app. You can also check by hand in Settings.
-- **Dated data**: the panel shows the date of the build data.
-- It reads the item text from the clipboard (one copy keystroke per hotkey press, so the game gives the full item text) and never touches game memory.
-- Scoring rules: [docs/SCORING.md](docs/SCORING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
-- The interface is available in English and Hungarian (Settings).
+- **Free.** No login, no account, no subscription.
+- **It sends nothing about you or your items.** It uses the internet for two things: to download fresh prices, and to check GitHub for a new version.
+- **It never touches the game's memory.** It reads the item text from the clipboard, one copy per hotkey press.
+- Changes: [CHANGELOG.md](CHANGELOG.md)
 
 </details>
-
-### The "? Help" screen
-
-The "? Help" link in the panel footer opens a colour guide (a key, like the legend on a map) that explains every colour, frame and label of the panel. In the game the help screen is scrollable; the picture shows all of it, split into four blocks.
-
-<p align="center"><img src="docs/screenshots/help_grid.png" width="860" alt="The help legend"></p>
 
 ## Download
 
-Get the latest version from the [Releases page](../../releases): the `.exe` installer for Windows, or the `.AppImage` / `.deb` for Linux (experimental; on Wayland you have to copy the item yourself, then press the hotkey or use the tray entry).
+Get the latest version from the [Releases page](../../releases): the `.exe` installer for Windows, or the `.AppImage` / `.deb` for Linux (experimental; on Wayland you have to copy the item yourself, then press the hotkey).
 
-**Windows warning:** the installer is not code-signed (that costs money), so Windows SmartScreen may say "Windows protected your PC". Click "More info", then "Run anyway". The full source code is in this repository and the installers are built automatically by GitHub Actions from it (`.github/workflows/build.yml`).
+**Windows warning:** the installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC". Click "More info", then "Run anyway". The full source code is in this repository, and GitHub Actions builds the installer from it.
 
-This is an open beta (0.9.x): scoring weights are still being tuned, so please report odd scores as an issue and include the item text.
+This is an **open beta** (0.10.x). Use at your own responsibility.
 
-## Found a bug or have a suggestion?
+<table><tr><td>
 
-Please tell us! Open an issue on [GitHub Issues](https://github.com/hubertus92/poe2-item-scorer/issues) or join the [Discord server](https://discord.gg/TWQjbKbwtS). There is a short bug report form: paste the item text (Ctrl+Alt+C over the item) and say what you expected. The same two buttons are on the "? Help" screen in the app.
+<h3>📦 Looking for the old version based on builds?</h3>
 
-## Data credits
+0.10 is a completely new program. The old one [stays available separately](../../releases/tag/v0.9.8-classic) as the **Classic** edition. It is no longer developed and does not update itself to the new one.
 
-**Licence.** The MIT licence in [LICENSE](LICENSE) covers the program code only. It does not cover the files in `data/`.
+</td></tr></table>
 
-- Path of Exile game data belongs to Grinding Gear Games.
-- Mod and base item data comes from [RePoE](https://github.com/repoe-fork/repoe); its generated data files are owned by Grinding Gear Games.
-- Mod weights and crafting tables are taken or derived from [PoE2DB](https://poe2db.tw). PoE2DB publishes its wiki content under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) unless otherwise noted; the parts of `data/` that come from it are shared under the same terms (non-commercial, with attribution, share alike). We converted and aggregated the original tables.
-- Build statistics are aggregated from [poe.ninja](https://poe.ninja).
+## Found a bug, or see a mod differently?
 
-This product isn't affiliated with or endorsed by Grinding Gear Games in any way, nor by poe.ninja, PoE2DB or RePoE.
+Tell us on [GitHub](https://github.com/hubertus92/poe2-item-scorer/issues/new?template=bug_report.yml) or on the [Discord server](https://discord.gg/TWQjbKbwtS). If a score looks odd, send the item text (Ctrl+Alt+C over the item) and say which mod should have which level. That is how the default levels get better.
 
-Path of Exile is a trademark of Grinding Gear Games.
+## Data sources and licence
 
-## For developers
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way, nor by poe.ninja, PoE2DB or RePoE. Path of Exile is a trademark of Grinding Gear Games.
 
-<details>
-<summary><b>Project layout and build</b></summary>
+The MIT licence in [LICENSE](LICENSE) covers the program code only. It does not cover the `data/` folder or the game's images.
 
-- `engine/` parser and scorer (plain JavaScript, no dependencies)
-- `ui/` panel, settings and "What's new" windows
-- `src-tauri/` the desktop shell (Tauri / Rust)
-- `data/` generated scoring data; `tools/` scripts that regenerate it
-- `tests/` sample items and test runners (`node tests/run_items.mjs <items_dir>`)
-
-Releases are built when a version tag (`v0.9.0`) is pushed. Bump the version first with `node tools/set_version.mjs X.Y.Z`.
-
-Quick try without installing: `node tools/build_preview.mjs` builds `dist/preview/index.html`; paste an item text and score it.
-
-</details>
-
-## License
-
-[MIT](LICENSE)
+- Game data and currency icons belong to Grinding Gear Games.
+- Mod and base data comes from [RePoE](https://github.com/repoe-fork/repoe).
+- Mod weights and crafting tables are taken or derived from [PoE2DB](https://poe2db.tw) ([CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)). The parts that come from it are shared under the same terms: non-commercial, with attribution, share alike. We converted and aggregated the original tables.
+- Prices come from [poe.ninja](https://poe.ninja).

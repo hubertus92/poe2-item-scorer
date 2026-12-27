@@ -4,6 +4,27 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.10.0 (first open beta of the new program)
+
+- This is a new program: it scores the item itself, no longer against builds. The old, build-based one is available separately as PoE2 Item Scorer Classic on the GitHub Releases page.
+  HU: Ez egy új program: magát az itemet pontozza, már nem buildekhez méri. A régi, buildekre épülő program külön, PoE2 Item Scorer Classic néven tölthető le a GitHub Releases oldalról.
+- New scoring from 0 to 10: the strength and tier of each mod, the base item and how the mods fit together.
+  HU: Új pontozás 0-tól 10-ig: a modok erőssége és tierje, a base item, és hogy a modok hogyan illenek össze.
+- Every level can be changed, for one item or for all, and on armour also by base type. Your levels can be saved to a file and shared.
+  HU: Minden szint átállítható, egy itemnél vagy mindnél, páncélon base típusonként is. A szintjeid fájlba menthetők és megoszthatók.
+- Your own profiles: save levels under a name, switch between them on the panel, share one as a file. The program tells you when an item is worth much more with one of them.
+  HU: Saját profilok: a szinteket elnevezett profilba mentheted, a panelen válthatsz köztük, és egyet fájlként is megoszthatsz. A program szól, ha egy item valamelyikkel jóval többet ér.
+- Craft steps with price, chance and the expected score, in three price groups. The "Next step" box shows what to do now.
+  HU: Craft lépések árral, eséllyel és várható pontszámmal, három árkategóriában. A „Következő lépés” doboz megmutatja, mit csinálj most.
+- Weapons show DPS, PDPS and EDPS, and are scored by what they are used for.
+  HU: A fegyvereken látszik a DPS, PDPS és EDPS, és a pontozás azt is nézi, mire használják őket.
+- Mods the program cannot rate are marked "Unknown" instead of getting a made-up score.
+  HU: Amit a program nem tud pontozni, az „Nem ismert” jelölést kap, nem kitalált pontot.
+- Links to the trade site: what the item sells for now, and what it would sell for after the craft.
+  HU: Linkek a trade site-ra: mennyit ér most az item, és mennyit érne craft után.
+- Three colour themes, a movable panel and a short tour at the first start.
+  HU: Három színvilág, áthelyezhető panel és rövid bemutató az első indításkor.
+
 ## v0.10.0-beta.6
 
 - "Next step" box instead of the suggested order: it shows only what to do now, with its price; a cheap Exalted comes before an expensive desecrate.
@@ -63,18 +84,3 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
   HU: Javasolt sorrend: a hiányzó kötelező mod kerül előre, Exalted Orbbal.
 - Mods that only an Essence, Alloy or Bloodvial gives are listed in their own groups.
   HU: A csak Essence-szel, Alloyjal vagy Bloodviallel elérhető modok külön csoportban vannak.
-
-## v0.10.0 (first open beta of the new program)
-
-- This is a new program: it scores the item itself, no longer against builds. The old, build-based one is available separately as PoE2 Item Scorer Classic on the GitHub Releases page.
-  HU: Ez egy új program: magát az itemet pontozza, már nem buildekhez méri. A régi, buildekre épülő program külön, PoE2 Item Scorer Classic néven tölthető le a GitHub Releases oldalról.
-- New scoring from 0 to 10: the strength and tier of each mod, the base item and how the mods fit together.
-  HU: Új pontozás 0-tól 10-ig: a modok erőssége és tierje, a base item, és hogy a modok hogyan illenek össze.
-- Every level can be changed, for one item or for all, and on armour also by base type. Your levels can be saved to a file and shared.
-  HU: Minden szint átállítható, egy itemnél vagy mindnél, páncélon base típusonként is. A szintjeid fájlba menthetők és megoszthatók.
-- Craft steps with price, chance and the expected score, in three price groups. With more free slots it also suggests an order.
-  HU: Craft lépések árral, eséllyel és várható pontszámmal, három árkategóriában. Több szabad helynél sorrendet is javasol.
-- Links to the trade site: what the item sells for now, and what it would sell for after the craft.
-  HU: Linkek a trade site-ra: mennyit ér most az item, és mennyit érne craft után.
-- Three colour themes, a movable panel and a short tour at the first start.
-  HU: Három színvilág, áthelyezhető panel és rövid bemutató az első indításkor.
