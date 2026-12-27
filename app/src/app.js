@@ -3,7 +3,7 @@ import { dpsFilter, tradeUrl, searchedOf, crafted, defencesOf, SITE, tradeOpts, 
 import { ATTRS, TYPES } from "./types.js";
 import { BOOT, invoke, listen, openUrl, read, write, setOption } from "./host.js";
 import { changesDps } from "./weapons.js";
-import { createAdvisor, isFree, sideOf, WARN, CRAFT_FROM, DEAR_FROM, margin } from "./advisor.js";
+import { EARLY_PRICE, createAdvisor, isFree, sideOf, WARN, CRAFT_FROM, DEAR_FROM, margin } from "./advisor.js";
 const ITEMKEY = "ring-item-v1";
 const ratings = Object.fromEntries(Object.entries(TYPES).map(([c, t]) => [c, Object.assign({ ...DEFAULTS[c] }, widen(c, read(t.key)))])), items = read(ITEMKEY);
 // the shared defence list of the armour types, and which levels the user chose (they win over the base type exceptions)
@@ -649,7 +649,7 @@ function plan() {
 //   much cheaper = at most EARLY_PRICE of the desecrate, and better in at least EARLY_ODDS %.
 // One free slot: the tool with the best odds; under EARLY_NEED points no desecrate when an Exalted is much cheaper (a Collarbone only when the item is worth it).
 // An open slot is worth something only because a good mod can go there, so the program never says to keep it empty.
-const EARLY_UNDER = 7, EARLY_PRICE = 0.25, EARLY_ODDS = 25, EARLY_NEED = 6;
+const EARLY_UNDER = 7, EARLY_ODDS = 25, EARLY_NEED = 6;
 const NEAR = 1.5, CHEAP = 0.1, SIDE_OMEN = / \+ Omen of (Sinistral|Dextral) (Exaltation|Necromancy)/;
 const isBone = (s) => s.name.includes("Desecrate"), bareName = (s) => s.name.replace(SIDE_OMEN, "");
 function orderOf(now, list, others) {
@@ -683,7 +683,8 @@ function orderOf(now, list, others) {
   if (room.p + room.s === 1) {
     const gen = room.p ? "p" : "s", good = adds(list, others, gen);
     const all = good.length ? toolsOf(S, good[0]).filter((s) => !SIDE_OMEN.test(s.name) && !/Perfect|Catalys|Ancient/.test(s.name) && s.cost !== null && s.cost <= WARN) : [];
-    const ex = Math.min(...all.filter((s) => !isBone(s)).map((s) => s.cost));
+    // the price of the Exalted that would be advised, not of the cheapest one
+    const ex = all.filter((s) => !isBone(s)).sort((a, b) => b.pc[0] - a.pc[0] || a.cost - b.cost)[0]?.cost ?? Infinity;
     const step = all.filter((s) => !isBone(s) || (!S.desecrated && (now.score >= EARLY_NEED || ex > s.cost * EARLY_PRICE))).sort((a, b) => Math.round((b.pc[0] - b.pc[2] - a.pc[0] + a.pc[2]) / 3) || a.cost - b.cost)[0];
     return step ? { gen, step, slot: gen + 0, aims: named(good, 0), last: true } : null;
   }

@@ -43,8 +43,10 @@ const THIRD = "a harmadik resist fél pontot ér, mert más mod többet érne a 
 const OWN_CRIT = /^(Attack|Spell)?CriticalStrike(Chance|Multiplier)$/, MINION_SKILL = /MinionSpellSkillGemLevel/;
 export const MINION_CRIT = "minion itemen a saját crit gyenge, mert a minionokra nem hat";
 const BOTTOM_TIER = "ez a mod legalacsonyabb tierje, ezért nem ér pontot";
-const NEEDS_FLAT = "jó Flat védelem nélkül a %-os védelem kevesebbet ad", LONE = "egyetlen resist, a többi suffix gyenge és nincs szabad hely másik resistnek";
-const RESIST = /^(Fire|Cold|Lightning|Chaos|All|Elemental)Resistances?$/;
+const NEEDS_FLAT = "jó Flat védelem nélkül a %-os védelem kevesebbet ad", LONE = "egyetlen resist, a többi suffix gyenge és nincs szabad hely másik resistnek", TWO_WASTED = "két elpazarolt suffix mellett, szabad hely nélkül a prefixek is kevesebbet érnek", POOR_SUFFIXES = "gyenge suffixek mellett a jó prefixek is kevesebbet érnek";
+const RESIST = /^(Fire|Cold|Lightning|Chaos|All|Elemental)Resistances?$/, HYBRID_RES = /% to (Fire|Cold|Lightning) and Chaos Resistances/;
+// the desecrate-only "Fire and Chaos Resistances" is a resist too, so it counts as a third one like the others (Hubi 2026-12-27)
+const isResist = (x) => RESIST.test(x.type || "") || HYBRID_RES.test(x.text);
 // Which element comes hardly matters, so a missing Fire, Cold or Lightning Resistance is one common goal (Hubi 2026-12-24); Chaos stays apart.
 // A goal made of several mods has them in `types`.
 const ELEMENTAL = ["FireResistance", "ColdResistance", "LightningResistance"], ANY_ELEMENT = "ElementalResistance";
@@ -92,6 +94,7 @@ const CATALYSTS_FOR_20 = 16; // shown as 16–20 (Hubi 2026-12-24): 20 is the mo
 const boostOf = (quality) => 1 + 0.2 * Math.min(20, quality) + 0.12 * Math.max(0, quality - 20);
 // below this score the ring is scored but nothing is suggested
 export const CRAFT_FROM = 5;
+export const EARLY_PRICE = 0.25; // below 6 points an Exalted that costs at most this share of the desecrate comes first
 // ... unless it can easily become good: at least this many good mods (worth GOOD points or more, in a fair tier) and a free slot, and
 // middling mods in the free slots bring it to REACH (Hubi 2026-12-26: a ring with two free suffixes)
 const PROMISE = { mods: 2, good: 3.5, reach: 5.8 };
@@ -174,21 +177,12 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   const sideIn = (S, tx) => { const d = sideOf(tx); return TYPES[S.cls].directions.includes(d) ? d : null; };
   // base points (0..10) of a mod; `est` = nobody rated it (no level, or -1): on the item it is worth 0 until the user does, for possible results of a craft step the hand-written rule is used
   const rate = (S, key, tx) => { const l = levelOf(S, key); return l === 0 ? { p: 0, level: 0, est: false, here: key in S.local } : l > 0 ? { p: POINTS[l], level: l, est: false, here: key in S.local } : { p: 10 * fallback(tx), level: 0, est: true }; };
-  // A desecrate-only "Fire and Chaos Resistances" is worth its two halves together (Hubi), each at the tier its roll would be.
-  const HYBRID_RES = /% to (Fire|Cold|Lightning) and Chaos Resistances/;
+  // A desecrate-only "Fire and Chaos Resistances" is worth as much as a T2 Fire Resistance, whatever its roll (Hubi 2026-12-27)
   function hybridRate(S, x) {
-    const el = x.text.match(HYBRID_RES)?.[1];
-    if (!el) return null;
-    const n = x.text.match(/(\d+)(?:\(\d+-\d+\))?%/), r = x.text.match(/\((\d+)-(\d+)\)%/);
-    const roll = n && !x.text.startsWith("+(") ? +n[1] : r ? (+r[1] + +r[2]) / 2 : 0;
-    const halves = [`${el}Resistance`, "ChaosResistance"].map((type) => {
-      const l = S.full.types.get(type);
-      if (!l) return { p: 0, level: 0 };
-      const first = Math.max(0, l.findIndex((m) => m.lv <= S.it.ilvl)), at = l.findIndex((m) => roll >= +(m.text.match(/(\d+)-/)?.[1] ?? m.text.match(/\d+/)[0]));
-      const i = at < 0 ? l.length - 1 : at, h = rate(S, type, l[i].text);
-      return { ...h, p: h.p * tierQ(Math.max(0, i - first), Math.max(1, l.length - first), TYPES[S.cls].tierRule) };
-    });
-    return { p: halves[0].p + halves[1].p, level: Math.max(halves[0].level, halves[1].level), est: false, here: halves.some((h) => h.here) };
+    const type = x.text.match(HYBRID_RES)?.[1] + "Resistance", l = S.full.types.get(type);
+    if (!l) return null;
+    const h = rate(S, type, l[0].text);
+    return { ...h, p: h.p * tierQ(1, l.length, TYPES[S.cls].tierRule) };
   }
   // the base's own mod, rated by base ("b:" keys): the same text can be rated differently on another base
   const plain = (base) => base.replace(/^Rune(forged|mastered) /, "");
@@ -439,7 +433,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     // It keeps the smallest of: the rarityGate share, what the two best other suffixes allow (a third resist counts half,
     // an empty slot as a middling mod, an unknown mod is left out), and what the item's score without Rarity allows.
     if (RARITY_ARMOUR.has(S.cls) && rows.some((r) => r.rarity)) {
-      const sfx = rows.filter((r) => r.x.gen === "s" && !r.rarity && !r.unknown), res = sfx.filter((r) => RESIST.test(r.x.type || "")).sort((a, b) => b.worth - a.worth);
+      const sfx = rows.filter((r) => r.x.gen === "s" && !r.rarity && !r.unknown), res = sfx.filter((r) => isResist(r.x)).sort((a, b) => b.worth - a.worth);
       const v = sfx.map((r) => (res.indexOf(r) >= 2 ? r.worth / 2 : r.worth)).sort((a, b) => b - a).slice(0, 2);
       const want = Math.max(0, 2 - rows.filter((r) => r.x.gen === "s" && !r.rarity && r.unknown).length);
       while (v.length < want) v.push(lockedBy(S) ? 0 : 3);
@@ -457,14 +451,20 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     } else if (gate < 1) for (const r of all) if (r.rarity) lower(r, gate, RARITY_MODS);
     // ring: good Life and three elemental resists that add up (with the base) belong together: no halving, points on top (Hubi 2026-12-27)
     const trioRes = TYPES[S.cls].resistTrio && resistTrio(S, rows, TYPES[S.cls].resistTrio);
-    if (TYPES[S.cls].thirdResist && !trioRes) rows.filter((r) => RESIST.test(r.x.type || "")).sort((a, b) => b.pts - a.pts).slice(2).forEach((r) => lower(r, 0.5, THIRD));
+    if (TYPES[S.cls].thirdResist && !trioRes) rows.filter((r) => isResist(r.x)).sort((a, b) => b.pts - a.pts).slice(2).forEach((r) => lower(r, 0.5, THIRD));
     const used = { p: veiled.p, s: veiled.s };
     for (const x of list) used[x.gen]++;
     const open = { p: Math.max(0, S.slots[0] - used.p), s: Math.max(0, S.slots[1] - used.s) };
     // armour: one lone resist next to a wasted suffix, with no free slot for a second one, is worth half (Hubi 2026-12-24 17:57)
     if (TYPES[S.cls].armour && (lockedBy(S) || !open.s) && !veiled.s) {
-      const suffixes = rows.filter((r) => r.x.gen === "s"), resist = suffixes.filter((r) => RESIST.test(r.x.type || ""));
+      const suffixes = rows.filter((r) => r.x.gen === "s"), resist = suffixes.filter((r) => isResist(r.x));
       if (resist.length === 1 && !resist[0].here && suffixes.some((r) => r !== resist[0] && r.pts < 2 && !r.unknown && !(r.rarity && r.worth >= 2))) lower(resist[0], 0.5, LONE);
+    }
+    // body armour: good prefixes alone sell for little when the suffixes are poor (Hubi 2026-12-27, Brood Sanctuary: 5 with a free suffix, about 4 without)
+    if (TYPES[S.cls].wastedSuffixes && !veiled.s) {
+      const sfx = rows.filter((r) => r.x.gen === "s"), waste = sfx.filter((r) => r.pts < 2 && !r.unknown && !r.here).length, full = lockedBy(S) || !open.s;
+      const [some, most] = TYPES[S.cls].wastedSuffixes, f = waste >= 2 && full ? most : waste && sfx.length - waste < 2 ? some : 1;
+      if (f < 1) for (const r of rows) if (r.x.gen === "p" && !r.here && !r.unknown) lower(r, f, f === most ? TWO_WASTED : POOR_SUFFIXES);
     }
     // attack weapons are sold by their damage, which comes from the prefixes: suffixes are worth their full points only next to good ones;
     // a free prefix counts as a middling one, it can still become good (Hubi 2026-12-25 13:29)
@@ -1053,7 +1053,9 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     // a step is only offered when the ring gets better on average and is not more likely to get worse than better
     // Exalted takes nothing away, so with an open slot it is always listed with its chance
     // From 6 points a desecrate into a free slot is listed too, even if a weak mod is more likely: the open slot is there to be filled (Hubi 2026-12-26)
-    const fills = (s) => s.family.startsWith("des") && !s.takes && now.score >= 6 && s.pc[0] > 0;
+    // (below 6 only when it costs about as much as the best affordable Exalted: Oblivion Cloak, 5.9, Rib 0.03 div, Hubi 2026-12-27)
+    const slam = found.filter((s) => s.family.startsWith("ex") && !s.two && s.cost !== null && s.cost <= WARN).sort((a, b) => b.pc[0] - a.pc[0] || a.cost - b.cost)[0];
+    const fills = (s) => s.family.startsWith("des") && !s.takes && s.pc[0] > 0 && (now.score >= 6 || (slam && s.cost !== null && slam.cost > s.cost * EARLY_PRICE));
     const worth = (s) => goal.any || !s.sure || s.family.startsWith("ex") || s.family === "cat" || fills(s) || (s.avg > nowAvg && s.pc[0] >= s.pc[2]);
     const tooDear = (s) => s.cost !== null && s.cost > WARN && now.potential < dearFrom(S);
     // a dearer step must be clearly better than every cheaper one shown: more points, or a much better chance of the chosen mod

@@ -4,6 +4,17 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.10.2
+
+- The desecrated Elemental and Chaos hybrid resistance is worth as much as a T2 elemental resistance, a T1 one is a little better.
+  HU: A desecrated Elemental and Chaos hibrid resist annyit ér, mint egy T2 elemi resist, a T1 kicsivel jobb nála.
+- A cheap desecrate (Rib, Jawbone, Collarbone) is suggested below 6 points too, when it costs about as much as the Exalted.
+  HU: Az olcsó desecrate (Rib, Jawbone, Collarbone) 6 pont alatt is megjelenik, ha nagyjából annyiba kerül, mint az Exalted.
+- The program looks for a new version every hour, not only every 6 hours, so updates arrive sooner.
+  HU: A program óránként nézi meg, van-e új verzió, nem csak 6 óránként, így hamarabb megjön a frissítés.
+- Middling Body Armours score lower: good defence alone is not enough without good suffixes.
+  HU: A közepes Body Armourök kevesebb pontot kapnak: a jó védelem magában kevés, ha a suffixek gyengék.
+
 ## v0.10.1
 
 - Fixed: an Essence or Alloy was suggested for an item that already has a crafted mod. An item can only have one; two with the rune Astrid's Creativity in a socket. (reported by Rockatona)
