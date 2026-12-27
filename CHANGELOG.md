@@ -4,6 +4,15 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.10.1
+
+- Fixed: an Essence or Alloy was suggested for an item that already has a crafted mod. An item can only have one; two with the rune Astrid's Creativity in a socket. (reported by Rockatona)
+  HU: Javítva: a program Essence-t vagy Alloyt ajánlott olyan itemre, amin már van crafted mod. Egy itemen csak egy lehet, az Astrid's Creativity rúnával a socketben kettő. (jelentette: Rockatona)
+- Rings with good Life and three elemental resistances score higher.
+  HU: A jó Life + három elemi resist gyűrűk több pontot kapnak.
+- Hidden desecrated mod: every mod in the "What can the reveal give?" list has a Trade link that shows what the item would sell for with it.
+  HU: Rejtett desecrated mod: a „Mit adhat a felfedés?” lista minden modjánál van egy Trade link, ami megmutatja, mennyit érne vele az item.
+
 ## v0.10.0 (first open beta of the new program)
 
 - This is a new program: it scores the item itself, no longer against builds. The old, build-based one is available separately as PoE2 Item Scorer Classic on the GitHub Releases page.

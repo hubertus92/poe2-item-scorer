@@ -32,6 +32,13 @@ const ARMOUR_ES = "% Armour és % Energy Shield együtt ritkán kell egy buildne
 const LOCAL_DEFENCE = /^Local.*(Armour|Evasion|EnergyShield|PhysicalDamageReduction)/;
 const RARITY_ARMOUR = new Set(["Boots", "Gloves", "Helmet", "Body Armour"]); // on a body armour only a Grasping Mail can have it
 const RARITY = /increased Rarity of Items/i, RARITY_MODS = "a Rarity gyenge modok mellett keveset ér", RARITY_SUFFIX = "gyenge suffixek mellett a Rarity keveset ér", RARITY_ITEM = "gyenge itemen a Rarity keveset ér";
+// how much elemental resistance a mod's text gives: "+39(36-40)% to Cold Resistance" = 39, a range without a roll = its middle
+const eleResist = (t) => {
+  if (/maximum/i.test(t) || !/^[+(\d].*% to .*Resistances?$/.test(t)) return 0;
+  const of = /all Elemental/i.test(t) ? 3 : (t.match(/\b(Fire|Cold|Lightning)\b/g) || []).length;
+  const rolled = t.match(/^\+?(\d+)/), range = t.match(/^\+?\((\d+)\D(\d+)\)/);
+  return of * (rolled ? +rolled[1] : range ? (+range[1] + +range[2]) / 2 : 0);
+};
 const THIRD = "a harmadik resist fél pontot ér, mert más mod többet érne a helyén";
 const OWN_CRIT = /^(Attack|Spell)?CriticalStrike(Chance|Multiplier)$/, MINION_SKILL = /MinionSpellSkillGemLevel/;
 export const MINION_CRIT = "minion itemen a saját crit gyenge, mert a minionokra nem hat";
@@ -265,7 +272,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     // (the lower one where those differ: a mod tied to one attribute has half the weight on a two-attribute base); shown as an estimate
     const published = weights[`${cls}|-`] || weights[`${cls}|${attrsOf(pool.tags).join("_")}_armour`], kin = published ? [] : Object.keys(weights).filter((k) => k.startsWith(cls + "|"));
     const own = published || kin.reduce((o, k) => { for (const [id, w] of Object.entries(weights[k])) if (!(o[id] <= w)) o[id] = w; return o; }, {}), noWeights = !Object.values(own).some((w) => w > 1);
-    const S = { noWeights, kinWeights: kin.length > 0, it, runes: new Set(text.split("\n").filter((l) => /\(rune\)\s*$/.test(l))).size, extra, source: drop.restricted?.[plain(it.base)] || null, retired: !![...(drop.disabled || []), ...(drop.disabledOffhand || []), ...(drop.disabledWeapon || [])].includes(plain(it.base)), props: bases[it.base].p, pool: poolFor(it.base, augIn), full: pool, augIn, augments, cls, base: slots, all: list, found: specials, veiled: it.unrevealed,
+    const S = { maxCrafted: 1 + +(text.match(/^Can have (\d+) additional Crafted Modifiers?/m)?.[1] || 0), noWeights, kinWeights: kin.length > 0, it, runes: new Set(text.split("\n").filter((l) => /\(rune\)\s*$/.test(l))).size, extra, source: drop.restricted?.[plain(it.base)] || null, retired: !![...(drop.disabled || []), ...(drop.disabledOffhand || []), ...(drop.disabledWeapon || [])].includes(plain(it.base)), props: bases[it.base].p, pool: poolFor(it.base, augIn), full: pool, augIn, augments, cls, base: slots, all: list, found: specials, veiled: it.unrevealed,
       attrs: attrsOf(pool.tags), weights: { ...(noWeights ? Object.fromEntries(Object.keys(own).map((id) => [id, AUG_WEIGHT])) : own), ...Object.fromEntries([...pool.types.values()].flat().filter((m) => m.aug).map((m) => [m.id, AUG_WEIGHT])) },
       desecrated: it.mods.some((m) => m.desecrated) || it.unrevealed.p + it.unrevealed.s > 0, local: {}, choice: "auto", mode: "mod" };
     arrange(S); return S;
@@ -287,6 +294,14 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   }
 
 
+  // the keys of Life and the three elemental resists when they are enough together, or null
+  function resistTrio(S, rows, { total, lifeTier }) {
+    const res = ["FireResistance", "ColdResistance", "LightningResistance"].map((t) => rows.find((r) => r.x.type === t));
+    const life = rows.find((r) => r.x.type === "IncreasedLife" && r.x.tier && r.x.tier <= lifeTier && r.level >= 2);
+    if (!life || res.some((r) => !r)) return null;
+    const texts = [...rows.map((r) => r.x.text), ...S.it.implicits.flatMap((im) => im.lines)];
+    return texts.reduce((a, t) => a + eleResist(t), 0) >= total ? [life, ...res].map((r) => r.x.key) : null;
+  }
   // The base's own (implicit) mod: half of an explicit one, it takes no slot.
   function implicitRows(S) {
     const out = [];
@@ -440,7 +455,9 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       }
       if (g < 1) for (const r of all) if (r.rarity && !r.here) lower(r, g, whole < Math.min(side, gate) ? RARITY_ITEM : side < gate ? RARITY_SUFFIX : RARITY_MODS);
     } else if (gate < 1) for (const r of all) if (r.rarity) lower(r, gate, RARITY_MODS);
-    if (TYPES[S.cls].thirdResist) rows.filter((r) => RESIST.test(r.x.type || "")).sort((a, b) => b.pts - a.pts).slice(2).forEach((r) => lower(r, 0.5, THIRD));
+    // ring: good Life and three elemental resists that add up (with the base) belong together: no halving, points on top (Hubi 2026-12-27)
+    const trioRes = TYPES[S.cls].resistTrio && resistTrio(S, rows, TYPES[S.cls].resistTrio);
+    if (TYPES[S.cls].thirdResist && !trioRes) rows.filter((r) => RESIST.test(r.x.type || "")).sort((a, b) => b.pts - a.pts).slice(2).forEach((r) => lower(r, 0.5, THIRD));
     const used = { p: veiled.p, s: veiled.s };
     for (const x of list) used[x.gen]++;
     const open = { p: Math.max(0, S.slots[0] - used.p), s: Math.max(0, S.slots[1] - used.s) };
@@ -500,6 +517,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       const one = rows.find((r) => p.one.includes(r.x.key) && strong(r)), two = rows.find((r) => [p.two].flat().includes(r.x.key) && strong(r));
       if (one && two) Object.assign(pair, { v: r1(pair.v + p.pts), keys: [one.x.key, two.x.key] });
     }
+    if (trioRes) Object.assign(pair, { v: r1(pair.v + TYPES[S.cls].resistTrio.pts), keys: trioRes });
     const plainSum = r1(all.reduce((a, r) => a + r.pts, 0) + (dps?.v || 0) + pair.v + socketV + openV * (open.p + open.s) + veiledV * (veiled.p + veiled.s));
     // must-have mods (types.js): a missing or low one takes away a part of the whole; not when the user rated it lower than strong
     const missing = { v: 0, list: [] };
@@ -554,7 +572,8 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   const without = (S, x) => S.mods.filter((y) => y !== x);
 
   // an essence / alloy that works on this item, and the mod it gives
-  const usable = (S, e) => { const m = mods[e.id]; return m && !(e.name === "Essence of the Breach" && S.all.some((x) => x.fractured)) && e.kind !== "liquid" && e.cls.includes(S.cls) && (!e.base || e.base === S.it.base) && (e.kind === "alloy" || S.it.ilvl >= Math.max(e.lv, m.lv)); };
+  // (both add a crafted mod; an item can only have one, two with the rune Astrid's Creativity in a socket)
+  const usable = (S, e) => { const m = mods[e.id]; return m && S.all.filter((x) => x.crafted).length < S.maxCrafted && !(e.name === "Essence of the Breach" && S.all.some((x) => x.fractured)) && e.kind !== "liquid" && e.cls.includes(S.cls) && (!e.base || e.base === S.it.base) && (e.kind === "alloy" || S.it.ilvl >= Math.max(e.lv, m.lv)); };
   // (a corrupted essence can give a mod that also rolls normally: that one has its tier)
   const given1 = (S, m) => { const l = S.full.types.get(m.t), i = l ? l.filter((x) => x.lv <= S.it.ilvl || x === m).indexOf(m) : -1; return { ...mk(m, 0, 1, null), q: i < 0 ? GIVEN_Q : tierQ(i, l.length, TYPES[S.cls].tierRule) }; };
   // An essence / alloy always takes one mod off. Without an omen any mod that leaves room for the new one may go; an Omen of
@@ -1085,8 +1104,8 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     arrange(S); S.pool = poolFor(S.it.base, S.augIn);
     const gen = S.veiled.p ? "p" : "s", dir = direction(S), rest = { ...S.veiled, [gen]: S.veiled[gen] - 1 };
     const row = (type, list) => {
-      const tiers = list.map((t) => ({ t, after: evaluate(S, [...S.mods, t], dir, rest) }));
-      return { type, tiers: tiers.map(({ t, after }) => ({ t, score: after.score })), raw: tiers[0].after.raw, score: tiers[0].after.score };
+      const tiers = list.map((t) => { const aim = { ...t, desecrated: true }, mods = [...S.mods, aim]; return { t, aim, mods, after: evaluate(S, mods, dir, rest) }; });
+      return { type, tiers: tiers.map(({ t, aim, mods, after }) => ({ t, score: after.score, typical: { list: mods, now: after, aim } })), raw: tiers[0].after.raw, score: tiers[0].after.score };
     };
     const best = (l) => l.sort((a, b) => b.raw - a.raw);
     let rows = best(candidates(S, S.mods, gen).filter((c) => !isAug(c.type)).map((c) => row(c.type, c.tiers)));
