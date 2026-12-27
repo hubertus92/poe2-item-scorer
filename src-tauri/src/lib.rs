@@ -684,7 +684,7 @@ pub fn run() {
             if published_id().map(|id| id != seen).unwrap_or(false) {
                 show_whatsnew(app.handle());
             }
-            // Auto-update: check shortly after start and then every 6 hours. Failures (offline, no key yet) are only logged.
+            // Auto-update: check shortly after start and then every hour. Failures (offline, no key yet) are only logged.
             if let Err(e) = app.handle().plugin(tauri_plugin_updater::Builder::new().build()) {
                 log(&format!("updater plugin not started: {e}"));
             } else {
@@ -696,7 +696,7 @@ pub fn run() {
                         if let Err(e) = check_update(h.clone()).await {
                             log(&e);
                         }
-                        tokio_sleep(Duration::from_secs(6 * 3600)).await;
+                        tokio_sleep(Duration::from_secs(3600)).await;
                     }
                 });
             }

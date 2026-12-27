@@ -4,6 +4,11 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.10.2 (not released yet)
+
+- The program looks for a new version every hour, not only every 6 hours, so updates arrive sooner.
+  HU: A program óránként nézi meg, van-e új verzió, nem csak 6 óránként, így hamarabb megjön a frissítés.
+
 ## v0.10.1
 
 - Fixed: an Essence or Alloy was suggested for an item that already has a crafted mod. An item can only have one; two with the rune Astrid's Creativity in a socket. (reported by Rockatona)
