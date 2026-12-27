@@ -43,7 +43,7 @@ const THIRD = "a harmadik resist fél pontot ér, mert más mod többet érne a 
 const OWN_CRIT = /^(Attack|Spell)?CriticalStrike(Chance|Multiplier)$/, MINION_SKILL = /MinionSpellSkillGemLevel/;
 export const MINION_CRIT = "minion itemen a saját crit gyenge, mert a minionokra nem hat";
 const BOTTOM_TIER = "ez a mod legalacsonyabb tierje, ezért nem ér pontot";
-const NEEDS_FLAT = "jó Flat védelem nélkül a %-os védelem kevesebbet ad", LONE = "egyetlen resist, a többi suffix gyenge és nincs szabad hely másik resistnek";
+const NEEDS_FLAT = "jó Flat védelem nélkül a %-os védelem kevesebbet ad", LONE = "egyetlen resist, a többi suffix gyenge és nincs szabad hely másik resistnek", TWO_WASTED = "két elpazarolt suffix mellett, szabad hely nélkül a prefixek is kevesebbet érnek";
 const RESIST = /^(Fire|Cold|Lightning|Chaos|All|Elemental)Resistances?$/;
 // Which element comes hardly matters, so a missing Fire, Cold or Lightning Resistance is one common goal (Hubi 2026-12-24); Chaos stays apart.
 // A goal made of several mods has them in `types`.
@@ -466,6 +466,9 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       const suffixes = rows.filter((r) => r.x.gen === "s"), resist = suffixes.filter((r) => RESIST.test(r.x.type || ""));
       if (resist.length === 1 && !resist[0].here && suffixes.some((r) => r !== resist[0] && r.pts < 2 && !r.unknown && !(r.rarity && r.worth >= 2))) lower(resist[0], 0.5, LONE);
     }
+    // body armour: two wasted suffixes and no free slot to mend it, so good prefixes alone sell for little (Hubi 2026-12-27, Brood Sanctuary)
+    if (TYPES[S.cls].wastedSuffixes && (lockedBy(S) || !open.s) && !veiled.s && rows.filter((r) => r.x.gen === "s" && r.pts < 2 && !r.unknown && !r.here).length >= 2)
+      for (const r of rows) if (r.x.gen === "p" && !r.here && !r.unknown) lower(r, TYPES[S.cls].wastedSuffixes, TWO_WASTED);
     // attack weapons are sold by their damage, which comes from the prefixes: suffixes are worth their full points only next to good ones;
     // a free prefix counts as a middling one, it can still become good (Hubi 2026-12-25 13:29)
     if (TYPES[S.cls].attack && !byDps) {
