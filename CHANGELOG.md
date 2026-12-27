@@ -8,6 +8,8 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
 
 - The program looks for a new version every hour, not only every 6 hours, so updates arrive sooner.
   HU: A program óránként nézi meg, van-e új verzió, nem csak 6 óránként, így hamarabb megjön a frissítés.
+- Middling Body Armours score lower: good defence alone is not enough without good suffixes.
+  HU: A közepes Body Armourök kevesebb pontot kapnak: a jó védelem magában kevés, ha a suffixek gyengék.
 
 ## v0.10.1
 
