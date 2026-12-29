@@ -757,7 +757,11 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       if (same.length > 1 && !skip.includes(f.any)) fams.set(f.any, anyElement(f, same[0], same));
     }
     for (const g of otherworldly(S)) fams.set(g.type, g);
-    for (const g of bloodGoals(S)) if (!skip.includes(g.type)) fams.set(g.type, { ...g, any: true });
+    // Bloodmark: every mod is listed under its own name. A mod two vials give is listed once, with the vial that has fewer mods
+    for (const g of bloodGoals(S).sort((a, b) => a.pool.length - b.pool.length)) for (const t of g.pool) {
+      const type = "blood:" + t.key;
+      if (!fams.has(type) && bloodOuts(S, g, g.drops[0]).some((o) => o.t === t)) fams.set(type, { ...g, type, blood: t, tiers: [t], any: true });
+    }
     for (const c of fams.values()) if (isAug(c.type)) { const [tag, rune] = S.augments.find(([t]) => t === c.tiers[0].m.aug); c.aug = { tag, rune }; }
     for (const c of fams.values()) c.score = Math.max(...instead(S, c).rows.map((r) => r.score));
     return [...fams.values()].sort((a, b) => b.score - a.score);
@@ -765,7 +769,10 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   // one of the mods above, with the mod it should replace: `x`, or null when any of them may go
   function instead(S, c, x = null) {
     const dir = direction(S);
-    if (c.vial) return bloodBest(S, c, dir, x);
+    if (c.vial) {
+      const best = bloodBest(S, c, dir, x);
+      return c.blood ? { ...best, rows: best.rows.filter((r) => r.t.key === c.blood.key) } : best;
+    }
     const drop = c.drops.length === 1 ? c.drops[0] : x, from = drop ? [drop] : c.drops.length ? c.drops : [null];
     return { ...c, drop, rows: c.tiers.map((t) => {
       const l = from.map((y) => evaluate(S, [...(y ? without(S, y) : S.mods), t], dir).score);
@@ -1015,9 +1022,11 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     }
     }
     if (goal.vial) {
-      const outs = bloodOuts(S, goal, goal.drop).map((o) => { const sc = score(o.list); return { ...o, sc, goal: !o.t.unrated && sc >= now.score + margin(now.score), gone: goal.drop }; });
+      const outs = bloodOuts(S, goal, goal.drop).map((o) => { const sc = score(o.list); return { ...o, sc, goal: goal.blood ? o.t.key === goal.blood.key : !o.t.unrated && sc >= now.score + margin(now.score), gone: goal.drop }; });
       report("blood", "félig célzott", goal.vial, (L.en ? `Replaces this suffix: ${noRange(goal.drop.text)}. One of ${outs.length} possible Bloodmark mods takes its place, and it is fractured. You cannot put a Forgemark or a new Bloodmark on the item afterwards.` : `Ezt a suffixot cseréli: ${noRange(goal.drop.text)}. A helyére ${outs.length} lehetséges Bloodmark mod egyike jön, és az fractured lesz. Az itemre utána nem tehetsz Forgemarkot vagy új Bloodmarkot.`),
-        { outs, sure: true, approx: true, goalKnown: true, can: true }, { takes: noRange(goal.drop.text), pTop: 0, count: outs.length, good: outs.filter((o) => o.goal).length });
+        { outs, sure: true, approx: true, goalKnown: true, can: true }, { takes: noRange(goal.drop.text), pTop: 0, count: outs.length, good: outs.filter((o) => o.goal).length,
+        // every mod that can come, with the item as it would be: the card lists them
+        mods: outs.map((o) => ({ t: o.t, score: o.sc, typical: { list: o.list, now: evaluate(S, o.list, dir), aim: o.t, may: null } })).sort((a, b) => a.t.unknown - b.t.unknown || b.score - a.score) });
     }
     // Forgemark: the chosen bad mods are replaced by random ones. Only on a full item with at least three strong mods (Hubi)
     if (!goal.vial && !goal.other && !S.mods.some((x) => x.fractured) && !open.length && now.rows.filter((r) => r.worth >= GREEN).length >= 3) {
