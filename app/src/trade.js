@@ -196,7 +196,19 @@ function groupsOf(S, now, ids, may) {
     for (const g of out) g.filters = g.filters.filter((f) => !isDef(f));
     out.push(off(singles));
   }
+  doubleRarity(S, now, ids, may, out);
   return desecratedToo(out).filter((g) => g.filters.length);
+}
+// Rarity comes as a prefix and as a suffix. The site's plain line adds them up, a crafted (or desecrated) one included, so with two such
+// mods the plain line asks for more than any single mod can roll: only items with both match (Hubi 2026-12-29).
+// Not with a fractured one: not known whether the plain line counts it.
+const RARITY = "base_item_found_rarity_+%", RARITY_TYPES = ["ItemFoundRarityIncreasePrefix", "ItemFoundRarityIncrease"];
+function doubleRarity(S, now, ids, may, groups) {
+  const two = now.rows.filter((r) => r.x.m?.s.some(([id]) => id === RARITY) && r.x !== may?.gone && r.worth >= (S.specials.length ? GREEN : YELLOW));
+  if (two.length < 2 || two.some((r) => r.x.fractured)) return;
+  const single = Math.max(...RARITY_TYPES.flatMap((t) => (S.full.types.get(t) || []).flatMap((m) => [...m.tx.matchAll(/(\d+)\)?%/g)].map((n) => +n[1]))));
+  const min = Math.max(two.reduce((a, r) => a + lowest(S, r.x)[0], 0), single + 1), id = `explicit.${ids[RARITY]?.h}`;
+  for (const f of groups.flatMap((g) => g.filters)) if (f.id === id && !f.disabled) f.value = { min };
 }
 // the mods that may go: switched on when they matter and stay in the best case. A lone elemental resistance is searched by the total.
 function mayOf(S, now, may) {
