@@ -4,6 +4,13 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.10.4
+
+- Bloodmark mods are listed one by one under "Other mod", each with its own score. The trade search asks for exactly the chosen one; before it was only the best of them.
+  HU: A Bloodmark modok egyenként szerepelnek az „Egyéb mod” listában, saját pontszámmal. A trade keresés pontosan a kiválasztottra keres; eddig csak a legjobbra.
+- The Bloodvial step says that the mod is random and names every mod that can come, each with its own Trade link.
+  HU: A Bloodvial lépés kiírja, hogy a mod véletlen, felsorolja mindet, ami jöhet, és mindegyikhez ad Trade linket.
+
 ## v0.10.3
 
 - Fixed: searching for a second Rarity of Items mod next to a crafted one also found items with only one. The plain Rarity line now asks for more than a single mod can roll.

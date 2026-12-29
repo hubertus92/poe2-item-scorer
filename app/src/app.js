@@ -1,3 +1,4 @@
+import { normLine } from "./parser.js";
 import { L, tx } from "./i18n.js";
 import { dpsFilter, tradeUrl, searchedOf, crafted, defencesOf, SITE, tradeOpts, extraEle, turned } from "./trade.js";
 import { ATTRS, TYPES } from "./types.js";
@@ -137,7 +138,8 @@ const goalNow = () => (openGoal === null ? null : openGoal === "other" ? otherNo
 // mods only an essence or alloy gives have no name of their own: the text without its numbers, like the names of the others
 const bare = (t) => t.split(" / ").map((p) => { if (/^\S+% increased maximum Life$/.test(p)) return "% maximum Life"; const x = p.replace(/^[+-]?\(?[\d.]+(-[\d.]+\))?%? (to |of |increased )?/, "").replace(/^Gain \S+% of Damage as Extra (\w+) Damage$/, "Gain Damage as Extra $1"); return x[0].toUpperCase() + x.slice(1); }).join(" + ");
 // the side is written next to it, so "(prefix)" would say it twice
-const plainName = (g) => g.types ? (g.type === "DamageGainedAsElemental" ? `Extra ${g.types.map((t) => t.replace("DamageGainedAs", "")).join(" / ")} Damage` : "Elemental Resistance") : (g.vial ? (L.en ? `Bloodmark mod (${g.vial.replace("Bloodvial of ", "")})` : `Bloodmark mod (${g.vial.replace("Bloodvial of ", "")})`) : (nameOf(g.type) || bare(g.tiers[0].text)).replace(/ \((prefix|suffix)\)$/, ""));
+const bloodName = (t) => t.text.replace(/\(-?[\d.]+-+[\d.]+\)/g, (r) => r.replace("--", "-"));
+const plainName = (g) => g.blood ? bloodName(g.blood) : g.types ? (g.type === "DamageGainedAsElemental" ? `Extra ${g.types.map((t) => t.replace("DamageGainedAs", "")).join(" / ")} Damage` : "Elemental Resistance") : (g.vial ? (L.en ? `Bloodmark mod (${g.vial.replace("Bloodvial of ", "")})` : `Bloodmark mod (${g.vial.replace("Bloodvial of ", "")})`) : (nameOf(g.type) || bare(g.tiers[0].text)).replace(/ \((prefix|suffix)\)$/, ""));
 // the Bloodmark and Genesis Tree mods as they are listed in the settings
 const BLOOD = {};
 for (const data of [DATA.blood, DATA.genesis]) for (const [c, l] of Object.entries(data)) for (const b of l) (BLOOD[c] ||= {})[b.key] = b.tx.replace(/\n/g, " ");
@@ -259,6 +261,24 @@ function searchNote(n) {
     return `<div class="sub"><span class="tipped"${tip(text)}>${T(`Keresés: ${min}, a jó sebzés modok legalább ilyen tierrel`, `Searches: ${min}, with the good damage mods in this tier or better`)}</span></div>`;
   }
   return `<div class="sub"><span class="tipped"${tip(text)}>${out.length ? (L.en ? `Searches only the important mods (${out.length} left out)` : `Csak a fontos modokra keres (${out.length} kimarad)`) : (L.en ? "Searches every mod" : "Minden modra keres")}</span></div>`;
+}
+// a Bloodvial gives a random one of its mods: all of them are named, each with its own search. A chosen mod has its link first.
+function bloodList(s, goal) {
+  const find = (m) => {
+    // never a search that leaves the mod itself out
+    if (!m.t.text.split(" / ").some((l) => DATA.tradeIds["t:" + normLine(l)])) return null;
+    const c = crafted(S, m.typical, true), url = tradeUrl(c.S, c.now, DATA.tradeIds, P.league, sameBase, A.needLevel(S));
+    return url && { url, text: searchText(c.S, c.now).text };
+  };
+  const byHand = T("Ezt a modot nem tudom beírni a keresőbe, a trade site-on kézzel keresd.", "I cannot put this mod into the search, look for it on the trade site by hand.");
+  const chosen = goal.blood && s.mods.find((m) => m.t.key === goal.blood.key), link = chosen && find(chosen);
+  const main = !chosen ? "" : link ? `<div class="aim"><a class="cta" href="${esc(link.url)}" target="_blank" rel="noopener"${tip(link.text)}>${T("Mennyit érne ezzel", "What would it sell for with")}: ${esc(bloodName(chosen.t))}?</a></div>` : `<div class="sub">${byHand}</div>`;
+  const rows = s.mods.filter((m) => m !== chosen).map((m) => {
+    const f = find(m), a = f ? `<a class="sells" href="${esc(f.url)}" target="_blank" rel="noopener"${tip(f.text)}>Trade ↗</a>` : `<span class="sells dim"${tip(byHand)}>–</span>`;
+    return `<div class="tier"><span style="flex:1">${esc(bloodName(m.t))}</span><b>→ ${m.t.unknown ? "?" : hu(m.score)}</b>${a}</div>`;
+  }).join("");
+  const head = chosen ? T(`Véletlen! ${s.count} mod egyike jön. Ha nem a kiválasztott, akkor:`, `Random! One of ${s.count} mods comes. If not the chosen one:`) : T(`Véletlen! ${s.count} mod egyike jön:`, `Random! One of ${s.count} mods comes:`);
+  return main + (rows ? `<div class="sub">${s.count > 1 ? head : ""}</div>${rows}` : "");
 }
 // what the finished item would sell for: the same search with the chosen mod on it, in the tier that this step typically gives
 function targetLink(s, goal) {
@@ -387,7 +407,7 @@ function goalBox(n) {
       if (t.unrated) return (L.en ? `<div class="tier"><span class="dim">${esc(t.text)}</span><b class="dim">${t.unknown ? "unknown" : "does not count"}</b></div>` : `<div class="tier"><span class="dim">${esc(t.text)}</span><b class="dim">${t.unknown ? "nem ismert" : "nem számít"}</b></div>`);
       return `<div class="tier ${cls}"><span>${t.tier ? `T${t.tier} ` : ""}${esc(t.text)}</span><b>→ ${low < score ? hu(low) + "–" : ""}${hu(score)}${dps}</b></div>`;
     }).join("");
-    const best = Math.max(...g.rows.map((r) => r.score)), top = g.vial && !g.rated ? "?" : (g.vial ? "max. " : "") + hu(best);
+    const best = Math.max(...g.rows.map((r) => r.score)), top = (g.blood ? g.blood.unknown : g.vial && !g.rated) ? "?" : (g.vial && !g.blood ? "max. " : "") + hu(best);
     return `<div class="card${open ? " on" : ""}"><div class="line goal" data-i="${i}"><span>${open ? "▾" : "▸"}</span><span class="txt">${GEN[g.gen]}: <b>${goalName(g)}</b></span><b style="color:${top === "?" ? "var(--cc4c4cc)" : col(best)}">${top}</b></div>${tiers}</div>`;
   };
   const none = G.unreachable ? (L.en ? "There is no craft step that would improve this item on average. Leave it as it is." : "Most nincs olyan craft lépés, ami átlagban javítana ezen az itemen. Hagyd így, ahogy van.") : G.now.open.p + G.now.open.s
@@ -396,11 +416,11 @@ function goalBox(n) {
   // below the limit only the missing key mod is suggested: say why there is so little
   const only = n.score < CRAFT_FROM && !S.anyway && !n.promise && n.missing.list.length ? (L.en ? `<div class="sub">This is the only suggestion, because without ${list(n.missing.list.map((m) => tx(m.name)))} the other mods are worth little.</div>` : `<div class="sub">Csak ezt ajánlom, mert ${list(n.missing.list.map((m) => tx(m.name)))} nélkül a többi mod keveset ér.</div>`) : "";
   const ideas = off + G.list.map(card).join("") || `<div class="stop">${none}</div>`;
-  const group = (label, l, pre = () => "") => (l.length ? `<optgroup label="${esc(label)}">${l.map((c) => `<option value="${esc(c.type)}"${openGoal === "other" && other === c.type ? " selected" : ""}>${pre(c)}${goalName(c)} (${c.vial && !c.rated ? "?" : hu(c.score)})</option>`).join("")}</optgroup>` : "");
+  const group = (label, l, pre = () => "") => (l.length ? `<optgroup label="${esc(label)}">${l.map((c) => `<option value="${esc(c.type)}"${openGoal === "other" && other === c.type ? " selected" : ""}>${pre(c)}${goalName(c)} (${c.blood?.unknown || (c.vial && !c.rated && !c.blood) ? "?" : hu(c.score)})</option>`).join("")}</optgroup>` : "");
   const options = ["p", "s"].map((g) => group(GEN[g], G.others.filter((c) => c.gen === g && !c.aug && !["essence", "alloy"].includes(c.source) && !c.vial))).join("")
     // mods that never roll by themselves stand apart, on every item type (Hubi 2026-12-25)
     + [["essence", T("Csak Essence-szel", "Only with an Essence")], ["alloy", T("Csak Alloyjal", "Only with an Alloy")]].map(([k, label]) => group(label, G.others.filter((c) => c.source === k && !c.aug), (c) => GEN[c.gen] + ": ")).join("")
-    + group(T("Csak Bloodviallel", "Only with a Bloodvial"), G.others.filter((c) => c.vial && !c.aug), (c) => GEN[c.gen] + ": ")
+    + group(T("Csak Bloodviallel (véletlen)", "Only with a Bloodvial (random)"), G.others.filter((c) => c.vial && !c.aug), (c) => GEN[c.gen] + ": ")
     + S.augments.map(([tag, rune]) => group((L.en ? `Only with this rune: ${rune}${S.augIn.includes(tag) ? (L.en ? " (it is in)" : " (benne van)") : ""}` : `Csak ezzel a rúnával: ${rune}${S.augIn.includes(tag) ? (L.en ? " (it is in)" : " (benne van)") : ""}`), G.others.filter((c) => c.aug?.tag === tag), (c) => GEN[c.gen] + ": ")).join("");
   const chosen = openGoal === "other" ? goalNow() : null;
   const more = options ? (L.en ? `<h4 class="more">Other mod${info((L.en ? "Every other mod this item can get. In brackets the item's new score with the best tier." : "Minden más mod, ami rákerülhet erre az itemre. Zárójelben az item új pontszáma a legjobb tierrel."))}</h4><select id="other"><option value="">Pick from the list…</option>${options}</select>${chosen?.drops.length > 1 ? (L.en ? `<h4>In place of which mod?</h4><select id="instead"><option value="">${chosen.vial ? (L.en ? "In place of the least valuable" : "A legkevésbé értékes helyett") : (L.en ? "Any of them may go" : "Mindegy, melyik megy le")}</option>${chosen.drops.map((x) => { const i = String(S.mods.indexOf(x)); return `<option value="${i}"${instead === i ? " selected" : ""}>${esc(short(x.text))}</option>`; }).join("")}</select>` : `<h4>Melyik mod helyett?</h4><select id="instead"><option value="">${chosen.vial ? (L.en ? "In place of the least valuable" : "A legkevésbé értékes helyett") : (L.en ? "Any of them may go" : "Mindegy, melyik megy le")}</option>${chosen.drops.map((x) => { const i = String(S.mods.indexOf(x)); return `<option value="${i}"${instead === i ? " selected" : ""}>${esc(short(x.text))}</option>`; }).join("")}</select>`) : ""}${chosen ? card(chosen, "other") : ""}` : `<h4 class="more">Egyéb mod${info((L.en ? "Every other mod this item can get. In brackets the item's new score with the best tier." : "Minden más mod, ami rákerülhet erre az itemre. Zárójelben az item új pontszáma a legjobb tierrel."))}</h4><select id="other"><option value="">Válassz a listából…</option>${options}</select>${chosen?.drops.length > 1 ? (L.en ? `<h4>In place of which mod?</h4><select id="instead"><option value="">${chosen.vial ? (L.en ? "In place of the least valuable" : "A legkevésbé értékes helyett") : (L.en ? "Any of them may go" : "Mindegy, melyik megy le")}</option>${chosen.drops.map((x) => { const i = String(S.mods.indexOf(x)); return `<option value="${i}"${instead === i ? " selected" : ""}>${esc(short(x.text))}</option>`; }).join("")}</select>` : `<h4>Melyik mod helyett?</h4><select id="instead"><option value="">${chosen.vial ? (L.en ? "In place of the least valuable" : "A legkevésbé értékes helyett") : (L.en ? "Any of them may go" : "Mindegy, melyik megy le")}</option>${chosen.drops.map((x) => { const i = String(S.mods.indexOf(x)); return `<option value="${i}"${instead === i ? " selected" : ""}>${esc(short(x.text))}</option>`; }).join("")}</select>`) : ""}${chosen ? card(chosen, "other") : ""}`) : "";
@@ -419,7 +439,9 @@ function stepHtml(s, n, goal) {
   const known = s.sure && s.goalKnown, [up, same, down] = s.pc, swap = goal.any && goal.drop;
   const how = [s.how, ...(s.losses || []).map((l) => (L.en ? `${short(l.x.text)} → ${hu(l.score)} points` : `${short(l.x.text)} → ${hu(l.score)} pont`)), s.more ? (L.en ? "A free slot is still left. For the next step press the hotkey on the item again." : "Utána marad még szabad hely. A következő lépéshez nyomd meg újra a hotkeyt az itemen.") : ""].filter(Boolean).join("\n");
   let chance;
-  if (goal.vial) chance = (L.en ? `${s.count} mods can come, ${s.good} of them would improve the item by your settings. How common each is, is unknown, so all count as equally likely.\nThis is an estimate.` : `${s.count} mod jöhet, ezek közül ${s.good} javítana az itemen a te beállításod szerint. Nem ismert, melyik milyen gyakori, ezért mindet egyformán valószínűnek veszem.\nEz becslés.`);
+  if (goal.vial) chance = goal.blood
+    ? T(`${s.count} mod jöhet, és véletlen, melyik. Nem ismert, melyik milyen gyakori, ezért mindet egyformán valószínűnek veszem.\nEz becslés.`, `${s.count} mods can come, and which one is random. How common each is, is unknown, so all count as equally likely.\nThis is an estimate.`)
+    : T(`${s.count} mod jöhet, ezek közül ${s.good} javítana az itemen a te beállításod szerint. Nem ismert, melyik milyen gyakori, ezért mindet egyformán valószínűnek veszem.\nEz becslés.`, `${s.count} mods can come, ${s.good} of them would improve the item by your settings. How common each is, is unknown, so all count as equally likely.\nThis is an estimate.`);
   else if (goal.other) chance = (L.en ? "There is no official data on how often otherworldly mods come, so no chance can be given." : "Nincs hivatalos adat arról, milyen gyakran jön otherworldly mod, ezért esélyt nem tudok mondani.");
   else if (!known) chance = s.goalKnown ? (L.en ? "No chance can be given: too many of the mods that may come instead have no real weight on poe2db." : "Nem tudok esélyt mondani: a helyette jöhető modok közül túl soknak nincs valódi súlya a poe2db-n.") : (L.en ? "No chance can be given: this mod has no real weight on poe2db." : "Nem tudok esélyt mondani: ennek a modnak nincs valódi súlya a poe2db-n.");
   else if (swap) chance = (L.en ? `The chance that the chosen mod comes and this goes: ${short(goal.drop.text)}.` : `Ennyi eséllyel jön rá a kiválasztott mod, és megy le ez: ${short(goal.drop.text)}.`);
@@ -453,7 +475,7 @@ function stepHtml(s, n, goal) {
     ]),
   ].filter(Boolean).map(([k, v]) => `<span class="dim">${k}</span><span>${v}</span>`).join("");
   const all = tip((L.en ? `Whatever mod comes, these are the chances that the item is better, the same or worse than its ${hu(n.score)} points now.${s.takes ? "" : (L.en ? "\nThe current mods stay. It gets worse if a weak mod takes the free slot." : "\nA mostani modok megmaradnak. Rosszabb akkor lesz, ha gyenge mod foglalja el a szabad helyet.")}` : `Bármelyik mod jön, ennyi eséllyel lesz jobb, ugyanolyan vagy rosszabb az item a mostani ${hu(n.score)} pontnál.${s.takes ? "" : (L.en ? "\nThe current mods stay. It gets worse if a weak mod takes the free slot." : "\nA mostani modok megmaradnak. Rosszabb akkor lesz, ha gyenge mod foglalja el a szabad helyet.")}`));
-  return `<div class="card"${goneAttr(s.gone, goal.drop)}${fillAttr(s.fill)}><div class="mats"><b>${materials(s.name)}</b>${info(how)}</div><div class="facts">${rows}</div>${targetLink(s, goal)}`
+  return `<div class="card"${goneAttr(s.gone, goal.drop)}${fillAttr(s.fill)}><div class="mats"><b>${materials(s.name)}</b>${info(how)}</div><div class="facts">${rows}</div>${goal.vial ? bloodList(s, goal) : targetLink(s, goal)}`
     + (known ? (L.en ? `<div class="barbox"${all}><div class="dim">The item after the craft:</div><div class="bar"><i class="g" style="width:${up}%"></i><i class="y" style="width:${same}%"></i><i class="r" style="width:${down}%"></i></div><div class="legend"><span class="up">${up}% better</span><span class="same">${same}% same</span><span class="down">${down}% worse</span></div></div>` : `<div class="barbox"${all}><div class="dim">Az item a craft után:</div><div class="bar"><i class="g" style="width:${up}%"></i><i class="y" style="width:${same}%"></i><i class="r" style="width:${down}%"></i></div><div class="legend"><span class="up">${up}% jobb</span><span class="same">${same}% ugyanolyan</span><span class="down">${down}% rosszabb</span></div></div>`) : "") + "</div>";
 }
 
@@ -479,6 +501,8 @@ function runeNote(st, goal) {
 function groupsHtml(st, n, goal) {
   if (goal.vial) {
     const rateIt = (L.en ? `${goal.rated ? "" : (L.en ? `<div class="sub">You have not set how strong each Bloodmark mod is. Rate the ones you know. An unknown one is worth 0 points.</div>` : `<div class="sub">Még nem állítottad be, melyik Bloodmark mod mennyire erős. Amelyik nem ismert, az 0 pontot ér.</div>`)}<button id="ratebm">Set up Bloodmark mods</button>` : `${goal.rated ? "" : (L.en ? `<div class="sub">You have not set how strong each Bloodmark mod is. Rate the ones you know. An unknown one is worth 0 points.</div>` : `<div class="sub">Még nem állítottad be, melyik Bloodmark mod mennyire erős. Amelyik nem ismert, az 0 pontot ér.</div>`)}<button id="ratebm">Bloodmark modok beállítása</button>`);
+    // a chosen mod: the step is shown whatever is rated
+    if (goal.blood) return st.list.map((s) => stepHtml(s, n, goal)).join("") + (goal.blood.unknown ? rateIt : "");
     if (!goal.rated) return rateIt;
     if (!st.list.some((s) => s.good)) return (L.en ? `<div class="sub">By your settings no Bloodmark mod would improve the item now.</div>${rateIt}` : `<div class="sub">A te beállításod szerint most egyik Bloodmark mod sem javítana az itemen.</div>${rateIt}`);
     return st.list.map((s) => stepHtml(s, n, goal)).join("") + rateIt;
