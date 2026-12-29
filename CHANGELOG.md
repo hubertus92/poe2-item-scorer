@@ -4,6 +4,13 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.10.3
+
+- Fixed: searching for a second Rarity of Items mod next to a crafted one also found items with only one. The plain Rarity line now asks for more than a single mod can roll.
+  HU: Javítva: a crafted mellé keresett második Rarity of Items mod olyan itemeket is talált, amiken csak egy volt. A sima Rarity sor most többet kér, mint amennyit egy mod adhat.
+- The same for Life and Mana when a crafted mod and a hybrid mod give it together: the plain line asks for their total.
+  HU: Ugyanez Life-nál és Manánál, ha egy crafted és egy hybrid mod adja együtt: a sima sor a kettő összegét kéri.
+
 ## v0.10.2
 
 - The desecrated Elemental and Chaos hybrid resistance is worth as much as a T2 elemental resistance, a T1 one is a little better.
