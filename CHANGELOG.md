@@ -10,6 +10,8 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
   HU: A Bloodmark modok egyenként szerepelnek az „Egyéb mod” listában, saját pontszámmal. A trade keresés pontosan a kiválasztottra keres; eddig csak a legjobbra.
 - The Bloodvial step says that the mod is random and names every mod that can come, each with its own Trade link.
   HU: A Bloodvial lépés kiírja, hogy a mod véletlen, felsorolja mindet, ami jöhet, és mindegyikhez ad Trade linket.
+- Boots: Immune to Chill now counts as a Medium Bloodmark mod, Decompose as "does not count".
+  HU: Boots: az Immune to Chill mostantól Közepes erősségű Bloodmark mod, a Decompose „Nem számít”.
 
 ## v0.10.3
 

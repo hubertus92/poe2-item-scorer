@@ -32,7 +32,9 @@
   "x:gain #% of maximum life as extra maximum energy shield": 3
  },
  "Boots": {
-  "x:cannot be frozen": 4
+  "x:cannot be frozen": 4,
+  "x:immune to chill": 2,
+  "x:grants skill: decompose": 0
  },
  "Crossbow": {
   "x:#% chance to double projectiles of merging skills": 4
