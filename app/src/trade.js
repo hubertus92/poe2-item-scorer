@@ -197,6 +197,7 @@ function groupsOf(S, now, ids, may) {
     out.push(off(singles));
   }
   doubleRarity(S, now, ids, may, out);
+  craftedTotals(S, now, ids, may, out);
   return desecratedToo(out).filter((g) => g.filters.length);
 }
 // Rarity comes as a prefix and as a suffix. The site's plain line adds them up, a crafted (or desecrated) one included, so with two such
@@ -209,6 +210,16 @@ function doubleRarity(S, now, ids, may, groups) {
   const single = Math.max(...RARITY_TYPES.flatMap((t) => (S.full.types.get(t) || []).flatMap((m) => [...m.tx.matchAll(/(\d+)\)?%/g)].map((n) => +n[1]))));
   const min = Math.max(two.reduce((a, r) => a + lowest(S, r.x)[0], 0), single + 1), id = `explicit.${ids[RARITY]?.h}`;
   for (const f of groups.flatMap((g) => g.filters)) if (f.id === id && !f.disabled) f.value = { min };
+}
+// The same for Life and Mana when one of the two mods is crafted (an Essence next to a hybrid mod): the plain line holds their total.
+function craftedTotals(S, now, ids, may, groups) {
+  for (const stat of ["base_maximum_life", "base_maximum_mana"]) {
+    const rows = now.rows.filter((r) => r.x.m?.s.some(([id]) => id === stat) && r.x !== may?.gone && r.worth >= (S.specials.length ? GREEN : YELLOW));
+    if (rows.length < 2 || !rows.some((r) => r.x.crafted) || rows.some((r) => r.x.fractured)) continue;
+    const id = `explicit.${ids[stat]?.h}`;
+    const min = rows.reduce((a, r) => a + (filtersOf(S, { ...r.x, crafted: false, desecrated: false }, ids).find((f) => f.id === id)?.value?.min || 0), 0);
+    for (const f of groups.flatMap((g) => g.filters)) if (f.id === id && !f.disabled) f.value = { min };
+  }
 }
 // the mods that may go: switched on when they matter and stay in the best case. A lone elemental resistance is searched by the total.
 function mayOf(S, now, may) {

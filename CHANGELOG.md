@@ -8,6 +8,8 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
 
 - Fixed: searching for a second Rarity of Items mod next to a crafted one also found items with only one. The plain Rarity line now asks for more than a single mod can roll.
   HU: Javítva: a crafted mellé keresett második Rarity of Items mod olyan itemeket is talált, amiken csak egy volt. A sima Rarity sor most többet kér, mint amennyit egy mod adhat.
+- The same for Life and Mana when a crafted mod and a hybrid mod give it together: the plain line asks for their total.
+  HU: Ugyanez Life-nál és Manánál, ha egy crafted és egy hybrid mod adja együtt: a sima sor a kettő összegét kéri.
 
 ## v0.10.2
 
