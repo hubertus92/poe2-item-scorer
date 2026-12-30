@@ -4,6 +4,17 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.11.0
+
+- ⚠ TEST PHASE, FIRST VERSION: rare jewels, rare tablets and Tier 15-16 Waystones are scored too. This scoring is still experimental; feedback is welcome, so that the data can be made more accurate.
+  HU: ⚠ TESZTÜZEM, ELSŐ FÁZIS: a program már a rare jeweleket, a rare tableteket és a T15-T16 mapokat is pontozza. Ez a pontozás még kísérleti, az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.
+- Jewels (test): Sapphire, Ruby, Emerald and Diamond. Mods that belong together decide the score; with liquid craft ideas and a trade search.
+  HU: Jewel (teszt): Sapphire, Ruby, Emerald és Diamond. Az összetartozó modok döntik el a pontot; liquid craft ötletekkel és trade kereséssel.
+- Tablets (test): the combination of mods gives the score, a free slot counts too; with a trade search.
+  HU: Tablet (teszt): a modok kombinációja adja a pontot, a szabad hely is számít; trade kereséssel.
+- Waystones (test): rare Tier 15 and 16 maps, scored by their numbers; with a trade search.
+  HU: Waystone (teszt): rare T15 és T16 map, a számai alapján pontozva; trade kereséssel.
+
 ## v0.10.5
 
 - Fixed: the trade search now shows Instant Buyout listings only. Before it also listed In Person ones, whose prices are misleading.

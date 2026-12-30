@@ -22,6 +22,12 @@ Move your mouse over a rare item and press the hotkey (Ctrl+Q, you can change it
 
 </td></tr></table>
 
+<table><tr><td>
+
+⚠ **Test phase, first version:** the program now scores jewels, rare tablets and Tier 15-16 maps too. This scoring is still experimental; feedback is welcome, so that the data can be made more accurate.
+
+</td></tr></table>
+
 ## What makes up the score?
 
 1. **How strong the mod is.** Every mod has a level for each item type: Very strong, Strong, Medium or Weak.
@@ -76,9 +82,10 @@ For players who pick up rare items in the endgame and want to decide quickly: dr
 
 <table align="center">
 <tr><th>Scored</th><th>Not scored</th></tr>
-<tr><td>Rare rings, amulets, belts</td><td>Jewels (not yet)</td></tr>
-<tr><td>Rare armour, off-hands</td><td>Magic and unique items</td></tr>
-<tr><td>Rare weapons</td><td>Items below item level 65</td></tr>
+<tr><td>Rare rings, amulets, belts</td><td>Magic and unique items</td></tr>
+<tr><td>Rare armour, off-hands</td><td>Items below item level 65</td></tr>
+<tr><td>Rare weapons</td><td></td></tr>
+<tr><td>Rare jewels, tablets, Tier 15-16 Waystones (test phase)</td><td></td></tr>
 </table>
 
 - **Three colour themes:** light, dark, extra dark.
@@ -103,7 +110,7 @@ Get the latest version from the [Releases page](../../releases): the `.exe` inst
 
 **Windows warning:** the installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC". Click "More info", then "Run anyway". The full source code is in this repository, and GitHub Actions builds the installer from it.
 
-This is an **open beta** (0.10.x). Use at your own responsibility.
+This is an **open beta** (0.11.x). Use at your own responsibility.
 
 <table><tr><td>
 

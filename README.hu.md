@@ -22,6 +22,12 @@ Vidd az egeret egy rare itemre, és nyomd meg a hotkeyt (Ctrl+Q, átállítható
 
 </td></tr></table>
 
+<table><tr><td>
+
+⚠ **Tesztüzem, első fázis:** a program már a jeweleket, a rare tableteket és a T15-T16 mapokat is pontozza. Ez a pontozás még kísérleti, az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.
+
+</td></tr></table>
+
 ## Miből áll össze a pontszám?
 
 1. **A mod erőssége.** Minden modnak van egy szintje itemtípusonként: Nagyon erős, Erős, Közepes vagy Gyenge.
@@ -76,9 +82,10 @@ Annak, aki endgame-ben gyűjti a rare itemeket, és gyorsan el akarja dönteni: 
 
 <table align="center">
 <tr><th>Pontozza</th><th>Nem pontozza</th></tr>
-<tr><td>Rare ring, amulet, belt</td><td>Jewel (még nem)</td></tr>
-<tr><td>Rare páncél, off-hand</td><td>Magic és unique item</td></tr>
-<tr><td>Rare fegyver</td><td>65-ös item level alatti item</td></tr>
+<tr><td>Rare ring, amulet, belt</td><td>Magic és unique item</td></tr>
+<tr><td>Rare páncél, off-hand</td><td>65-ös item level alatti item</td></tr>
+<tr><td>Rare fegyver</td><td></td></tr>
+<tr><td>Rare jewel, tablet, T15-T16 Waystone (tesztüzem)</td><td></td></tr>
 </table>
 
 - **Három színvilág:** világos, sötét, extra sötét.
@@ -103,7 +110,7 @@ A legfrissebb verzió a [Releases oldalon](../../releases) van: Windowshoz `.exe
 
 **Windows figyelmeztetés:** a telepítő nincs digitálisan aláírva, ezért a Windows SmartScreen azt írhatja: „A Windows megvédte a számítógépét”. Kattints a „További információ”, majd a „Futtatás mindenképpen” gombra. A teljes forráskód ebben a repóban van, a telepítőt a GitHub Actions építi belőle.
 
-Ez egy **nyílt béta** (0.10.x). Mindenki saját felelősségére használja.
+Ez egy **nyílt béta** (0.11.x). Mindenki saját felelősségére használja.
 
 <table><tr><td>
 

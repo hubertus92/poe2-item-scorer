@@ -3,10 +3,17 @@
 import fs from "node:fs";
 import { build } from "esbuild";
 import { TYPES, addByBase } from "../app/src/types.js";
+import { MEDIUM } from "../app/src/tablet.js";
 const root = new URL("../", import.meta.url), at = (f) => new URL(f, root), j = (f) => JSON.parse(fs.readFileSync(at(f)));
 const own = (f) => j("app/data/" + f);
 const slim = j("data/mods_slim.json");
 slim.bases["Torment Jacket"] ||= slim.bases["Sleek Jacket"]; // missing from the data, same base values (wiki)
+// jewel mods roll like any item mod, only on their own base (the Time-Lost radius mods stay out)
+for (const c of ["Sapphire", "Ruby", "Emerald"]) slim.bases[c] = { ...slim.bases[c], c };
+for (const [id, m] of Object.entries(slim.mods)) if (/^(Jewel(?!Radius)|CraftedJewel)/.test(id) && m.d === "misc" && /^[ps]$/.test(m.g)) m.d = "item";
+// tablet mods are not in the slim data
+const TABLETS = own("tablets.json"), tabletMods = Object.values(TABLETS.mods);
+Object.assign(slim.mods, TABLETS.mods); Object.assign(slim.bases, TABLETS.bases);
 // only the scored types' bases, so the page stays small
 slim.bases = Object.fromEntries(Object.entries(slim.bases).filter(([, b]) => TYPES[b.c]));
 // ---- the maker's levels
@@ -21,6 +28,13 @@ for (const [c, l] of Object.entries(own("extra_levels.json"))) for (const [k, le
 // the bases' own mods and where the special bases come from
 const implicits = { ...own("bases.json"), ...W.own }, drop = own("drop.json"), defence = own("defence.json");
 for (const [c, l] of Object.entries(implicits)) for (const b of l) ratings[c][b.key] = b.level;
+// jewels, tablets, waystones (test phase)
+const JW = own("ratings_jewel.json");
+for (const [c, l] of Object.entries(JW)) ratings[c] = { ...l.levels };
+ratings.Tablet = Object.fromEntries(tabletMods.map((m) => [m.t, MEDIUM.includes(m.t) ? 2 : 1]));
+// a Diamond can roll the mods of all three colours: their lists together, the highest level of each
+ratings.Diamond = {}; for (const c of Object.keys(JW)) for (const [k, v] of Object.entries(ratings[c])) ratings.Diamond[k] = Math.max(v, ratings.Diamond[k] ?? 0);
+ratings.Waystone = {};
 // mods that need a rune
 const AM = own("augment_mods.json"); delete AM._note;
 for (const [c, byTag] of Object.entries(AM)) for (const l of Object.values(byTag)) for (const [t, , level] of l) ratings[c]["aug:" + t] = level;
@@ -29,8 +43,20 @@ const names = { Ring: own("names.json"), ...own("table_names.json"), ...Object.f
 const runeOf = {};
 for (const [c, byTag] of Object.entries(AM)) for (const [tag, l] of Object.entries(byTag)) for (const [t, name] of l) { names[c].push(["aug:" + t, name]); (runeOf[c] ||= {})["aug:" + t] = TYPES[c].augments.find(([x]) => x === tag)[1]; }
 for (const [c, l] of Object.entries(W.types)) names[c] = l.map((t) => [t, ""]);
+const jewelName = (t) => t.split("\n").join(" / ").replace(/\[([^\]|]*\|)?([^\]]*)\]/g, "$2").replace(/\+?\(-?[\d.]+-[\d.]+\)%? ?/g, "").replace(/^\+?\d+% /, "").replace(/^Minions (have|deal) increased /, "Minion ").replace(/^Recover of maximum /, "").replace(/^faster /, "").replace(/^Area of Effect of Curses$/, "Curse Area of Effect").replace(/^(increased|to) /, "");
+const jewelNames = {};
+for (const [c, l] of Object.entries(JW)) names[c] = l.mods.map((id) => { const m = slim.mods[id]; jewelNames[m.t] = jewelName(m.tx); return [m.t, ""]; });
+const tabletName = (t) => jewelName(t).replace(/ in Map\b/g, "").replace(/^Map (has|contains) /, "").replace(/^an /, "").replace(/^increased /, "").replace(/^% /, "").replace(/\s+/g, " ").replace(/^./, (c) => c.toUpperCase());
+const TN = { MapMonsterRarityIncrease: "Monster Rarity", MapMonsterEffectiveness: "Monster Effectiveness", MapDroppedItemRarityIncrease: "Rarity of Items", MapAdditionalModifier: "1 additional random Modifier",
+  ExpeditionChanceForVerisiumRemnant: "additional Verisium Remnant (Surpassing)", RitualAdditionalReroll: "Ritual reroll", DeliriumAdditionalShardsChance: "Mirror Shards", DeliriumDoodadsIncrease: "Fracturing Mirrors",
+  AbyssExtraModifiers: "Abyssal Modifiers", AbyssDepthsChance: "Abyssal Depths", BreachAdditionalRares: "Rare Monsters when Stabilised", BreachRareMonsterPotency: "Effectiveness of Rare Breach Monsters",
+  BreachHivebloodQuantity: "Hiveblood", BreachWombgiftQuantity: "Wombgifts", IncursionTokenChance: "additional Crystal" };
+const tabletNames = Object.fromEntries(tabletMods.map((m) => [m.t, TN[m.t] || tabletName(m.tx)]));
+names.Tablet = tabletMods.map((m) => [m.t, ""]);
+names.Waystone = [];
+names.Diamond = [...new Map(Object.keys(JW).flatMap((c) => names[c]).map((r) => [r[0], [...r]])).values()];
 const EN = own("mod_names.json");
-for (const l of Object.values(names)) for (const r of l) { const t = r[0].replace(/^aug:/, ""); if (!EN[t]) throw new Error("no name: " + t); r[1] = EN[t] + (r[0] !== t && l.some((o) => o[0] === t) ? " (rune)" : ""); }
+for (const [c, l] of Object.entries(names)) for (const r of l) { const t = r[0].replace(/^aug:/, ""), name = c === "Tablet" ? tabletNames[t] : JW[c] || c === "Diamond" ? jewelNames[t] : EN[t]; if (!name) throw new Error("no name: " + t); r[1] = name + (r[0] !== t && l.some((o) => o[0] === t) ? " (rune)" : ""); }
 // ---- everything the engine reads
 const all = own("trade_ids.json"), modStats = new Set(Object.values(slim.mods).flatMap((m) => m.s.map((s) => s[0])));
 const tradeIds = Object.fromEntries(Object.entries(all).filter(([id]) => modStats.has(id) || id.startsWith("t:")));

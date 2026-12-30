@@ -1,4 +1,7 @@
 import { L, tx } from "./i18n.js";
+import { judge } from "./jewel.js";
+import { parseMap } from "./map.js";
+import { NO_COMBO_FREE, judge as judgeTablet } from "./tablet.js";
 // Craft advisor prototype: no build / player data. Only mod, base, weight and crafting data.
 import { parseItem, normLine } from "./parser.js";
 import { itemPower } from "./power.js";
@@ -228,16 +231,26 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     // same order and wording as the released program (ui/i18n.js), without jewels; slim.bases holds only the scored types
     if (!it.rarity || !it.itemClass) return { error: (L.en ? "This is not an item. In the game, put the mouse over the item and press the hotkey." : "Ez nem item. Vidd az egeret egy itemre, és nyomd meg a hotkeyt.") };
     if (it.unidentified) return { error: (L.en ? "This item is not identified yet. It cannot be scored until you identify it." : "Ez az item még nincs beazonosítva. Amíg nem azonosítod be, a program nem tudja pontozni.") };
-    if (it.rarity !== "Rare" || !TYPES[it.baseClass]) return { error: (L.en ? "Only endgame rare equipment (item level 65 or higher) is scored." : "Ez a program csak endgame (65-ös vagy magasabb item levelű) rare felszerelésen működik.") + (/Jewel/i.test(it.itemClass) ? (L.en ? " Jewels are not scored yet." : " Jeweleket egyelőre nem pontoz.") : "") };
-    if (it.ilvl && it.ilvl < 65) return { error: (L.en ? `This item is outside the limits: its item level is ${it.ilvl}. Only items of item level 65 or higher are scored.` : `Ez az item kívül esik a program határán: az item levelje ${it.ilvl}. A program endgame felszerelésre készült, és csak 65-ös vagy magasabb item levelű itemeket pontoz.`) };
+    const jewel = /Jewel/i.test(it.itemClass);
+    // waystones are scored by their header lines only (map.js)
+    if (/Waystone/i.test(it.itemClass)) {
+      const map = parseMap(text);
+      if (it.rarity !== "Rare" || map.tier < 15) return { error: (L.en ? "Only rare Tier 15 and Tier 16 waystones are scored." : "Mapok közül csak a rare T15 és T16 Waystone kap pontot.") };
+      return { it, cls: "Waystone", map, mods: [], all: [1], specials: [], found: [], local: {}, choice: "auto", mode: "mod" };
+    }
+    const tablet = /Tablet/i.test(it.itemClass) || it.baseClass === "Tablet";
+    if (tablet && (it.rarity !== "Rare" || !TYPES[it.baseClass])) return { error: (L.en ? "Only rare tablets are scored. Magic, normal and unique tablets are not." : "Tabletek közül csak a rare kap pontot. Magic, normal és unique tabletet nem pontoz.") };
+    if (jewel && (/Time-Lost/.test(text) || it.rarity !== "Rare" || !TYPES[it.baseClass])) return { error: (L.en ? "Only rare Sapphire, Ruby, Emerald and Diamond jewels are scored. Magic, unique and Time-Lost jewels are not." : "Jewelek közül csak a rare Sapphire, Ruby, Emerald és Diamond kap pontot. Magic, unique és Time-Lost jewelt nem pontoz.") };
+    if (it.rarity !== "Rare" || !TYPES[it.baseClass]) return { error: (L.en ? "Only endgame rare equipment (item level 65 or higher) is scored." : "Ez a program csak endgame (65-ös vagy magasabb item levelű) rare felszerelésen működik.") };
+    if (!jewel && !tablet && it.ilvl && it.ilvl < 65) return { error: (L.en ? `This item is outside the limits: its item level is ${it.ilvl}. Only items of item level 65 or higher are scored.` : `Ez az item kívül esik a program határán: az item levelje ${it.ilvl}. A program endgame felszerelésre készült, és csak 65-ös vagy magasabb item levelű itemeket pontoz.`) };
     if (TYPES[it.baseClass].attack && !weapons.bases[it.base]) return { error: (L.en ? "The damage of this base is unknown, so it cannot be scored." : "Ennek a base-nek nem ismerem a sebzését, ezért nem tudom pontozni.") };
     const cls = it.baseClass, augments = TYPES[cls].augments || [];
     // every mod the item could have got, also with a rune that is no longer there
     const pool = poolFor(it.base, augments.map(([t]) => t));
     const augIn = augments.map(([t]) => t).filter((t) => new RegExp(`Can roll ${t} modifiers`, "i").test(text));
-    let slots = cls === "Jewel" ? [2, 2] : [3, 3];
+    let slots = TYPES[cls].jewel || tablet ? [2, 2] : [3, 3];
     if (it.slotDelta) slots = [slots[0] + it.slotDelta[0], slots[1] + it.slotDelta[1]];
-    const spec = special[cls] || [];
+    const spec = special[TYPES[cls].jewel ? "Jewel" : cls] || [];
     const list = [], specials = [];
     for (const pm of it.mods) {
       const m = match(pm, pool, cls), k = pm.lines.map(normLine).sort().join("|");
@@ -249,6 +262,10 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       const x = { key: m?.k || "x:" + k, lv: (m && m.n !== pm.name && pm.tier && pool.types.get(m.k)?.[pm.tier - 1]?.lv) || m?.lv, gen: pm.gen, desecrated: pm.desecrated, crafted: pm.crafted, text: pm.lines.join(" / "), shown: pm.lines.join(" "), m, type: m?.k || "x:" + k, gr: m?.gr || [], tier: pm.tier, tn: l?.length, fractured: pm.fractured,
         q: m?.t === "LocalMaximumQuality" ? 1 : i === null ? (m && !l ? GIVEN_Q : 0.7) : tierQ(Math.max(0, i - first), Math.max(1, l.length - first), TYPES[cls].tierRule) };
       if (m?.aug && l?.length === 1) x.q = wideQ(pm.roll); // one tier with a very wide roll
+      // most jewel mods have one tier, so the roll decides
+      if (TYPES[cls].jewel) Object.assign(x, { roll: pm.roll, q: 0.8 + 0.2 * pm.roll, tier: null, tn: undefined });
+      // a tablet mod has one tier: its number and roll decide
+      if (tablet) Object.assign(x, { val: valueOf(x.shown), roll: pm.roll, q: 0.8 + 0.2 * pm.roll, tier: null, tn: undefined });
       if (sp) {
         // its place among the tiers of the same special mod, read from the roll range
         const nums = (t) => (t.match(/-?[\d.]+(?=[-)])|-?[\d.]+/g) || []).map(Number), range = (t) => (t.match(/\(-?[\d.]+--?[\d.]+\)/g) || []).join();
@@ -363,6 +380,8 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   };
   // Score of any set of mods on this ring. The visible (rounded) numbers add up to the total.
   function evaluate(S, list, dir = direction(S), veiled = S.veiled) {
+    if (TYPES[S.cls].jewel) return jewelEvaluate(S, list, veiled);
+    if (TYPES[S.cls].tablet) return tabletEvaluate(S, list, veiled);
     const byDps = TYPES[S.cls].attack && S.mode !== "mod", dps = byDps ? dpsValue(S, list) : null;
     const rows = list.map((x) => {
       // scoring A: the mods that make the DPS get no points of their own, only the DPS row does
@@ -550,6 +569,72 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     return { score: r1(curve(sum)), raw, knots, dpsInfo: TYPES[S.cls].attack ? dps || dpsValue(S, list) : null, rows, implicit, open, used, openV, socketV, veiledV, veiled, ideal, sum, good, dir, missing, pair, potential, dps, side };
   }
 
+  function jewelEvaluate(S, list, veiled) {
+    const j = judge(S.cls, list, (x) => levelOf(S, x.key));
+    const used = { p: veiled.p, s: veiled.s };
+    for (const x of list) used[x.gen]++;
+    const open = { p: Math.max(0, S.slots[0] - used.p), s: Math.max(0, S.slots[1] - used.s) };
+    // two mods of a set: what it would be with the third one, where it can still be added
+    let reach = null;
+    if (j.two && !lockedBy(S)) {
+      const fits = j.two.missing.flatMap((t) => S.full.types.get(t) || []).filter((m) => open[m.g] - veiled[m.g] >= 0 && open[m.g] > 0);
+      if (fits.length) {
+        const m = fits[0], t = { key: m.k, gen: m.g, text: m.text, type: m.k, gr: m.gr, q: 0.9, roll: 0.5 };
+        reach = { type: m.k, gen: m.g, score: judge(S.cls, [...list, t], (x) => levelOf(S, x.key)).score };
+      }
+    }
+    return { score: j.score, raw: j.score, knots: [], dpsInfo: null, rows: j.rows, implicit: [], open, used, openV: 0, socketV: 0, veiledV: 0, veiled, ideal: 10, sum: j.sum, good: 0, dir: null, missing: { v: 0, list: [] }, pair: { v: 0 }, potential: j.score, dps: null, side: null, jewel: { set: j.set, two: j.two, reach } };
+  }
+  const valueOf = (text) => +(text.replace(/\(-?[\d.]+-+-?[\d.]+\)/g, "").match(/-?\d+(\.\d+)?/)?.[0] ?? 1);
+  // a mod that could still come, with a middle roll
+  const middle = (m) => { const range = m.tx.match(/\((-?[\d.]+)-(-?[\d.]+)\)/); return { key: m.k, gen: m.g, text: m.text, type: m.k, gr: m.gr, val: range ? Math.round((+range[1] + +range[2]) / 2) : valueOf(m.tx), roll: 0.5, q: 0.9 }; };
+  // Tablets: the combination gives the score; a free slot adds the average gain of the mods that can still come there.
+  function tabletEvaluate(S, list, veiled) {
+    const level = (x) => levelOf(S, x.key), j = judgeTablet(S.it.base, list, level);
+    const used = { p: veiled.p, s: veiled.s };
+    for (const x of list) used[x.gen]++;
+    const open = { p: Math.max(0, S.slots[0] - used.p), s: Math.max(0, S.slots[1] - used.s) };
+    const few = S.it.uses !== null && S.it.uses < 10, sides = [];
+    if (!few && !lockedBy(S)) {
+      const taken = new Set(list.flatMap((x) => x.gr)), pool = poolFor(S.it.base).types;
+      for (const g of ["p", "s"]) {
+        if (!open[g]) continue;
+        const all = [...pool.values()].map((l) => l[0]).filter((m) => m.g === g && !m.gr.some((k) => taken.has(k)));
+        const got = all.map((m) => { const score = judgeTablet(S.it.base, [...list, middle(m)], level).score; return { key: m.k, score, gain: Math.max(0, r1(score - j.score)) }; });
+        const gain = got.length ? got.reduce((a, o) => a + o.gain, 0) / got.length : 0;
+        sides.push({ g, gain: r1(Math.min(1.5, gain)), best: got.filter((o) => o.gain >= 1).sort((a, b) => b.score - a.score).slice(0, 3) });
+      }
+    }
+    const top = sides.reduce((a, o) => (!a || o.gain > a.gain ? o : a), null), freeV = top?.gain || 0;
+    let score = r1(Math.min(j.combo ? 10 : NO_COMBO_FREE, j.score + freeV));
+    if (few) score = Math.min(2, score);
+    return { score, raw: score, knots: [], dpsInfo: null, rows: j.rows, implicit: [], open, used, openV: 0, socketV: 0, veiledV: 0, veiled, ideal: 10, sum: j.sum, good: 0, dir: null, missing: { v: 0, list: [] }, pair: { v: 0 }, potential: score, dps: null, side: null, tablet: { combo: j.combo, base: j.score, sides, counted: freeV ? top.g : null, freeV, few, uses: S.it.uses } };
+  }
+  // Liquid craft: takes a random mod off and puts a certain crafted one on, so it can be computed without weights.
+  // A full side of the new mod loses one of that side, else any mod that is not fractured may go (Hubi 2026-12-30).
+  function liquids(S) {
+    arrange(S);
+    if (lockedBy(S) || S.unsure || S.mods.some((x) => x.crafted)) return { list: [], unknown: [] };
+    const now = evaluate(S, S.mods), out = [], unknown = [];
+    for (const e of targeted) {
+      if (e.kind !== "liquid" || e.base !== S.it.base) continue;
+      const m = mods[e.id];
+      if (!m) continue;
+      if (/^CraftedJewel/.test(e.id)) { unknown.push({ name: "Potent Liquid Ferocity", text: m.text }); continue; }
+      if (S.mods.some((x) => x.gr.some((g) => m.gr.includes(g)))) continue;
+      const g = m.g, full = S.mods.filter((x) => x.gen === g).length + S.veiled[g] >= S.slots[g === "p" ? 0 : 1];
+      const from = S.mods.filter((x) => !x.fractured && (!full || x.gen === g));
+      if (!from.length) continue;
+      const add = { key: m.k, gen: g, text: m.text, type: m.k, gr: m.gr, m, q: 0.9, roll: 0.5, fractured: false, crafted: true };
+      const cases = from.map((x) => ({ x, score: evaluate(S, [...S.mods.filter((y) => y !== x), add]).score }));
+      const best = Math.max(...cases.map((c) => c.score));
+      if (best < now.score + 1 || best < 4) continue;
+      const hits = cases.filter((c) => c.score >= best - 0.25), rest = cases.filter((c) => c.score < best - 0.25);
+      out.push({ name: e.name, gen: g, text: m.text, add, cost: costOf([e.name]), best, chance: hits.length / cases.length, hits: hits.map((c) => c.x), from, rest: rest.length ? [Math.min(...rest.map((c) => c.score)), Math.max(...rest.map((c) => c.score))] : null, full });
+    }
+    out.sort((a, b) => b.best * b.chance - a.best * a.chance || (a.cost ?? 1e9) - (b.cost ?? 1e9));
+    return { list: out.slice(0, 4), unknown };
+  }
   const mk = (m, i, n, real, low) => ({ key: m.k, gen: m.g, text: m.text, m, type: m.k, gr: m.gr, lv: m.lv, tier: real, q: m.aug && n === 1 ? wideQ(0.5) : tierQ(i, n, low), fractured: false });
   // All tiers the item level allows, for a mod family that can still be added next to `keep`.
   function candidates(S, keep, gen, minLv = 0) {
@@ -636,6 +721,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   // Goals: single mods that raise the score, either into an open slot or in place of a mod. Every tier is listed.
   function goals(S) {
     arrange(S); S.pool = poolFor(S.it.base, S.augIn);
+    if (TYPES[S.cls].jewel || TYPES[S.cls].tablet) return { now: evaluate(S, S.mods), list: [], removals: [] };
     const dir = direction(S), now = evaluate(S, S.mods, dir);
     if (!lockedBy(S) && !S.unsure) now.promise = promiseOf(S, now, dir);
     if (lockedBy(S) || S.unsure || (now.potential < CRAFT_FROM && !S.anyway && !now.promise)) return { now, list: [], removals: [] };
@@ -732,7 +818,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   // `drops`: the mods it could replace (same side); empty when there is an open slot for it.
   function others(S, skip = []) {
     const dir = direction(S), now = evaluate(S, S.mods, dir), fams = new Map();
-    if (lockedBy(S) || S.unsure || (now.potential < CRAFT_FROM && !S.anyway && !promiseOf(S, now, direction(S)))) return [];
+    if (TYPES[S.cls].jewel || TYPES[S.cls].tablet || lockedBy(S) || S.unsure || (now.potential < CRAFT_FROM && !S.anyway && !promiseOf(S, now, direction(S)))) return [];
     S.pool = S.full; // the rune mods too, whether the rune is there or not
     for (const drop of [null, ...removableOf(S)]) {
       const keep = drop ? without(S, drop) : S.mods;
@@ -1135,5 +1221,5 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     }
     return { gen, rows: rows.slice(0, 5), left: S.veiled.p + S.veiled.s - 1 };
   }
-  return { kindsOf, costOf, withMod, scoreOf, baseShare, needLevel, load, lockedBy, evaluate, reveal, goals, others, instead, steps, direction, themeOf, choicesOf };
+  return { liquids, kindsOf, costOf, withMod, scoreOf, baseShare, needLevel, load, lockedBy, evaluate, reveal, goals, others, instead, steps, direction, themeOf, choicesOf };
 }

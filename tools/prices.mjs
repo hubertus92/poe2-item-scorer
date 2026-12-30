@@ -8,7 +8,7 @@ const all = get("leagues").map((l) => l.id).filter((l) => !/Early Access/.test(l
 const out = [];
 for (const league of all) {
   const o = { league, time: new Date().toISOString(), exPerDiv: 0, div: {} };
-  for (const type of ["Currency", "Ritual", "Abyss", "Essences", "Verisium", "Forgemarks", "Breach", "Runes"]) {
+  for (const type of ["Currency", "Ritual", "Abyss", "Essences", "Verisium", "Forgemarks", "Breach", "Runes", "Delirium"]) {
     const d = get(`exchange/current/overview?league=${encodeURIComponent(league)}&type=${type}`);
     if (!d.lines?.length) continue;
     const names = Object.fromEntries(d.items.map((i) => [i.id, i.name]));

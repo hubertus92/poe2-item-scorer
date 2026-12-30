@@ -33,6 +33,9 @@ export function parseItem(text, bases) {
 
   let cur = null, inCorrupt = false, m;
   const addCorrupt = (l) => { const x = l.replace(/ \(enchant\)$/, ""); if (x && !item.corruptLines.includes(x)) item.corruptLines.push(x); };
+  // a tablet's uses stand in its implicit's text; null when the line is missing
+  const uses = text.match(/(\d+) uses? remaining/i);
+  item.uses = uses ? +uses[1] : null;
   for (const l of lines) {
     if (l.startsWith("Item Level:")) item.ilvl = parseInt(l.slice(11), 10) || 0;
     else if (l === "Corrupted" || l === "Twice Corrupted") item.corrupted = true;
