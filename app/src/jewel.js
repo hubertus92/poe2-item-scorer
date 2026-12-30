@@ -72,3 +72,10 @@ export function judge(base, list, level) {
   score = r1(Math.max(0, Math.min(10, score)));
   return { score, rows, sum, set: best, two: best ? null : two };
 }
+// the changed set scores, for the settings export / import / reset
+export const setData = () => ({ ...own });
+export function putSets(data) {
+  own = {};
+  for (const s of SETS) { const v = data?.[s.id]; if (Number.isFinite(v) && v >= 0 && v <= 10 && v !== s.score) own[s.id] = v; }
+  store.write(SAVE, own);
+}

@@ -24,7 +24,7 @@ Move your mouse over a rare item and press the hotkey (Ctrl+Q, you can change it
 
 <table><tr><td>
 
-⚠ **Test phase, first version:** the program now scores jewels, rare tablets and Tier 15-16 maps too. This scoring is still experimental; feedback is welcome, so that the data can be made more accurate.
+⚠ **Test phase, first version:** the program now scores jewels, rare and magic tablets and Tier 15-16 maps too. This scoring is still experimental; feedback is welcome, so that the data can be made more accurate.
 
 </td></tr></table>
 
@@ -39,6 +39,15 @@ Move your mouse over a rare item and press the hotkey (Ctrl+Q, you can change it
 If the program does not know a mod, it says so: the mod is marked **Unknown** and is worth 0 points until you give it a level.
 
 How often a mod rolls does not count in the score. It is used for the chances of the craft steps. A mod is not good just because it is rare.
+
+## Jewels, tablets and Waystones (test phase)
+
+On jewels the mods that belong together decide the score, on tablets (rare and magic) the combination of mods, on maps the numbers of the map. The tablet and Waystone rules can be changed in Settings.
+
+<p align="center"><img src="docs/screenshots/jewel.png" width="900" alt="Jewel score"></p>
+<p align="center"><img src="docs/screenshots/tablet.png" width="420" alt="Magic tablet score"></p>
+<p align="center"><img src="docs/screenshots/waystone.png" width="420" alt="Waystone score"></p>
+<p align="center"><img src="docs/screenshots/rules.png" width="860" alt="Tablet rules in Settings"></p>
 
 ## Make it yours
 
@@ -82,10 +91,10 @@ For players who pick up rare items in the endgame and want to decide quickly: dr
 
 <table align="center">
 <tr><th>Scored</th><th>Not scored</th></tr>
-<tr><td>Rare rings, amulets, belts</td><td>Magic and unique items</td></tr>
+<tr><td>Rare rings, amulets, belts</td><td>Unique items, and magic ones except tablets</td></tr>
 <tr><td>Rare armour, off-hands</td><td>Items below item level 65</td></tr>
 <tr><td>Rare weapons</td><td></td></tr>
-<tr><td>Rare jewels, tablets, Tier 15-16 Waystones (test phase)</td><td></td></tr>
+<tr><td>Rare jewels, rare and magic tablets, Tier 15-16 Waystones (test phase)</td><td></td></tr>
 </table>
 
 - **Three colour themes:** light, dark, extra dark.

@@ -24,7 +24,7 @@ Vidd az egeret egy rare itemre, és nyomd meg a hotkeyt (Ctrl+Q, átállítható
 
 <table><tr><td>
 
-⚠ **Tesztüzem, első fázis:** a program már a jeweleket, a rare tableteket és a T15-T16 mapokat is pontozza. Ez a pontozás még kísérleti, az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.
+⚠ **Tesztüzem, első fázis:** a program már a jeweleket, a rare és magic tableteket és a T15-T16 mapokat is pontozza. Ez a pontozás még kísérleti, az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.
 
 </td></tr></table>
 
@@ -39,6 +39,15 @@ Vidd az egeret egy rare itemre, és nyomd meg a hotkeyt (Ctrl+Q, átállítható
 Amit a program nem ismer, azt megmondja: a mod **Nem ismert** jelölést kap, és 0 pontot ér, amíg be nem állítod a szintjét.
 
 A modok gyakorisága nem a pontszámba számít bele, hanem a craft lépések esélyébe. Attól, hogy egy mod ritka, még nem lesz jó.
+
+## Jewel, tablet és Waystone (tesztüzem)
+
+A jeweleknél az összetartozó modok, a tableteknél (rare és magic) a modok kombinációja, a mapeknél a map számai döntik el a pontot. A tablet és Waystone szabályok a Beállításokban átírhatók.
+
+<p align="center"><img src="docs/screenshots/jewel_hu.png" width="900" alt="Jewel pontozás"></p>
+<p align="center"><img src="docs/screenshots/tablet_hu.png" width="420" alt="Magic tablet pontozás"></p>
+<p align="center"><img src="docs/screenshots/waystone_hu.png" width="420" alt="Waystone pontozás"></p>
+<p align="center"><img src="docs/screenshots/rules_hu.png" width="860" alt="Tablet szabályok a Beállításokban"></p>
 
 ## Szabd személyre
 
@@ -82,10 +91,10 @@ Annak, aki endgame-ben gyűjti a rare itemeket, és gyorsan el akarja dönteni: 
 
 <table align="center">
 <tr><th>Pontozza</th><th>Nem pontozza</th></tr>
-<tr><td>Rare ring, amulet, belt</td><td>Magic és unique item</td></tr>
+<tr><td>Rare ring, amulet, belt</td><td>Unique item, és magic (a tableten kívül)</td></tr>
 <tr><td>Rare páncél, off-hand</td><td>65-ös item level alatti item</td></tr>
 <tr><td>Rare fegyver</td><td></td></tr>
-<tr><td>Rare jewel, tablet, T15-T16 Waystone (tesztüzem)</td><td></td></tr>
+<tr><td>Rare jewel, rare és magic tablet, T15-T16 Waystone (tesztüzem)</td><td></td></tr>
 </table>
 
 - **Három színvilág:** világos, sötét, extra sötét.
