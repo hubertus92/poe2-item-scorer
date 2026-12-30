@@ -4,6 +4,11 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.10.5
+
+- Fixed: the trade search now shows Instant Buyout listings only. Before it also listed In Person ones, whose prices are misleading.
+  HU: Javítva: a trade keresés mostantól csak az Instant Buyout hirdetéseket mutatja. Eddig az In Person hirdetések is benne voltak, és ezek ára félrevezető.
+
 ## v0.10.4
 
 - Bloodmark mods are listed one by one under "Other mod", each with its own score. The trade search asks for exactly the chosen one; before it was only the best of them.
