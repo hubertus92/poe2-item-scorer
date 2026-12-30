@@ -1,3 +1,4 @@
+import { TRADE_STAT, isGood } from "./tablet.js";
 import { L, tx } from "./i18n.js";
 import { TYPES } from "./types.js";
 import { normLine } from "./parser.js";
@@ -249,7 +250,37 @@ const packed = (query) => btoa(String.fromCharCode(...gzipSync(strToU8(JSON.stri
 // so switching to the plain version of the mod is enough; by the item filter otherwise. A desecrated item is searched as "any".
 // So is one without a free slot: whether it can still be desecrated only matters while there is room (Hubi 2026-12-25).
 // the good mods of the item as it is now, on the same base; null when nothing is worth searching for
+// Jewels: the set's mods (else the good ones), by the base name. Mana on Kill has its own id on jewels.
+const JEWEL_IDS = { "maximum_mana_%_gained_on_kill": "stat_1604736568" };
+export function jewelSearch(now) {
+  const set = now.jewel?.set, two = now.jewel?.two;
+  if (set) return [...set.mods, ...(set.plus || [])];
+  if (two) return two.mods;
+  return now.rows.filter((r) => r.level >= 3).map((r) => r.x);
+}
+function jewelUrl(S, now, ids, league) {
+  const filters = jewelSearch(now).flatMap((x) => (x.m?.s || []).map(([id]) => ({ h: JEWEL_IDS[id] || ids[id]?.h })).filter((o) => o.h).map((o) => ({ id: "explicit." + o.h })));
+  if (!filters.length) return null;
+  const yes = (v) => ({ option: v ? "true" : "false" });
+  const query = { status: { option: "securable" }, type: S.it.base, stats: [{ type: "and", filters }], filters: { type_filters: { filters: { rarity: { option: "rare" } } }, misc_filters: { filters: { corrupted: yes(S.it.corrupted), mirrored: yes(S.it.mirrored) } } } };
+  return `${SITE}${encodeURIComponent(league)}/${packed(query)}`;
+}
+// Tablets: the combination's mods with their least values, else the good ones. The form of Hubi's working searches.
+export function tabletSearch(now) {
+  const c = now.tablet?.combo;
+  if (c) return c.mods.map((h) => ({ x: h.x, min: h.min }));
+  return now.rows.filter((r) => r.level >= 2 && TRADE_STAT[r.x.type]).map((r) => ({ x: r.x, min: isGood(r.x) ? (r.x.type === "MapMonsterRarityIncrease" ? 15 : 10) : undefined }));
+}
+function tabletUrl(S, now, league) {
+  const filters = tabletSearch(now).filter((o) => TRADE_STAT[o.x.type]).map((o) => ({ id: "explicit.stat_" + TRADE_STAT[o.x.type], ...(o.min ? { value: { min: o.min } } : {}) }));
+  if (!filters.length) return null;
+  const query = { status: { option: "securable" }, type: S.it.base, filters: { type_filters: { filters: { rarity: { option: "rare" } } }, trade_filters: { filters: { indexed: { option: "3days" } } }, misc_filters: { filters: { corrupted: { option: S.it.corrupted ? "true" : "false" }, mirrored: { option: S.it.mirrored ? "true" : "false" } } } },
+    stats: [{ type: "and", filters: [{ id: "pseudo.pseudo_number_of_uses_remaining", value: { min: Math.min(10, S.it.uses ?? 10) } }] }, { type: "and", filters }] };
+  return `${SITE}${encodeURIComponent(league)}/${packed(query)}`;
+}
 export function tradeUrl(S, now, ids, league, sameBase = false, needLevel = S.it.ilvl, may = null) {
+  if (TYPES[S.cls].jewel) return jewelUrl(S, now, ids, league);
+  if (TYPES[S.cls].tablet) return tabletUrl(S, now, league);
   const stats = groupsOf(S, now, ids, may);
   const dps = dpsFilter(now);
   if (!stats.length && !dps) return null;

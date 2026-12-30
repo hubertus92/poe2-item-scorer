@@ -16,6 +16,7 @@ function draw(lang) {
     for (const it of sec.items) {
       const li = document.createElement("li");
       li.textContent = lang === "hu" && it.hu ? it.hu : it.en;
+      if (li.textContent.startsWith("⚠")) li.className = "test"; // a test phase must stand out
       $("list").append(li);
     }
   }

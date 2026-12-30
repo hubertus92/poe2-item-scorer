@@ -123,5 +123,11 @@ export const TYPES = {
   Staff: { ...weapon("Staff", "weapon.staff", "Staffon", undefined, false), ...WAND, ideal: 48, top: 56, ...CASTER_SCALE },
   Sceptre: { ...weapon("Sceptre", "weapon.sceptre", "Sceptre-ön", undefined, false), ...SCEPTRE, ideal: 48, top: 69, scale: [[26.2, 6], [39.8, 9.1], [69, 10]], dearFrom: 7.5, lightFrom: 8, kinds: ["minion", "squire"], byKind: { squire: SQUIRE } },
 };
+// jewels: the sets decide the score (jewel.js); no base, quality, socket or catalyst
+for (const c of ["Sapphire", "Ruby", "Emerald", "Diamond"]) TYPES[c] = { label: c, key: c.toLowerCase() + "-ratings-v1", jewel: true, ideal: 40, top: 40, implicit: [], thirdResist: false, directions: [], catalysts: false, quality: false, forge: [], bone: "Cranium", category: "jewel", on: c + "-ön", samples: "Példa " + c };
+// rare tablets: the combinations decide the score (tablet.js); one type for every tablet base
+TYPES.Tablet = { label: "Tablet", key: "tablet-ratings-v1", tablet: true, ideal: 10, top: 10, implicit: [], thirdResist: false, directions: [], catalysts: false, quality: false, forge: [], category: "map.tablet", on: "Tableten", samples: "Példa Tablet" };
+// rare T15 / T16 waystones: the header percentages in combinations (map.js)
+TYPES.Waystone = { label: "Waystone", key: "waystone-ratings-v1", map: true, ideal: 10, top: 10, implicit: [], thirdResist: false, directions: [], catalysts: false, quality: false, forge: [], category: "map.waystone", on: "Waystone-on", samples: "Példa Waystone" };
 // the type as it counts for the build kind the item is scored for
 export const typeOf = (S) => { const t = TYPES[S.cls], k = t.byKind?.[S.kind]; return k ? { ...t, ...k } : t; };

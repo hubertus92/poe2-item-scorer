@@ -4,3 +4,4 @@ ul{flex:1;overflow:auto;margin:0;padding-left:18px}li{margin:0 0 9px;line-height
 .foot{display:flex;justify-content:flex-end;padding-top:10px}
 button{background:#1d1d22;color:#cfe;border:1px solid #6fb36f;border-radius:3px;padding:5px 22px;font:inherit;cursor:pointer}
 h2{font-size:13px;color:#9ad;margin:10px 0 6px;list-style:none;margin-left:-18px}
+li.test{list-style:none;margin-left:-18px;border:2px solid #f0a030;border-radius:8px;padding:6px 10px;color:#f0a030;font-weight:700}

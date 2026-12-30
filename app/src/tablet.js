@@ -1,0 +1,95 @@
+import * as store from "./host.js";
+// Rare tablets (docs/plan_tablets.md): the COMBINATION gives the price, not the sum of the mods. Score only, no craft advice.
+export const TABLET_BASES = ["Expedition", "Ritual", "Irradiated", "Delirium", "Abyss", "Breach", "Temple", "Overseer"].map((b) => b + " Tablet");
+const MR = "MapMonsterRarityIncrease", EFF = "MapMonsterEffectiveness", ROI = "MapDroppedItemRarityIncrease", ADD = "MapAdditionalModifier",
+  VER = "ExpeditionChanceForVerisiumRemnant", REROLL = "RitualAdditionalReroll", SHARDS = "DeliriumAdditionalShardsChance", MIRRORS = "DeliriumDoodadsIncrease",
+  ABMOD = "AbyssExtraModifiers", DEPTHS = "AbyssDepthsChance", RARES = "BreachAdditionalRares", POTENCY = "BreachRareMonsterPotency",
+  HIVE = "BreachHivebloodQuantity", WOMB = "BreachWombgiftQuantity", CRYSTAL = "IncursionTokenChance",
+  RAREPACK = "MapRarePackIncrease", WAY = "MapDroppedMapsIncrease", OMEN = "RitualOmenChance";
+export const GOOD = [MR, EFF, ROI];
+const GOOD_MIN = { [MR]: 15, [EFF]: 10, [ROI]: 10 };
+// without a combination: 3.5 from the mods, 4.9 with the free slot (below 10 chaos stays under 4 / 10 chaos = 5 points)
+export const NO_COMBO = 3.5, NO_COMBO_FREE = 4.9;
+export const isGood = (x) => x.type in GOOD_MIN && x.val >= 10;
+// every mod the table names is Medium by default, everything else Weak
+export const MEDIUM = [...GOOD, ADD, VER, REROLL, SHARDS, MIRRORS, ABMOD, DEPTHS, RARES, POTENCY, HIVE, WOMB, CRYSTAL, RAREPACK, WAY, OMEN];
+// trade stat numbers (proto/tablets/tablet-pontozas.md)
+export const TRADE_STAT = { [MR]: 4142653832, [EFF]: 2065500219, [ROI]: 2306002879, [VER]: 3653794255, [REROLL]: 120737942, [ADD]: 588512487, [ABMOD]: 2789248444,
+  [DEPTHS]: 2722831300, [SHARDS]: 900933517, [MIRRORS]: 551040294, [CRYSTAL]: 1940774881, [RARES]: 3762913035, [POTENCY]: 2895378479, [HIVE]: 2778285247, [WOMB]: 472809816,
+  [RAREPACK]: 3793155082, [WAY]: 2777224821, [OMEN]: 4219853180 };
+
+// need: [type, least value] or "good" = one good prefix (not one already used). The least value is also what the trade search asks for.
+// "Any Tablet": the combination counts on every base
+const onBase = (c, base) => c.base === base || c.base === "Any Tablet";
+const combo = (id, base, name, score, ...need) => ({ id, base: base + " Tablet", name, score, need });
+export const COMBOS = [
+  combo("exp3", "Expedition", "Verisium Remnant + Monster Rarity + Effectiveness", 10, [VER], [MR, 15], [EFF, 10]),
+  combo("exp", "Expedition", "Verisium Remnant", 7, [VER]),
+  combo("irrw", "Irradiated", "Effectiveness + Rare Monsters + Waystones", 7, [EFF, 10], [RAREPACK], [WAY]),
+  combo("omen", "Ritual", "Omen chance + Monster Rarity", 5, [OMEN], [MR, 15]),
+  combo("rit3", "Ritual", "3 Ritual reroll", 10, [REROLL, 3]),
+  combo("rit2", "Ritual", "2 Ritual reroll", 9, [REROLL, 2]),
+  combo("rit1", "Ritual", "1 Ritual reroll", 9, [REROLL, 1]),
+  combo("irrm", "Irradiated", "Random Modifier + Monster Rarity", 8, [ADD], [MR, 15]),
+  combo("irre", "Irradiated", "Random Modifier + Effectiveness", 8, [ADD], [EFF, 10]),
+  combo("irri", "Irradiated", "Random Modifier + Rarity of Items", 7, [ADD], [ROI, 10]),
+  combo("del2", "Delirium", "Mirror Shards + Fracturing Mirrors", 7.5, [SHARDS], [MIRRORS]),
+  combo("del3", "Delirium", "Mirror Shards 25%+ + Effectiveness + Rare Monsters", 8.5, [SHARDS, 25], [EFF, 10], [RAREPACK]),
+  combo("del4", "Delirium", "Mirror Shards + Effectiveness + Rare Monsters", 7.5, [SHARDS], [EFF, 10], [RAREPACK]),
+  combo("del5", "Delirium", "Mirror Shards 25%+ + Effectiveness", 7, [SHARDS, 25], [EFF, 10]),
+  combo("irrx", "Irradiated", "Random Modifier + Effectiveness + Rare Monsters", 10, [ADD], [EFF, 10], [RAREPACK]),
+  combo("effrare", "Any", "Effectiveness + Rare Monsters", 5, [EFF, 10], [RAREPACK]),
+  combo("del1", "Delirium", "Mirror Shards 20%+ + good prefix", 6, [SHARDS, 20], "good"),
+  combo("abyss", "Abyss", "Abyssal Modifiers + Depths + good prefix", 7.5, [ABMOD], [DEPTHS], "good"),
+  combo("brr", "Breach", "2 Rare Monsters + Rare Breach Effectiveness", 6.5, [RARES, 2], [POTENCY, 10]),
+  combo("brh", "Breach", "Hiveblood + Wombgifts", 6, [HIVE], [WOMB]),
+  combo("temple", "Temple", "Crystal 7%+ + good prefix", 6, [CRYSTAL, 7], "good"),
+];
+
+const SAVE = "tablet-combos-v1";
+const read = () => store.read(SAVE);
+let own = read();
+const write = () => { store.write(SAVE, own); };
+export const scoreOfCombo = (c) => own[c.id] ?? c.score;
+export const changedCombos = () => COMBOS.filter((c) => own[c.id] !== undefined && own[c.id] !== c.score);
+export function setComboScore(id, v) {
+  const c = COMBOS.find((x) => x.id === id);
+  if (v === c.score) delete own[id]; else own[id] = Math.max(0, Math.min(10, v));
+  write();
+}
+export const resetCombos = () => { own = {}; write(); };
+
+const r1 = (x) => Math.round(x * 10 + 1e-7) / 10;
+const POINTS = { 4: 10, 3: 7, 2: 4, 1: 1 };
+// the item's mods that make the combination, with the least value of each; null if one is missing
+function fill(need, list) {
+  const used = [];
+  for (const n of [...need].sort((a) => (a === "good" ? 1 : -1))) {
+    const x = list.find((y) => !used.some((u) => u.x === y) && (n === "good" ? isGood(y) : y.type === n[0] && !(y.val < n[1])));
+    if (!x) return null;
+    used.push({ x, min: n === "good" ? GOOD_MIN[x.type] : n[1] });
+  }
+  return used;
+}
+
+// the score of a list of mods on a base, without the free slot and without the uses. `level(x)` = 0..4, or -1 when not known
+export function judge(base, list, level) {
+  const rows = list.map((x) => { const l = level(x), known = l >= 0; return { x, keys: [x.key], p: known ? (POINTS[l] || 0) * (x.q ?? 1) : 0, level: known ? l : 0, est: !known, unknown: !known, here: false, why: [] }; });
+  for (const r of rows) r.pts = r.worth = r1(r.p);
+  const sum = r1(rows.reduce((a, r) => a + r.pts, 0)), goods = list.filter(isGood).length;
+  let best = null;
+  for (const c of COMBOS.filter((c) => onBase(c, base))) {
+    const hit = fill(c.need, list);
+    if (!hit) continue;
+    // a little more for high rolls and a second good prefix, never up to the next dearer combination of the base
+    const uses = hit.filter((h) => GOOD.includes(h.x.type)).length;
+    const roll = hit.reduce((a, h) => a + (h.x.roll ?? 0.5), 0) / hit.length;
+    const plus = Math.min(0.5, 0.5 * Math.max(0, roll - 0.5) + (goods >= 2 && uses < 2 ? 0.25 : 0));
+    const own = scoreOfCombo(c), next = Math.min(...COMBOS.filter((o) => onBase(o, base) && scoreOfCombo(o) > own).map(scoreOfCombo), 10.1);
+    const v = Math.min(own + plus, next - 0.1, 10);
+    if (!best || v > best.v) best = { combo: c, v, plus: Math.max(0, v - own), mods: hit };
+  }
+  let score = Math.min(NO_COMBO, sum * 0.4);
+  if (best && best.v >= score) score = best.v; else best = null;
+  return { score: r1(score), rows, sum, combo: best };
+}

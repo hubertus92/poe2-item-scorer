@@ -1,6 +1,9 @@
+import { COMBOS, scoreOfCombo, setComboScore, resetCombos, changedCombos } from "./tablet.js";
+import { MAPS, STATS, comboName, scoreOfMap, setMapScore, resetMaps, changedMaps, judgeMap, mapUrl } from "./map.js";
+import { SETS, scoreOfSet, setSetScore, resetSets, changedSets } from "./jewel.js";
 import { normLine } from "./parser.js";
 import { L, tx } from "./i18n.js";
-import { dpsFilter, tradeUrl, searchedOf, crafted, defencesOf, SITE, tradeOpts, extraEle, turned } from "./trade.js";
+import { dpsFilter, tradeUrl, searchedOf, crafted, defencesOf, SITE, tradeOpts, extraEle, turned, jewelSearch, tabletSearch } from "./trade.js";
 import { ATTRS, TYPES } from "./types.js";
 import { BOOT, invoke, listen, openUrl, read, write, setOption } from "./host.js";
 import { changesDps } from "./weapons.js";
@@ -253,6 +256,8 @@ function searchText(S2, n, gone = null) {
   return { out, text: (L.en ? `Searches for these, from the lowest value of each tier:\n${on.map((t) => "• " + t).join("\n")}${may.length ? (L.en ? `\n\nOne of these is removed, at random. They are in a separate group in the search, where you can tick which one stays:\n${may.map((m) => `• ${tx(m.name)}${m.gone ? (L.en ? " (off: best if this one is removed)" : " (kikapcsolva: a legjobb, ha ez megy le)") : m.on ? "" : (L.en ? " (off, as it is worth little)" : " (kikapcsolva, mert keveset ér)")}`).join("\n")}` : `\n\nEzek közül megy le egy, véletlenül. A keresésben külön csoportban vannak, ott pipálhatod, melyik marad rajta:\n${may.map((m) => `• ${tx(m.name)}${m.gone ? (L.en ? " (off: best if this one is removed)" : " (kikapcsolva: a legjobb, ha ez megy le)") : m.on ? "" : (L.en ? " (off, as it is worth little)" : " (kikapcsolva, mert keveset ér)")}`).join("\n")}`) : ""}${out.length ? `\n\n${L.en ? "Left out" : "Kimarad"}:\n${out.map((t) => "• " + t).join("\n")}` : ""}` : `Erre keres, a tierek legalsó értékétől:\n${on.map((t) => "• " + t).join("\n")}${may.length ? (L.en ? `\n\nOne of these is removed, at random. They are in a separate group in the search, where you can tick which one stays:\n${may.map((m) => `• ${tx(m.name)}${m.gone ? (L.en ? " (off: best if this one is removed)" : " (kikapcsolva: a legjobb, ha ez megy le)") : m.on ? "" : (L.en ? " (off, as it is worth little)" : " (kikapcsolva, mert keveset ér)")}`).join("\n")}` : `\n\nEzek közül megy le egy, véletlenül. A keresésben külön csoportban vannak, ott pipálhatod, melyik marad rajta:\n${may.map((m) => `• ${tx(m.name)}${m.gone ? (L.en ? " (off: best if this one is removed)" : " (kikapcsolva: a legjobb, ha ez megy le)") : m.on ? "" : (L.en ? " (off, as it is worth little)" : " (kikapcsolva, mert keveset ér)")}`).join("\n")}`) : ""}${out.length ? `\n\n${L.en ? "Left out" : "Kimarad"}:\n${out.map((t) => "• " + t).join("\n")}` : ""}`) };
 }
 function searchNote(n) {
+  if (n.tablet) return `<div class="sub">${T("Keresés", "Searches")}: ${tabletSearch(n).map((o) => esc(nameOf(o.x.key)) + (o.min ? ` ${o.min}+` : "")).join(" · ")} · ${Math.min(10, S.it.uses ?? 10)}+ uses · ${T("az utolsó 3 nap", "last 3 days")}</div>`;
+  if (n.jewel) return `<div class="sub">${T("Keresés", "Searches")}: ${jewelSearch(n).map((x) => esc(nameOf(x.key))).join(" + ")}</div>`;
   const { out, text } = searchText(S, n), d = dpsFilter(n);
   // attack weapons: the numbers searched are always in sight, and whether the tiers count too
   if (d) {
@@ -314,7 +319,10 @@ function newProfile(done) {
 function modBox(n, clash) {
   rowById = {};
   let h = "";
-  const put = (r, id, label) => { rowById[id] = r; h += modRow(r, id, clash, label); };
+  const inCombo = new Set((n.tablet?.combo?.mods || []).map((o) => o.x));
+  // on a tablet the combination decides, so a mod has no points and no strength of its own (Hubi): only the ones that make the combination are marked
+  const tabletRow = (r) => `<div class="mod"><span class="v-g" style="font-weight:700">${inCombo.has(r.x) ? "✓" : ""}</span><span class="txt${inCombo.size && !inCombo.has(r.x) ? " dim" : ""}" title="${esc(r.x.text)}">${esc(short(r.x.text))}</span><span></span><span></span><span></span></div>`;
+  const put = (r, id, label) => { rowById[id] = r; h += n.tablet ? tabletRow(r) : modRow(r, id, clash, label); };
   if (n.implicit.length) {
     h += (L.en ? `<h4>Base <span class="dim">(worth half as much as a mod)</span></h4>` : `<h4>Base <span class="dim">(fele annyit ér, mint egy mod)</span></h4>`);
     n.implicit.forEach((r, j) => put(r, "i" + j, r.about ?? ""));
@@ -340,19 +348,23 @@ function modBox(n, clash) {
       if (sel === id) h += (L.en ? `<div class="edit" data-for="${id}"><div>${esc(x.text)}</div><div class="dim">Special mod: you decide what it is worth.</div>${editor({ level: null, here: false }, null, id)}</div>` : `<div class="edit" data-for="${id}"><div>${esc(x.text)}</div><div class="dim">Különleges mod: te döntöd el, mennyit ér.</div>${editor({ level: null, here: false }, null, id)}</div>`);
     });
     for (let k = 0; k < n.veiled[g]; k++) h += flat((L.en ? "hidden (desecrated) mod" : "rejtett (desecrated) mod"), "+" + hu(n.veiledV));
-    for (let k = 0; k < n.open[g]; k++) h += flat((L.en ? `free ${g === "p" ? "prefix" : "suffix"}` : `szabad ${g === "p" ? "prefix" : "suffix"}`), "+" + hu(n.openV), g + k);
+    for (let k = 0; k < n.open[g]; k++) h += flat((L.en ? `free ${g === "p" ? "prefix" : "suffix"}` : `szabad ${g === "p" ? "prefix" : "suffix"}`), n.jewel || n.tablet ? "" : "+" + hu(n.openV), g + k);
   }
   if (TYPES[S.cls].mixed && S.mods.some((x) => /^Local(Cold|Lightning)Damage$/.test(x.type || ""))) h += L.en ? `<div class="sub">Flat Cold and Lightning are worth as much as Flat Fire here: the rune Passion of Aldur turns them into Fire. Socket it last, mods added later stay as they are.</div>` : `<div class="sub">A Flat Cold és Lightning itt annyit ér, mint a Flat Fire: a Passion of Aldur rune Fire-re alakítja őket. A craftolás végén tedd bele, mert a később rákerülő modokat már nem alakítja át.</div>`;
   if (n.pair.v) h += `<h4>${L.en ? "Stronger together" : "Együtt erősebbek"}</h4><div class="mod"><span></span><span class="txt"><span class="tipped"${tip((L.en ? "These mods are worth more together than apart. The extra points need good tiers." : "Ezek a modok együtt többet érnek, mint külön-külön. A plusz pont csak jó tierekért jár."))}>${TYPES[S.cls].attack ? (L.en ? `${n.pair.keys.length} ${TYPES[S.cls].mixed ? "Flat elemental + Physical / Elemental" : n.side === "p" ? "Physical" : "Flat elemental"} Damage mods${n.pair.skill ? " and + Skills" : ""} together` : `${n.pair.keys.length} ${TYPES[S.cls].mixed ? "Flat elemental + Physical / Elemental" : n.side === "p" ? "Physical" : "Flat elemental"} Damage mod${n.pair.skill ? " és + Skills" : ""} együtt`) : list(n.pair.keys.map((k) => esc(nameOf(k).replace(/^Level of all /, "+ "))))}</span></span><span></span><span></span><b>+${hu(n.pair.v)}</b></div>`;
   if (n.missing.v) h += (L.en ? "<h4>Deduction</h4>" : "<h4>Levonás</h4>");
   for (const m of n.missing.list) h += `<div class="mod"><span></span><span class="txt"><span class="tipped"${tip(m.supports ? T("Az amulettek nagy részén van T1 vagy T2 Spirit vagy + Skills. Nélküle a Life és a többi védekező mod kevesebbet ér.", "Most amulets have T1 or T2 Spirit or + Skills. Without it Life and the other defensive mods are worth less.") : (L.en ? `${tx(m.why)} ${m.has ? (L.en ? `Below ${m.full}%` : `${m.full}% alatt`) : (L.en ? "Without it" : "Nélküle")} the whole item is worth less, however good the other mods are.` : `${tx(m.why)} ${m.has ? (L.en ? `Below ${m.full}%` : `${m.full}% alatt`) : (L.en ? "Without it" : "Nélküle")} az egész item kevesebbet ér, akármilyen jó a többi mod.`))}>${m.has ? (L.en ? "low" : "alacsony") : (L.en ? "no" : "nincs")} ${tx(m.name)}</span></span><span></span><span></span><b class="v-r">−${hu(m.v)}</b></div>`;
   if (S.extra) h += `<h4>Exceptional</h4>` + `<div class="mod"><span></span><span class="txt">${S.it.sockets} socket <span class="dim">(${L.en ? `instead of ${TYPES[S.cls].sockets}` : `${TYPES[S.cls].sockets} helyett`})</span></span><span></span><span></span><b>+${hu(n.socketV)}</b></div>`;
+  if (n.jewel || n.tablet) h = testNote() + h;
+  if (n.jewel) h += jewelLines(n);
+  if (n.tablet) h += tabletLines(n);
   const pt = (v) => hu(v).replace(/[.,]0$/, "");
   const why = (L.en ? `${n.knots.slice(1).map(([p, v]) => (L.en ? `${pt(p)} points = ${hu(v)}` : `${pt(p)} pont = ${hu(v)}`)).join("\n")}\nProportional in between. Only an almost perfect item gets 10.0.` : `${n.knots.slice(1).map(([p, v]) => (L.en ? `${pt(p)} points = ${hu(v)}` : `${pt(p)} pont = ${hu(v)}`)).join("\n")}\nA kettő között arányosan. 10,0-t csak egy szinte tökéletes item kap.`);
-  h += (L.en ? `<div class="sum dim">Total <b>${hu(n.sum)}</b> points → the item <b>${hu(n.score)}</b> / 10${info((L.en ? `For this type:\n${why}` : `Ennél a típusnál:\n${why}`))}</div>` : `<div class="sum dim">Összesen <b>${hu(n.sum)}</b> pont → az item <b>${hu(n.score)}</b> / 10${info((L.en ? `For this type:\n${why}` : `Ennél a típusnál:\n${why}`))}</div>`);
+  if (!n.jewel && !n.tablet) h += (L.en ? `<div class="sum dim">Total <b>${hu(n.sum)}</b> points → the item <b>${hu(n.score)}</b> / 10${info((L.en ? `For this type:\n${why}` : `Ennél a típusnál:\n${why}`))}</div>` : `<div class="sum dim">Összesen <b>${hu(n.sum)}</b> pont → az item <b>${hu(n.score)}</b> / 10${info((L.en ? `For this type:\n${why}` : `Ennél a típusnál:\n${why}`))}</div>`);
   const url = searchUrl(n);
-  if (url) h += (L.en ? `<div class="trade"><a class="cta" href="${esc(url)}" target="_blank" rel="noopener">What does it sell for now? Search the trade site</a>${searchNote(n)}</div><label class="sub same"><input type="checkbox" id="samebase"${sameBase ? " checked" : ""}> <span class="tipped"${tip((L.en ? "Fewer results. If the trade site finds no such item, untick this and try again.\nIt also applies to the links of the craft steps." : "Így kevesebb a találat. Ha a trade site nem talál ilyen itemet, vedd ki a pipát, és próbáld újra.\nA craft lépések linkjeire is érvényes."))}>Search the same base only</span></label>` : `<div class="trade"><a class="cta" href="${esc(url)}" target="_blank" rel="noopener">Mennyit ér most? Keresés a trade site-on</a>${searchNote(n)}</div><label class="sub same"><input type="checkbox" id="samebase"${sameBase ? " checked" : ""}> <span class="tipped"${tip((L.en ? "Fewer results. If the trade site finds no such item, untick this and try again.\nIt also applies to the links of the craft steps." : "Így kevesebb a találat. Ha a trade site nem talál ilyen itemet, vedd ki a pipát, és próbáld újra.\nA craft lépések linkjeire is érvényes."))}>Csak ugyanilyen base-t keressen</span></label>`);
+  if (url) h += (L.en ? `<div class="trade"><a class="cta" href="${esc(url)}" target="_blank" rel="noopener">What does it sell for now? Search the trade site</a>${searchNote(n)}</div><label class="sub same"${n.jewel || n.tablet ? " hidden" : ""}><input type="checkbox" id="samebase"${sameBase ? " checked" : ""}> <span class="tipped"${tip((L.en ? "Fewer results. If the trade site finds no such item, untick this and try again.\nIt also applies to the links of the craft steps." : "Így kevesebb a találat. Ha a trade site nem talál ilyen itemet, vedd ki a pipát, és próbáld újra.\nA craft lépések linkjeire is érvényes."))}>Search the same base only</span></label>` : `<div class="trade"><a class="cta" href="${esc(url)}" target="_blank" rel="noopener">Mennyit ér most? Keresés a trade site-on</a>${searchNote(n)}</div><label class="sub same"${n.jewel || n.tablet ? " hidden" : ""}><input type="checkbox" id="samebase"${sameBase ? " checked" : ""}> <span class="tipped"${tip((L.en ? "Fewer results. If the trade site finds no such item, untick this and try again.\nIt also applies to the links of the craft steps." : "Így kevesebb a találat. Ha a trade site nem talál ilyen itemet, vedd ki a pipát, és próbáld újra.\nA craft lépések linkjeire is érvényes."))}>Csak ugyanilyen base-t keressen</span></label>`);
   if (url && extraEle(n)) h += `<div><label class="sub same"><input type="checkbox" id="withele"${tradeOpts.elemental ? " checked" : ""}> <span class="tipped"${tip(T("Csak olyan fegyvereket keres, amiken a Physical DPS mellett legalább ennyi Elemental DPS is van, bármelyik elemből. A trade site-on az item saját elemére is szűkítheted, az ott kikapcsolva vár.\nA craft lépések linkjeire is érvényes.", "Only finds weapons that also have about this much Elemental DPS next to the Physical DPS, of any element. On the trade site you can narrow it to the item's own element, which waits there switched off.\nIt also applies to the links of the craft steps."))}>${T(`Elemental DPS is kell (${extraEle(n)})`, `Needs Elemental DPS too (${extraEle(n)})`)}</span></label></div>`;
+  if (n.tablet) return h + (n.tablet.combo ? `<div class="sub"><span class="v-g">✓</span> ${T("ezek a modok adják a kombinációt, a többi nem számít.", "these mods make the combination, the others do not count.")}</div>` : "");
   return h + `<div class="keys dim">${[4, 3, 2, 1, 0].map((k) => `<span>${bars(k)}${LEVEL[k]}</span>`).join("")}<span class="all">${T("Kattints egy modra vagy a base-re a részletekért.", "Click a mod or the base for details.")}</span></div>`;
 }
 
@@ -382,6 +394,7 @@ const onlyIf = (o) => {
 };
 const RANGE = { get cheap() { return L.en ? "up to 0.5 div" : "0,5 div-ig"; }, get mid() { return L.en ? "0.5–2.5 div" : "0,5–2,5 div"; }, get dear() { return L.en ? "above 2.5 div" : "2,5 div fölött"; }, none: "" };
 const LEGEND = () => T(`Minden mod annyi pontot ér, amennyire erős, és amilyen jó a tierje.\nT1-en: Nagyon erős 10, Erős 7, Közepes 4, Gyenge 1.\nA szabad hely is ér egy keveset, mert oda még jöhet jó mod.\n\nA sávok a mod erősségét mutatják. A tier zöld, sárga vagy piros attól függően, hol áll a mod saját tierjei között. A pont zöld 7-től, sárga 4-től, alatta piros (a base-nél ezek fele).`, `Each mod is worth as many points as it is strong and as good as its tier.\nAt T1: Very strong 10, Strong 7, Medium 4, Weak 1.\nA free slot is worth a little too, a good mod can still come there.\n\nThe bars show how strong the mod is. The tier is green, yellow or red by its place among the tiers of that mod. The points are green from 7, yellow from 4, red below (half of these for the base).`);
+const TABLET_HINT = () => T("Tabletnél nem a modok erőssége számít, hanem hogy melyik modok vannak együtt. A ✓ jelöli, melyikek adják a kombinációt.", "On a tablet it is not the strength of the mods that counts but which mods are together. ✓ marks the ones that make the combination.");
 const warning = (text) => `<div class="warn">${BANG}${text}</div>`;
 // the hidden (desecrated) mod: examples of what revealing it can give; a row opens to the other tiers
 function revealBox(n, rv) {
@@ -393,6 +406,45 @@ function revealBox(n, rv) {
   return (L.en ? `<div class="sub">The item has a hidden ${side}. When you reveal it you get 3 mods and pick one. These would be the best for this item; click one for its lower tiers. “Trade” shows what the item would sell for with that mod.</div>` : `<div class="sub">Az itemen van egy rejtett ${side}. Felfedéskor 3 modot kapsz, és egyet választasz. Ezek lennének a legjobbak erre az itemre; kattints egyre a gyengébb tierekért. A „Trade” megmutatja, mennyit érne az item azzal a moddal.</div>`)
     + rows
     + (L.en ? `<div class="sub">Now, with the mod still hidden: ${hu(n.score)}. Of the desecrate-only mods only the Elemental and Chaos hybrid is listed, the others have no rating.</div>` : `<div class="sub">Most, rejtett moddal: ${hu(n.score)}. A csak desecrate-tel kapható modok közül csak az Elemental and Chaos hibrid van a listában, a többinek nincs értékelése.</div>`);
+}
+function jewelBox(n) {
+  const { list: ways, unknown } = A.liquids(S);
+  if (S.mods.some((x) => x.crafted)) return `<div class="stop">${T("Már van rajta crafted mod, és csak egy lehet, ezért liquid craft nem jön.", "It already has a crafted mod and only one is allowed, so no liquid craft.")}</div>`;
+  let h = ways.map((w) => {
+    const side = w.gen === "p" ? "prefix" : "suffix", which = w.full ? T(`véletlen ${side}`, `random ${side}`) : T("véletlen mod", "random mod");
+    const only = w.chance < 1 ? `<div class="onlyif">${T("Csak akkor javít ennyit, ha ezt a modot cseréli le:", "It only helps this much if it replaces:")}${w.hits.map((x) => `<div class="li">${esc(short(x.text))}</div>`).join("")}</div>` : "";
+    const miss = !w.rest ? "–" : w.rest[0] === w.rest[1] ? hu(w.rest[0]) : `${hu(w.rest[0])}–${hu(w.rest[1])}`;
+    return `<div class="card"${goneAttr(w.from, w.hits.length === 1 ? w.hits[0] : null)}><div class="line"><span class="txt"><b>+ ${esc(nameOf(w.add.type) || w.add.type)}</b></span><b style="color:${col(w.best)}">${hu(w.best)}</b></div>${materials(w.name)}<div class="facts"><span class="dim">${T("Ára", "Price")}</span><span>${mark(w.cost)}</span><span class="dim">${T("Leveszi", "Removes")}</span><span>${which}</span><span class="dim">${T("Esélye", "Chance")}</span><span>${Math.round(w.chance * 100)}%</span><span class="dim">${T("Ha bejön", "Hit")}</span><span class="up">${hu(w.best)}</span><span class="dim">${T("Ha nem", "Miss")}</span><span class="${w.rest ? "down" : "dim"}">${miss}</span></div>${only}</div>`;
+  }).join("");
+  if (!h) h = `<div>${T("Nincs olyan liquid craft, ami egyértelműen javítana rajta.", "No liquid craft would clearly improve it.")}</div>`;
+  const reach = n.jewel.reach;
+  if (reach) h += `<div class="sub">${T(`A hiányzó ${reach.gen === "p" ? "prefixet" : "suffixot"} Exalted Orb vagy Cranium desecrate is adhatja, de az esélyük nem ismert.`, `An Exalted Orb or a Cranium desecrate may also give the missing ${reach.gen === "p" ? "prefix" : "suffix"}, the chance is not known.`)}</div>`;
+  if (unknown.length) h += `<h4 class="more">${T("Egyéb mod", "Other mod")}</h4><div class="sub">Potent Liquid Ferocity: ${unknown.map((u) => esc(u.text)).join(" / ")}. ${T("Ennek a pontját nem tudom megbecsülni.", "Its score cannot be estimated.")}</div>`;
+  return h;
+}
+// tablets: which combination it has, what a free slot adds and could bring
+function tabletLines(n) {
+  const t = n.tablet, row = (name, v, dim) => `<div class="mod"><span></span><span class="txt${dim ? " dim" : ""}">${name}</span><span></span><span></span><b>${v}</b></div>`;
+  let h = "";
+  if (t.few) h += `<div class="sub" style="color:var(--cd9675a)">${BANG}<b>${T("Csak a 10/10 use-os tabletnek van valódi értéke", "Only a tablet with all 10 uses has real value")}</b> (${t.uses} uses)${T(", ezért legfeljebb 2 pont.", ", so 2 points at most.")}</div>`;
+  if (t.uses === null) h += `<div class="sub">${BANG}${T("A use-ok számát nem tudtam kiolvasni, ezért 10-nek veszem.", "The number of uses could not be read, so it counts as 10.")}</div>`;
+  if (t.combo) h += `<h4>${T("Kombináció", "Combination")}</h4>` + row(esc(t.combo.combo.name), hu(scoreOfCombo(t.combo.combo))) + (t.combo.plus >= 0.05 ? row(T("magas roll / második jó prefix", "high roll / second good prefix"), "+" + hu(t.combo.plus), true) : "");
+  else h += `<div class="sub">${T("Nincs rajta értékes kombináció, ezért a modokból legfeljebb 3,5, szabad hellyel legfeljebb 4,9 pontot ér.", "No valuable combination on it: 3.5 points at most from the mods, 4.9 with a free slot.")}</div>`;
+  for (const s of t.sides) {
+    const side = s.g === "p" ? "prefix" : "suffix", counts = t.counted === s.g;
+    h += row(`<span class="tipped"${tip(T("Az ide még rakható modok átlagos haszna, egyforma eséllyel számolva. Ha mindkét oldalon van hely, csak a nagyobb számít.", "The average gain of the mods that can still come here, each counted as equally likely. With room on both sides only the larger one counts."))}>${T(`szabad ${side}`, `free ${side}`)}</span>`, counts ? "+" + hu(t.freeV) : `<span class="dim">–</span>`);
+    h += s.best.map((b) => `<div class="sub">${T(`Ha <b>${esc(nameOf(b.key))}</b> jön rá`, `If <b>${esc(nameOf(b.key))}</b> comes`)}: ${hu(b.score)}</div>`).join("");
+  }
+  return h + `<div class="sum dim">${T(`Az item <b>${hu(n.score)}</b> / 10`, `The item <b>${hu(n.score)}</b> / 10`)}${info(T("Tabletnél a kombináció adja az árat, nem a modok összege. A kombinációk pontját a Beállítások / Tablet alatt átírhatod.", "On tablets the combination makes the price, not the sum of the mods. You can change the combination scores in Settings / Tablet."))}</div>`;
+}
+// jewels: which set the item has and what it gives; the sets decide, not the sum of the points
+function jewelLines(n) {
+  const { set, two, reach } = n.jewel, names = (l) => l.map((k) => esc(nameOf(k) || k)).join(T(" vagy ", " or "));
+  let h = "";
+  if (set) h += `<h4>Set: ${esc(set.set.name)}</h4><div class="mod"><span></span><span class="txt">${list(set.mods.map((x) => esc(nameOf(x.key))))}</span><span></span><span></span><b>${hu(scoreOfSet(set.set))}</b></div>${set.plus?.length ? `<div class="mod"><span></span><span class="txt dim">${T("illő plusz mod", "fitting extra mod")}: ${list(set.plus.map((x) => esc(nameOf(x.key))))}</span><span></span><span></span><b>+${hu(set.add)}</b></div>` : ""}`;
+  else if (two) h += `<h4>Set: ${esc(two.set.name)} <span class="dim">(2 / 3)</span></h4><div class="sub">${BANG}${T(`Csak 2 modja van meg, így keveset ér. Hiányzik: <b>${names(two.missing)}</b>.`, `It has only 2 of the set, so it is worth little. Missing: <b>${names(two.missing)}</b>.`)}${reach ? T(` Van neki hely: ha rákerül, kb. <b>${hu(reach.score)}</b> pont.`, ` There is room: with it, about <b>${hu(reach.score)}</b>.`) : ""}</div>`;
+  else h += `<div class="sub">${T("Nincs rajta teljes set, ezért legfeljebb 4 pontot ér.", "No full set on it, so 4 points at most.")}</div>`;
+  return h + `<div class="sum dim">${T(`Az item <b>${hu(n.score)}</b> / 10`, `The item <b>${hu(n.score)}</b> / 10`)}${info(T("Jewelnél a setek döntenek (3 összetartozó mod). A roll kb. ±0,5-öt számít. A setek pontját a Beállítások / Jewel alatt átírhatod.", "On jewels the sets decide (3 mods that belong together). The rolls move it by about ±0.5. You can change the set scores in Settings / Jewel."))}</div>`;
 }
 function goalBox(n) {
   const off = G.removals.map((r) => (L.en ? `<div class="card"${goneAttr(r.gone, r.x)}><div class="line"><span>✕</span><span class="txt">Remove: <b>${esc(short(r.x.text))}</b></span><b style="color:${col(r.score)}">${hu(r.score)}</b></div><div class="sub in">${mark(r.cost)} · ${r.chance === 1 ? (L.en ? "it surely takes this one" : "biztosan ezt viszi") : Math.round(r.chance * 100) + (L.en ? "% chance it takes this one" : "% eséllyel ezt viszi")}${materials(`Orb of Annulment${r.omen ? ` + Omen of ${r.x.gen === "p" ? "Sinistral" : "Dextral"} Annulment` : ""}`)}</div></div>` : `<div class="card"${goneAttr(r.gone, r.x)}><div class="line"><span>✕</span><span class="txt">Vedd le: <b>${esc(short(r.x.text))}</b></span><b style="color:${col(r.score)}">${hu(r.score)}</b></div><div class="sub in">${mark(r.cost)} · ${r.chance === 1 ? (L.en ? "it surely takes this one" : "biztosan ezt viszi") : Math.round(r.chance * 100) + (L.en ? "% chance it takes this one" : "% eséllyel ezt viszi")}${materials(`Orb of Annulment${r.omen ? ` + Omen of ${r.x.gen === "p" ? "Sinistral" : "Dextral"} Annulment` : ""}`)}</div></div>`)).join("");
@@ -558,12 +610,28 @@ function showTip(e) {
 }
 for (const type of ["mouseover", "focusin"]) document.addEventListener(type, markGone);
 document.addEventListener("mouseover", showTip); document.addEventListener("focusin", showTip); document.addEventListener("scroll", hideTip, true);
+// jewels, tablets and waystones are new: said on every such item (Hubi 2026-12-30)
+const testNote = () => `<div style="border:2px solid #f0a030;border-radius:8px;padding:6px 10px;margin-top:6px;font-weight:700;color:#f0a030">⚠ ${T("TESZTÜZEM, ELSŐ FÁZIS: a pontozás még kísérleti. Az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.", "TEST PHASE, FIRST VERSION: this scoring is still experimental. Feedback is welcome, to help us refine the data.")} <a href="${DISCORD}" target="_blank" rel="noopener" style="color:inherit">Discord</a></div>`;
+// a waystone has its own small panel: the header lines, the combination found and its search
+function renderMap() {
+  const out = $("out"), m = S.map, j = judgeMap(m), line = (name, v, dim) => `<div class="mod"><span></span><span class="txt${dim ? " dim" : ""}">${name}</span><span></span><span></span><b>${v}</b></div>`;
+  $("head").innerHTML = `<div class="score" style="color:${col(j.score)}">${hu(j.score)}<small>/ 10</small></div><div class="txt"><b>${esc(S.it.name || "")}</b><br><span class="dim">Waystone (Tier ${m.tier})${m.mods ? ` · ${m.mods} mod` : ""}${S.it.corrupted ? " · corrupted" : ""}</span></div>`;
+  let h = testNote() + `<h4>${T("A map számai", "The map's numbers")}</h4>` + Object.entries(STATS).map(([k, [name]]) => line(name, m[k] ? `+${m[k]}%` : "–")).join("") + line(T("Modok száma", "Number of mods"), m.mods ?? "?");
+  if (m.mods === null) h += `<div class="sub">${BANG}${T("A modokat nem látom (Ctrl+Alt+C kell), ezért a 8 modos kombinációkat nem tudom nézni.", "The mods are not in the text (Ctrl+Alt+C is needed), so the 8 mod combinations cannot be checked.")}</div>`;
+  if (j.combo) h += `<h4>${T("Kombináció", "Combination")}</h4>` + line(esc(comboName(j.combo)), hu(j.score));
+  else h += `<div class="sub">${T("Nincs rajta értékes kombináció.", "No valuable combination on it.")}<br>${T("A legközelebbi", "The nearest one")}: <b>${esc(comboName(j.near))}</b></div>`;
+  h += `<div class="sum dim">${T(`A map <b>${hu(j.score)}</b> / 10`, `The map <b>${hu(j.score)}</b> / 10`)}${info(T("Mapnál csak a kombináció számít: a fejléc százalékai és a modok száma. Pack Size és Drop Chance nem számít. Kombináció nélkül legfeljebb 3,5 pont, aszerint, mennyire van közel egyhez.", "On a map only the combination counts: the header percentages and the number of mods. Pack Size and Drop Chance do not count. Without a combination at most 3.5, by how close it is to one."))}</div>`;
+  if (j.combo) h += `<div class="trade"><a class="cta" href="${esc(mapUrl(SITE, P.league, m, j.combo))}" target="_blank" rel="noopener">${T("Mennyit ér most? Keresés a trade site-on", "What does it sell for now? Search the trade site")}</a><div class="sub">${T("Keresés", "Searches")}: ${esc(comboName(j.combo))} · Instant Buyout · ${T("az utolsó 3 nap", "last 3 days")}</div></div>`;
+  out.innerHTML = `<div class="col"><section><h3>${T("Pontozás", "Score")}</h3>${h}</section></div><div class="col"><section><h3>Craft</h3><div>${T("Mapra nincs craft tanács.", "No craft advice for maps.")}</div></section></div>`;
+  $("panel").dataset.cols = 2; place();
+}
 function render() {
   const out = $("out");
   hideTip();
   if (!S) return;
   const cols = [...out.querySelectorAll(".col")].map((c) => c.scrollTop);
   if (S.error) { $("panel").dataset.cols = 1; place(); $("head").innerHTML = ""; out.innerHTML = `<div class="stop big">⚠ ${esc(S.error)}</div>`; return; }
+  if (S.map) return renderMap();
   const n = G.now, auto = S.autoKind || A.themeOf(S), clash = clashInfo(n);
   // one list for every item of the type: it does not change with the chosen build (Hubi 2026-12-26)
   const kinds = TYPES[S.cls].kinds, dirs = kinds || TYPES[S.cls].directions, chosen = prof ? "p:" + prof : S.choice;
@@ -581,17 +649,19 @@ function render() {
   // the total and both sides apart, the side the weapon is good for stands out (Hubi 2026-12-25)
   const di = n.dpsInfo, side = (k, name, v) => (v >= 1 ? ` · ${name}: <b${di.mixed || di.side === k ? ' style="color:var(--cc4c4cc)"' : ' class="dim"'}>${Math.round(v)}</b>` : "");
   const dpsLine = di ? `<span class="tipped"${tip(T("PDPS: Physical DPS, EDPS: Elemental DPS.\n20% quality-vel, rúnák nélkül számolva.", "PDPS: Physical DPS, EDPS: Elemental DPS.\nWith 20% quality, without runes."))}>DPS: <b>${dpsNow}</b>${side("p", "PDPS", di.p)}${side("e", "EDPS", di.e)}</span><br>` : "";
-  $("head").innerHTML = `<div class="score" style="color:${S.specials.length ? "var(--cc4c4cc)" : col(n.score)}">${S.mods.length ? hu(n.score) : "?"}<small>/ 10</small>${S.specials.length ? '<span class="star">★</span>' : ""}</div><div class="txt"><b>${esc(S.it.name || "")}</b><br>${dpsLine}<span class="dim">${BASES.of[S.it.base] ? `<span class="tipped" data-base="${esc(S.it.base)}" tabindex="0">${esc(S.it.base)}</span>` : esc(S.it.base)} · ilvl ${S.it.ilvl}${upgrades()}${S.extra ? " · exceptional" : ""}${S.source ? (L.en ? ` · <span class="star">◆ special base: ${esc(tx(S.source))}</span>` : ` · <span class="star">◆ különleges base: ${esc(tx(S.source))}</span>`) : S.retired ? (L.en ? " · <span class=\"star\">◆ old base, no longer drops</span>" : ' · <span class="star">◆ régi base, már nem esik</span>') : ""}${A.lockedBy(S) ? " · " + A.lockedBy(S) : ""}${changed(S.cls) ? (L.en ? ` · <span class="tipped"${tip((L.en ? "You changed the strength of some mods for this type. In Settings they are marked, and you can set them back there." : "Ennél a típusnál átállítottad néhány mod erősségét. A Beállításokban lilával látod, melyikekét, és ott vissza is állíthatod."))}>with your settings</span>` : ` · <span class="tipped"${tip((L.en ? "You changed the strength of some mods for this type. In Settings they are marked, and you can set them back there." : "Ennél a típusnál átállítottad néhány mod erősségét. A Beállításokban lilával látod, melyikekét, és ott vissza is állíthatod."))}>saját beállításokkal</span>`) : ""}${S.specials.length ? (L.en ? `<br><span class="star">scored without ${many(S.specials.length, "special mod")}</span>` : `<br><span class="star">${S.specials.length} különleges mod nélkül számolva</span>`) : ""}</span></div><span class="dim"><span class="tipped"${tip(T("Melyik profillal pontozzak? Az Általános a modokból maga ismeri fel az irányt. A saját profiljaidban a te szintjeid számítanak; újat a „Saját profilok” alatt csinálhatsz. Minden új item Általánossal indul.", "Which profile to score with? General works out the direction from the mods. Your own profiles use your own levels; make one under “My profiles”. Every new item starts on General."))}>${T("Profil", "Profile")}</span> <span class="pickwrap"><button id="dir" aria-haspopup="true">${esc(shown)} ▾</button><div id="dirmenu" class="menu" hidden>${menu}</div></span></span>${notes()}`;
+  $("head").innerHTML = `<div class="score" style="color:${S.specials.length ? "var(--cc4c4cc)" : col(n.score)}">${S.mods.length ? hu(n.score) : "?"}<small>/ 10</small>${S.specials.length ? '<span class="star">★</span>' : ""}</div><div class="txt"><b>${esc(S.it.name || "")}</b><br>${dpsLine}<span class="dim">${BASES.of[S.it.base] ? `<span class="tipped" data-base="${esc(S.it.base)}" tabindex="0">${esc(S.it.base)}</span>` : esc(S.it.base)} · ilvl ${S.it.ilvl}${TYPES[S.cls].tablet && S.it.uses !== null ? ` · <b style="color:${S.it.uses < 10 ? "var(--cd9675a)" : "var(--c6cc46c)"}">${S.it.uses < 10 ? "⚠ " : ""}${S.it.uses} uses</b>` : ""}${upgrades()}${S.extra ? " · exceptional" : ""}${S.source ? (L.en ? ` · <span class="star">◆ special base: ${esc(tx(S.source))}</span>` : ` · <span class="star">◆ különleges base: ${esc(tx(S.source))}</span>`) : S.retired ? (L.en ? " · <span class=\"star\">◆ old base, no longer drops</span>" : ' · <span class="star">◆ régi base, már nem esik</span>') : ""}${A.lockedBy(S) ? " · " + A.lockedBy(S) : ""}${changed(S.cls) ? (L.en ? ` · <span class="tipped"${tip((L.en ? "You changed the strength of some mods for this type. In Settings they are marked, and you can set them back there." : "Ennél a típusnál átállítottad néhány mod erősségét. A Beállításokban lilával látod, melyikekét, és ott vissza is állíthatod."))}>with your settings</span>` : ` · <span class="tipped"${tip((L.en ? "You changed the strength of some mods for this type. In Settings they are marked, and you can set them back there." : "Ennél a típusnál átállítottad néhány mod erősségét. A Beállításokban lilával látod, melyikekét, és ott vissza is állíthatod."))}>saját beállításokkal</span>`) : ""}${S.specials.length ? (L.en ? `<br><span class="star">scored without ${many(S.specials.length, "special mod")}</span>` : `<br><span class="star">${S.specials.length} különleges mod nélkül számolva</span>`) : ""}</span></div><span class="dim"><span class="tipped"${tip(T("Melyik profillal pontozzak? Az Általános a modokból maga ismeri fel az irányt. A saját profiljaidban a te szintjeid számítanak; újat a „Saját profilok” alatt csinálhatsz. Minden új item Általánossal indul.", "Which profile to score with? General works out the direction from the mods. Your own profiles use your own levels; make one under “My profiles”. Every new item starts on General."))}>${T("Profil", "Profile")}</span> <span class="pickwrap"><button id="dir" aria-haspopup="true">${esc(shown)} ▾</button><div id="dirmenu" class="menu" hidden>${menu}</div></span></span>${notes()}`;
   const box = (title, body) => `<section><h3>${title}</h3>${body}</section>`;
   let score = "";
   for (const [i, t] of clash.lines.entries()) score += `<div class="scored"><span>${esc(t)}</span>${i ? "" : clash.sides.map((d) => `<button class="go" data-d="${d}">${T(`Váltás: ${DIR[d]}`, `Switch to ${DIR[d]}`)}</button>`).join("")}</div>`;
   score += modBox(n, clash);
   // below the limit nothing is suggested, unless the user wants to craft this one item anyway
   const anyway = (L.en ? `<div class="sub">If it would still be good for your build:</div><button id="anyway">Show craft ideas</button>` : `<div class="sub">Ha a te buildedhez mégis jó lenne:</div><button id="anyway">Mutass craft ötleteket</button>`);
-  let right = "", h = "", first = box((L.en ? `Score${info(LEGEND())}` : `Pontozás${info(LEGEND())}`), score);
+  let right = "", h = "", first = box((L.en ? `Score${info(TYPES[S.cls].tablet ? TABLET_HINT() : LEGEND())}` : `Pontozás${info(TYPES[S.cls].tablet ? TABLET_HINT() : LEGEND())}`), score);
   const rv = A.reveal(S);
-  if (rv) h += box((L.en ? "What can the reveal give?" : "Mit adhat a felfedés?"), revealBox(n, rv));
+  if (TYPES[S.cls].tablet) h += box("Craft", `<div>${T("Tabletre nincs craft tanács.", "No craft advice for tablets.")}</div>`);
+  else if (rv) h += box((L.en ? "What can the reveal give?" : "Mit adhat a felfedés?"), revealBox(n, rv));
   else if (A.lockedBy(S)) h += box((L.en ? "Craft" : "Craft"), (L.en ? `<div class="stop">${A.lockedBy(S)} item, so it can no longer be crafted.</div>` : `<div class="stop">${A.lockedBy(S)} item, ezért már nem craftolható.</div>`));
+  else if (TYPES[S.cls].jewel) h += box("Liquid craft", jewelBox(n));
   else if (S.specials.length && (S.unsure || (n.potential < CRAFT_FROM && !S.anyway && !n.promise))) h += box((L.en ? "Special mods" : "Különleges modok"), specialHtml(n) + (S.unsure ? "" : anyway));
   else if (n.potential < CRAFT_FROM && !S.anyway && !n.promise) h += box("Craft", (L.en ? `<div>Below ${CRAFT_FROM} points crafting is usually not worth it.</div>${anyway}` : `<div>${CRAFT_FROM} pont alatt általában nem éri meg craftolni.</div>${anyway}`));
   else {
@@ -659,6 +729,7 @@ function setHere(keys, level) {
 }
 // only ideas that some step can reach are shown: a goal nothing can aim at is no help
 function plan() {
+  if (TYPES[S.cls].jewel || TYPES[S.cls].tablet) return { ...A.goals(S), others: [], unreachable: false, order: null };
   const g = A.goals(S), list = g.list.filter((c) => { const st = A.steps(S, c); return st.list.length || st.hidden; });
   const others = A.others(S, list.map((c) => c.type));
   return { ...g, list, others, unreachable: g.list.length > 0 && !list.length, order: orderOf(g.now, list, others) };
@@ -796,6 +867,7 @@ function compare() {
   if (best && best.score >= WORTH && best.score - now >= MUCH - 1e-9) better = best;
 }
 function rescore(keep) {
+  if (S?.map) return render();
   apply(profileById(prof));
   if (S && !S.error) {
     compare();
@@ -855,6 +927,55 @@ function drawSettings() {
   const p = profileById(editing);
   $("reset").textContent = p ? T(`${TYPES[tab].label}: törlés ebből a profilból`, `${TYPES[tab].label}: remove from this profile`) : (L.en ? `${TYPES[tab].label}: back to the maker's levels${TYPES[tab].armour ? " (shared defence mods too)" : ""}` : `${TYPES[tab].label}: vissza az alapbeállításra${TYPES[tab].armour ? " (a közös védelmi modok is)" : ""}`);
   drawRows(tab, null, list);
+  if (TYPES[tab].jewel && part === "mod") list.prepend(tab === "Diamond" ? Object.assign(document.createElement("div"), { className: "sub", textContent: T("Diamondra a Sapphire, Ruby és Emerald setjei érvényesek; a pontjukat ott tudod átírni.", "A Diamond takes the sets of Sapphire, Ruby and Emerald; change their scores there.") }) : setEditor(tab));
+  if (TYPES[tab].tablet && part === "mod") list.prepend(comboEditor());
+  if (TYPES[tab].map) { $("on").textContent = ""; $("reset").hidden = true; list.textContent = ""; list.prepend(mapEditor()); }
+}
+function setEditor(base) {
+  const box = document.createElement("div");
+  const name = (alts) => alts.map((k) => esc(NAME[base][k] || k)).join(T(" vagy ", " or "));
+  box.innerHTML = testNote() + `<h4>${T("Setek pontja (ezek döntik el a jewel pontszámát)", "Set scores (they decide a jewel's score)")}</h4>` + SETS.filter((s) => s.base === base).map((s) => `<div class="edit" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span><b>${esc(s.name)}</b><br><span class="dim">${s.two ? T("2 ezekből: ", "2 of: ") + s.two.map(name).join(", ") + " + " : ""}${s.need.map(name).join(" + ")}</span></span><span style="white-space:nowrap"><button data-s="${s.id}" data-d="-0.5">−</button><b${scoreOfSet(s) !== s.score ? ' class="on4"' : ""}>${hu(scoreOfSet(s))}</b> <button data-s="${s.id}" data-d="0.5">+</button></span></div>`).join("") + `<button id="setreset">${T("Setek: vissza az alapra", "Sets: back to default")}</button> <button id="setcopy">${T("Változások másolása", "Copy changes")}</button>`;
+  const again = () => { rescore(); drawSettings(); };
+  for (const b of box.querySelectorAll("[data-s]")) b.addEventListener("click", () => { const s = SETS.find((x) => x.id === b.dataset.s); setSetScore(s.id, scoreOfSet(s) + +b.dataset.d); again(); });
+  box.querySelector("#setreset").addEventListener("click", () => { resetSets(base); again(); });
+  box.querySelector("#setcopy").addEventListener("click", (e) => {
+    // set scores and mod levels that differ from the default, as text for the chat
+    const word = (v) => (v > 0 ? LEVEL[v] : v === 0 ? "Nem számít" : "Nem ismert");
+    const out = [...changedSets().map((s) => `Set ${s.base} ${s.name}: ${s.score} → ${scoreOfSet(s)}`), ...["Sapphire", "Ruby", "Emerald", "Diamond"].flatMap((c) => Object.keys(ratings[c]).filter((k) => ratings[c][k] !== DEFAULTS[c][k]).map((k) => `${c}: ${NAME[c][k] || k}: ${word(DEFAULTS[c][k])} → ${word(ratings[c][k])}`))].join("\n") || T("Nincs változtatás.", "No changes.");
+    copied(e.target, out, T("Ha szerinted más pontszám a jó, küldd el ezt Discordon vagy GitHubon.", "If you think other scores are right, send this on Discord or GitHub."));
+  });
+  return box;
+}
+// the changed scores go to the clipboard, to be sent as feedback
+function copied(button, text, hint) {
+  navigator.clipboard?.writeText(text).catch(() => {});
+  const line = document.createElement("div"); line.className = "sub"; line.textContent = `${T("Kimásolva.", "Copied.")} ${hint}`;
+  button.parentElement.querySelector(".copied")?.remove(); line.classList.add("copied"); button.after(line);
+}
+function comboEditor() {
+  const box = document.createElement("div");
+  box.innerHTML = testNote() + `<h4>${T("Kombinációk pontja (ezek döntik el a tablet pontszámát)", "Combination scores (they decide a tablet's score)")}</h4>` + COMBOS.map((c) => `<div class="edit" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span><b>${esc(c.base)}</b><br><span class="dim">${esc(c.name)}</span></span><span style="white-space:nowrap"><button data-s="${c.id}" data-d="-0.5">−</button> <b>${hu(scoreOfCombo(c))}</b> <button data-s="${c.id}" data-d="0.5">+</button></span></div>`).join("") + `<button id="combreset">${T("Pontok vissza alapra", "Scores back to default")}</button> <button id="combcopy">${T("Változtatásaim szövegként", "My changes as text")}</button>`;
+  const again = () => { rescore(); drawSettings(); };
+  for (const b of box.querySelectorAll("[data-s]")) b.addEventListener("click", () => { const c = COMBOS.find((x) => x.id === b.dataset.s); setComboScore(c.id, scoreOfCombo(c) + +b.dataset.d); again(); });
+  box.querySelector("#combreset").addEventListener("click", () => { resetCombos(); again(); });
+  box.querySelector("#combcopy").addEventListener("click", (e) => {
+    const word = (v) => (v > 0 ? LEVEL[v] : v === 0 ? "Nem számít" : "Nem ismert");
+    const out = [...changedCombos().map((c) => `Kombináció ${c.base}, ${c.name}: ${c.score} → ${scoreOfCombo(c)}`), ...Object.keys(ratings.Tablet).filter((k) => ratings.Tablet[k] !== DEFAULTS.Tablet[k]).map((k) => `Tablet: ${NAME.Tablet[k] || k}: ${word(DEFAULTS.Tablet[k])} → ${word(ratings.Tablet[k])}`)].join("\n") || T("Nincs változtatás.", "No changes.");
+    copied(e.target, out, T("Ha szerinted más pontszám a jó, küldd el ezt Discordon vagy GitHubon.", "If you think other scores are right, send this on Discord or GitHub."));
+  });
+  return box;
+}
+function mapEditor() {
+  const box = document.createElement("div");
+  box.innerHTML = testNote() + `<h4>${T("Kombinációk pontja (ezek döntik el a map pontszámát)", "Combination scores (they decide a map's score)")}</h4>` + MAPS.map((c) => `<div class="edit" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span><b>Tier ${c.tier}</b><br><span class="dim">${esc(comboName(c))}</span></span><span style="white-space:nowrap"><button data-s="${c.id}" data-d="-0.5">−</button> <b>${hu(scoreOfMap(c))}</b> <button data-s="${c.id}" data-d="0.5">+</button></span></div>`).join("") + `<button id="mapreset">${T("Pontok vissza alapra", "Scores back to default")}</button> <button id="mapcopy">${T("Változtatásaim szövegként", "My changes as text")}</button>`;
+  const again = () => { rescore(); drawSettings(); };
+  for (const b of box.querySelectorAll("[data-s]")) b.addEventListener("click", () => { const c = MAPS.find((x) => x.id === b.dataset.s); setMapScore(c.id, scoreOfMap(c) + +b.dataset.d); again(); });
+  box.querySelector("#mapreset").addEventListener("click", () => { resetMaps(); again(); });
+  box.querySelector("#mapcopy").addEventListener("click", (e) => {
+    const out = changedMaps().map((c) => `Map T${c.tier}, ${comboName(c)}: ${c.score} → ${scoreOfMap(c)}`).join("\n") || T("Nincs változtatás.", "No changes.");
+    copied(e.target, out, T("Ha szerinted más pontszám a jó, küldd el ezt Discordon vagy GitHubon.", "If you think other scores are right, send this on Discord or GitHub."));
+  });
+  return box;
 }
 // the rows of a type: the chosen tab of it, or (words) all that match the search; gives back how many
 function drawRows(tab, words, list, max = Infinity, seen = null) {
@@ -959,10 +1080,11 @@ function go(t = text) {
   try {
     S = A.load(text);
     if (!S.error && !S.all.length) S = { error: T("Ebből a szövegből hiányoznak a modok adatai. A játékban Ctrl+Alt+C-vel másold ki az itemet, ne Ctrl+C-vel.", "The mod details are missing from this text. In the game copy the item with Ctrl+Alt+C, not Ctrl+C.") };
-    if (!S.error) { hash = hashOf(text); S.local = { ...items[hash] }; S.mode = mode; if (prof) S.choice = "own"; compare(); G = plan(); }
+    if (!S.error && S.map) { hash = hashOf(text); G = null; }
+    else if (!S.error) { hash = hashOf(text); S.local = { ...items[hash] }; S.mode = mode; if (prof) S.choice = "own"; compare(); G = plan(); }
   } catch (e) { console.error(e); S = { error: T("Ezt a szöveget nem sikerült feldolgozni. Másold ki újra az itemet a játékból Ctrl+Alt+C-vel.", "This text could not be processed. Copy the item from the game again with Ctrl+Alt+C.") }; }
   // a mod nobody rated stands open, so that the user sees it waits for them (Hubi 2026-12-25 14:59)
-  if (!S.error) sel = unknownIds(G.now)[0] ?? null;
+  if (!S.error && !S.map) sel = unknownIds(G.now)[0] ?? null;
   $("panel").hidden = false; render();
 }
 
@@ -1034,8 +1156,8 @@ function comboFrom(e) {
   if (!mods.length && !/^F\d/.test(key)) return "needmod";
   return [...mods, key].join("+");
 }
-const GROUP_NAMES = ["Jewellery", "Armour", "Off-hand", "Weapon"];
-const FIRST = { Ring: "Jewellery", "Body Armour": "Armour", TowerShield: "Off-hand", "One Hand Sword": "Weapon" };
+const GROUP_NAMES = ["Jewellery", "Armour", "Off-hand", "Weapon", "Jewel", "Tablet", "Waystone"];
+const FIRST = { Ring: "Jewellery", Sapphire: "Jewel", Tablet: "Tablet", Waystone: "Waystone", "Body Armour": "Armour", TowerShield: "Off-hand", "One Hand Sword": "Weapon" };
 const GROUP_OF = {}; { let g; for (const c of Object.keys(TYPES)) GROUP_OF[c] = g = FIRST[c] || g; }
 function drawNav() {
   const nav = $("tabs"); nav.textContent = "";
@@ -1247,7 +1369,7 @@ function drawHelp() {
   const mark = (sample, hu_, en) => `<div class="hm"><span>${sample}</span><span>${T(hu_, en)}</span></div>`;
   $("help").innerHTML = `<p><a class="btn" href="${ISSUES}" target="_blank" rel="noopener">${T("Hibajelzés (GitHub Issues)", "Report a problem (GitHub Issues)")}</a> <a class="btn" href="${DISCORD}" target="_blank" rel="noopener">Discord</a> <button id="retour2">${T("Bemutató újra", "Show the tour again")}</button></p>`
     + sec(T("Mire való", "What it is for"), p("Megmondja egy rare itemről, hány pontos 10-ből, mit érdemes még rátenni craftolással, és megnyitja hozzá a keresést a trade site-on.", "It tells you how many points out of 10 a rare item is worth, what is worth adding by crafting, and opens a matching search on the trade site.")
-      + p("Csak 65-ös vagy magasabb item levelű rare felszerelést pontoz. Jeweleket egyelőre nem, magic és unique itemet sem.", "Only rare equipment of item level 65 or higher is scored. No jewels yet, and no magic or unique items."))
+      + p("Csak 65-ös vagy magasabb item levelű rare felszerelést pontoz. Ezen kívül a rare Sapphire, Ruby, Emerald és Diamond jewelt, a rare tableteket és a rare T15–T16 Waystone-okat pontozza (jewel, tablet, Waystone: tesztüzem, első fázis; az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket). Magic és unique itemet nem.", "Only rare equipment of item level 65 or higher is scored. It also scores rare Sapphire, Ruby, Emerald and Diamond jewels, rare tablets and rare Tier 15-16 Waystones (jewels, tablets, Waystones: test phase, first version; feedback is welcome). No magic or unique items."))
     + sec(T("Ha nem történik semmi", "If nothing happens"), p(`Ellenőrizd, hogy a játék fut-e és az-e az aktív ablak, a hotkeyt (${esc(BOOT.settings.hotkey)}) nem használja-e más program, és a játék „Windowed Fullscreen” módban van-e.`, `Check that the game is running and is the active window, that no other program uses the hotkey (${esc(BOOT.settings.hotkey)}), and that the game is in “Windowed Fullscreen” mode.`))
     + sec(T("Pontszám", "Score"), p("Minden mod annyi pontot ér, amennyire erős, és amilyen jó a tierje. A base fele annyit ér, mint egy mod, és a szabad hely is ér egy keveset. Az összes pontból jön az item 0 és 10 közötti pontszáma; 10,0-t csak egy szinte tökéletes item kap. A pontszám nem ár, és a quality, a socket nem számít bele.", "Each mod is worth points by how strong it is and how good its tier is. The base is worth half a mod, and a free slot is worth a little. The total gives the item's score from 0 to 10; only an almost perfect item gets 10.0. The score is not a price, and quality and sockets are not counted."))
     + sec(T("Modok listája", "The mod list"), p("Kattints egy modra, ha szerinted többet vagy kevesebbet ér. A „Csak ennél az itemnél” pipával az alap szintje nem változik. A Profil választóval megadhatod, melyik profillal pontozzon.", "Click a mod if you think it is worth more or less. With “Only on this item” ticked, its usual level does not change. The Profile selector sets which profile to score with."))
