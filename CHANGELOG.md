@@ -14,6 +14,8 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
   HU: Tablet (teszt): csak rare tablet; a modok kombinációja adja a pontot, a szabad hely is számít; trade kereséssel.
 - Waystones (test): rare Tier 15 and 16 maps, scored by their numbers; with a trade search.
   HU: Waystone (teszt): rare T15 és T16 map, a számai alapján pontozva; trade kereséssel.
+- Fixed: the Bloodmark mods of Focus and of Tower Shield, Crest Shield, Targe and Buckler were missing.
+  HU: Javítva: a Focus, Tower Shield, Crest Shield, Targe és Buckler Bloodmark modjai hiányoztak.
 
 ## v0.10.5
 
