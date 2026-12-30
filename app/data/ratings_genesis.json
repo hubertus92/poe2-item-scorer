@@ -1,4 +1,7 @@
 {
+ "Focus": {
+  "x:#% increased cooldown recovery rate": 4
+ },
  "Amulet": {
   "x:gain #% of physical damage as extra cold damage": 3
  },

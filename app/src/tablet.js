@@ -1,4 +1,4 @@
-import * as store from "./host.js";
+import { createStore } from "./rules.js";
 // Rare tablets (docs/plan_tablets.md): the COMBINATION gives the price, not the sum of the mods. Score only, no craft advice.
 export const TABLET_BASES = ["Expedition", "Ritual", "Irradiated", "Delirium", "Abyss", "Breach", "Temple", "Overseer"].map((b) => b + " Tablet");
 const MR = "MapMonsterRarityIncrease", EFF = "MapMonsterEffectiveness", ROI = "MapDroppedItemRarityIncrease", ADD = "MapAdditionalModifier",
@@ -9,7 +9,7 @@ const MR = "MapMonsterRarityIncrease", EFF = "MapMonsterEffectiveness", ROI = "M
 export const GOOD = [MR, EFF, ROI];
 const GOOD_MIN = { [MR]: 15, [EFF]: 10, [ROI]: 10 };
 // without a combination: 3.5 from the mods, 4.9 with the free slot (below 10 chaos stays under 4 / 10 chaos = 5 points)
-export const NO_COMBO = 3.5, NO_COMBO_FREE = 4.9;
+export const NO_COMBO = 3.5, NO_COMBO_FREE = 4.9, NO_COMBO_MAGIC = 4;
 export const isGood = (x) => x.type in GOOD_MIN && x.val >= 10;
 // every mod the table names is Medium by default, everything else Weak
 export const MEDIUM = [...GOOD, ADD, VER, REROLL, SHARDS, MIRRORS, ABMOD, DEPTHS, RARES, POTENCY, HIVE, WOMB, CRYSTAL, RAREPACK, WAY, OMEN];
@@ -20,8 +20,9 @@ export const TRADE_STAT = { [MR]: 4142653832, [EFF]: 2065500219, [ROI]: 23060028
 
 // need: [type, least value] or "good" = one good prefix (not one already used). The least value is also what the trade search asks for.
 // "Any Tablet": the combination counts on every base
-const onBase = (c, base) => c.base === base || c.base === "Any Tablet";
-const combo = (id, base, name, score, ...need) => ({ id, base: base + " Tablet", name, score, need });
+export const onBase = (c, base) => c.base === base || c.base === "Any Tablet";
+const combo = (id, base, name, score, ...need) => ({ id, base: base + " Tablet", score, need });
+const magic = (...a) => ({ ...combo(...a), magic: true });
 export const COMBOS = [
   combo("exp3", "Expedition", "Verisium Remnant + Monster Rarity + Effectiveness", 10, [VER], [MR, 15], [EFF, 10]),
   combo("exp", "Expedition", "Verisium Remnant", 7, [VER]),
@@ -44,20 +45,31 @@ export const COMBOS = [
   combo("brr", "Breach", "2 Rare Monsters + Rare Breach Effectiveness", 6.5, [RARES, 2], [POTENCY, 10]),
   combo("brh", "Breach", "Hiveblood + Wombgifts", 6, [HIVE], [WOMB]),
   combo("temple", "Temple", "Crystal 7%+ + good prefix", 6, [CRYSTAL, 7], "good"),
+  // MAGIC tablets (1 prefix + 1 suffix): their own prices, approved by Hubi 2026-12-30 (tablets/tablet-pontozas-magic.md)
+  magic("m-rit", "Ritual", "Ritual reroll", 9, [REROLL]),
+  magic("m-expm", "Expedition", "Verisium Remnant + Monster Rarity", 9, [VER], [MR, 15]),
+  magic("m-expe", "Expedition", "Verisium Remnant + Effectiveness", 9, [VER], [EFF, 10]),
+  magic("m-irrm", "Irradiated", "Random Modifier + Monster Rarity", 8.5, [ADD], [MR, 15]),
+  magic("m-irre", "Irradiated", "Random Modifier + Effectiveness", 8.5, [ADD], [EFF, 10]),
+  magic("m-exp", "Expedition", "Verisium Remnant", 8, [VER]),
+  magic("m-irr", "Irradiated", "Random Modifier", 7.5, [ADD]),
+  magic("m-breach", "Breach", "2 Rare Monsters when Stabilised", 7, [RARES, 2]),
+  magic("m-temple", "Temple", "Crystal 7%+", 6.5, [CRYSTAL, 7]),
+  magic("m-abyss", "Abyss", "Depths + good prefix", 6, [DEPTHS], "good"),
+  magic("m-del", "Delirium", "Mirror Shards", 6, [SHARDS]),
 ];
 
-const SAVE = "tablet-combos-v1";
-const read = () => store.read(SAVE);
-let own = read();
-const write = () => { store.write(SAVE, own); };
-export const scoreOfCombo = (c) => own[c.id] ?? c.score;
-export const changedCombos = () => COMBOS.filter((c) => own[c.id] !== undefined && own[c.id] !== c.score);
-export function setComboScore(id, v) {
-  const c = COMBOS.find((x) => x.id === id);
-  if (v === c.score) delete own[id]; else own[id] = Math.max(0, Math.min(10, v));
-  write();
-}
-export const resetCombos = () => { own = {}; write(); };
+// what each mod type needs at least in the trade search when a rule says "one of the three"
+export const SIDE_LIMIT = { Rare: 2, Magic: 1 };
+let KNOWN = null;
+const need = (l) => {
+  if (!Array.isArray(l)) return null;
+  const out = l.slice(0, 4).filter((n) => n === "good" || (Array.isArray(n) && (!KNOWN || KNOWN.has(n[0])))).map((n) => (n === "good" ? n : Number.isFinite(n[1]) && n[1] > 0 ? [n[0], n[1]] : [n[0]]));
+  return out.length ? out : null;
+};
+export const RULES = createStore("tablet-rules-v1", "tablet-combos-v1", COMBOS, ["need", "score"], { need,
+  place: (d) => (TABLET_BASES.includes(d.base) ? { base: d.base, magic: d.magic === true } : null) });
+export const loadRules = (types) => { KNOWN = new Set(types); RULES.load(); };
 
 const r1 = (x) => Math.round(x * 10 + 1e-7) / 10;
 const POINTS = { 4: 10, 3: 7, 2: 4, 1: 1 };
@@ -73,23 +85,26 @@ function fill(need, list) {
 }
 
 // the score of a list of mods on a base, without the free slot and without the uses. `level(x)` = 0..4, or -1 when not known
-export function judge(base, list, level) {
+export function judge(base, list, level, rarity = "Rare") {
+  const isMagic = rarity === "Magic", table = RULES.active().filter((c) => !!c.magic === isMagic);
   const rows = list.map((x) => { const l = level(x), known = l >= 0; return { x, keys: [x.key], p: known ? (POINTS[l] || 0) * (x.q ?? 1) : 0, level: known ? l : 0, est: !known, unknown: !known, here: false, why: [] }; });
   for (const r of rows) r.pts = r.worth = r1(r.p);
   const sum = r1(rows.reduce((a, r) => a + r.pts, 0)), goods = list.filter(isGood).length;
   let best = null;
-  for (const c of COMBOS.filter((c) => onBase(c, base))) {
+  for (const c of table.filter((c) => onBase(c, base))) {
     const hit = fill(c.need, list);
     if (!hit) continue;
     // a little more for high rolls and a second good prefix, never up to the next dearer combination of the base
     const uses = hit.filter((h) => GOOD.includes(h.x.type)).length;
     const roll = hit.reduce((a, h) => a + (h.x.roll ?? 0.5), 0) / hit.length;
-    const plus = Math.min(0.5, 0.5 * Math.max(0, roll - 0.5) + (goods >= 2 && uses < 2 ? 0.25 : 0));
-    const own = scoreOfCombo(c), next = Math.min(...COMBOS.filter((o) => onBase(o, base) && scoreOfCombo(o) > own).map(scoreOfCombo), 10.1);
+    const plus = isMagic ? 0 : Math.min(0.5, 0.5 * Math.max(0, roll - 0.5) + (goods >= 2 && uses < 2 ? 0.25 : 0));
+    // only our rules count as the next dearer one: an own rule never lowers another
+    const own = c.score, next = Math.min(...table.filter((o) => o.ours && onBase(o, base) && o.score > own).map((o) => o.score), 10.1);
     const v = Math.min(own + plus, next - 0.1, 10);
     if (!best || v > best.v) best = { combo: c, v, plus: Math.max(0, v - own), mods: hit };
   }
   let score = Math.min(NO_COMBO, sum * 0.4);
-  if (best && best.v >= score) score = best.v; else best = null;
+  // a matching rule decides, also when the user scored it low
+  if (best) score = best.v;
   return { score: r1(score), rows, sum, combo: best };
 }

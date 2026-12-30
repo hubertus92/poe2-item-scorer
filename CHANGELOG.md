@@ -6,14 +6,18 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
 
 ## v0.11.0
 
-- ⚠ TEST PHASE, FIRST VERSION: rare jewels, rare tablets and Tier 15-16 Waystones are scored too. This scoring is still experimental; feedback is welcome, so that the data can be made more accurate.
-  HU: ⚠ TESZTÜZEM, ELSŐ FÁZIS: a program már a rare jeweleket, a rare tableteket és a T15-T16 mapokat is pontozza. Ez a pontozás még kísérleti, az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.
+- ⚠ TEST PHASE, FIRST VERSION: rare jewels, rare and magic tablets and Tier 15-16 Waystones are scored too. This scoring is still experimental; feedback is welcome, so that the data can be made more accurate.
+  HU: ⚠ TESZTÜZEM, ELSŐ FÁZIS: a program már a rare jeweleket, a rare és magic tableteket és a T15-T16 mapokat is pontozza. Ez a pontozás még kísérleti, az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.
 - Jewels (test): rare Sapphire, Ruby, Emerald and Diamond. Mods that belong together decide the score; with liquid craft ideas and a trade search.
   HU: Jewel (teszt): rare Sapphire, Ruby, Emerald és Diamond. Az összetartozó modok döntik el a pontot; liquid craft ötletekkel és trade kereséssel.
-- Tablets (test): rare tablets only; the combination of mods gives the score, a free slot counts too; with a trade search.
-  HU: Tablet (teszt): csak rare tablet; a modok kombinációja adja a pontot, a szabad hely is számít; trade kereséssel.
+- Tablets (test): rare and magic tablets; the combination of mods gives the score, a free slot counts too. A magic tablet is judged as magic, not as a rare one. With a trade search.
+  HU: Tablet (teszt): rare és magic tablet; a modok kombinációja adja a pontot, a szabad hely is számít. A magic tabletet magicként értékeli, nem rare-ként. Trade kereséssel.
+- Tablet and Waystone rules (test): the combinations that give the score can be changed, switched off or added in Settings.
+  HU: Tablet és Waystone szabályok (teszt): a pontot adó kombinációkat a Beállításokban átírhatod, kikapcsolhatod, és sajátot is felvehetsz.
 - Waystones (test): rare Tier 15 and 16 maps, scored by their numbers; with a trade search.
   HU: Waystone (teszt): rare T15 és T16 map, a számai alapján pontozva; trade kereséssel.
+- Fixed: the Bloodmark mods of Focus and of Tower Shield, Crest Shield, Targe and Buckler were missing. On Focus, Cooldown Recovery Rate counts as Very strong.
+  HU: Javítva: a Focus, Tower Shield, Crest Shield, Targe és Buckler Bloodmark modjai hiányoztak. Focuson a Cooldown Recovery Rate Nagyon erős.
 
 ## v0.10.5
 

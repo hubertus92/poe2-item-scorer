@@ -1,7 +1,7 @@
 import { L, tx } from "./i18n.js";
 import { judge } from "./jewel.js";
 import { parseMap } from "./map.js";
-import { NO_COMBO_FREE, judge as judgeTablet } from "./tablet.js";
+import { NO_COMBO_FREE, NO_COMBO_MAGIC, judge as judgeTablet } from "./tablet.js";
 // Craft advisor prototype: no build / player data. Only mod, base, weight and crafting data.
 import { parseItem, normLine } from "./parser.js";
 import { itemPower } from "./power.js";
@@ -239,16 +239,16 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       return { it, cls: "Waystone", map, mods: [], all: [1], specials: [], found: [], local: {}, choice: "auto", mode: "mod" };
     }
     const tablet = /Tablet/i.test(it.itemClass) || it.baseClass === "Tablet";
-    if (tablet && (it.rarity !== "Rare" || !TYPES[it.baseClass])) return { error: (L.en ? "Only rare tablets are scored. Magic, normal and unique tablets are not." : "Tabletek közül csak a rare kap pontot. Magic, normal és unique tabletet nem pontoz.") };
+    if (tablet && (!["Rare", "Magic"].includes(it.rarity) || !TYPES[it.baseClass])) return { error: (L.en ? "Only rare and magic tablets are scored. Normal and unique tablets are not." : "Tabletek közül csak a rare és a magic kap pontot. Normal és unique tabletet nem pontoz.") };
     if (jewel && (/Time-Lost/.test(text) || it.rarity !== "Rare" || !TYPES[it.baseClass])) return { error: (L.en ? "Only rare Sapphire, Ruby, Emerald and Diamond jewels are scored. Magic, unique and Time-Lost jewels are not." : "Jewelek közül csak a rare Sapphire, Ruby, Emerald és Diamond kap pontot. Magic, unique és Time-Lost jewelt nem pontoz.") };
-    if (it.rarity !== "Rare" || !TYPES[it.baseClass]) return { error: (L.en ? "Only endgame rare equipment (item level 65 or higher) is scored." : "Ez a program csak endgame (65-ös vagy magasabb item levelű) rare felszerelésen működik.") };
+    if ((it.rarity !== "Rare" && !tablet) || !TYPES[it.baseClass]) return { error: (L.en ? "Only endgame rare equipment (item level 65 or higher) is scored." : "Ez a program csak endgame (65-ös vagy magasabb item levelű) rare felszerelésen működik.") };
     if (!jewel && !tablet && it.ilvl && it.ilvl < 65) return { error: (L.en ? `This item is outside the limits: its item level is ${it.ilvl}. Only items of item level 65 or higher are scored.` : `Ez az item kívül esik a program határán: az item levelje ${it.ilvl}. A program endgame felszerelésre készült, és csak 65-ös vagy magasabb item levelű itemeket pontoz.`) };
     if (TYPES[it.baseClass].attack && !weapons.bases[it.base]) return { error: (L.en ? "The damage of this base is unknown, so it cannot be scored." : "Ennek a base-nek nem ismerem a sebzését, ezért nem tudom pontozni.") };
     const cls = it.baseClass, augments = TYPES[cls].augments || [];
     // every mod the item could have got, also with a rune that is no longer there
     const pool = poolFor(it.base, augments.map(([t]) => t));
     const augIn = augments.map(([t]) => t).filter((t) => new RegExp(`Can roll ${t} modifiers`, "i").test(text));
-    let slots = TYPES[cls].jewel || tablet ? [2, 2] : [3, 3];
+    let slots = tablet && it.rarity === "Magic" ? [1, 1] : TYPES[cls].jewel || tablet ? [2, 2] : [3, 3];
     if (it.slotDelta) slots = [slots[0] + it.slotDelta[0], slots[1] + it.slotDelta[1]];
     const spec = special[TYPES[cls].jewel ? "Jewel" : cls] || [];
     const list = [], specials = [];
@@ -590,7 +590,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
   const middle = (m) => { const range = m.tx.match(/\((-?[\d.]+)-(-?[\d.]+)\)/); return { key: m.k, gen: m.g, text: m.text, type: m.k, gr: m.gr, val: range ? Math.round((+range[1] + +range[2]) / 2) : valueOf(m.tx), roll: 0.5, q: 0.9 }; };
   // Tablets: the combination gives the score; a free slot adds the average gain of the mods that can still come there.
   function tabletEvaluate(S, list, veiled) {
-    const level = (x) => levelOf(S, x.key), j = judgeTablet(S.it.base, list, level);
+    const level = (x) => levelOf(S, x.key), j = judgeTablet(S.it.base, list, level, S.it.rarity);
     const used = { p: veiled.p, s: veiled.s };
     for (const x of list) used[x.gen]++;
     const open = { p: Math.max(0, S.slots[0] - used.p), s: Math.max(0, S.slots[1] - used.s) };
@@ -600,13 +600,13 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       for (const g of ["p", "s"]) {
         if (!open[g]) continue;
         const all = [...pool.values()].map((l) => l[0]).filter((m) => m.g === g && !m.gr.some((k) => taken.has(k)));
-        const got = all.map((m) => { const score = judgeTablet(S.it.base, [...list, middle(m)], level).score; return { key: m.k, score, gain: Math.max(0, r1(score - j.score)) }; });
+        const got = all.map((m) => { const score = judgeTablet(S.it.base, [...list, middle(m)], level, S.it.rarity).score; return { key: m.k, score, gain: Math.max(0, r1(score - j.score)) }; });
         const gain = got.length ? got.reduce((a, o) => a + o.gain, 0) / got.length : 0;
         sides.push({ g, gain: r1(Math.min(1.5, gain)), best: got.filter((o) => o.gain >= 1).sort((a, b) => b.score - a.score).slice(0, 3) });
       }
     }
     const top = sides.reduce((a, o) => (!a || o.gain > a.gain ? o : a), null), freeV = top?.gain || 0;
-    let score = r1(Math.min(j.combo ? 10 : NO_COMBO_FREE, j.score + freeV));
+    let score = r1(Math.min(j.combo ? 10 : S.it.rarity === "Magic" ? NO_COMBO_MAGIC : NO_COMBO_FREE, j.score + freeV));
     if (few) score = Math.min(2, score);
     return { score, raw: score, knots: [], dpsInfo: null, rows: j.rows, implicit: [], open, used, openV: 0, socketV: 0, veiledV: 0, veiled, ideal: 10, sum: j.sum, good: 0, dir: null, missing: { v: 0, list: [] }, pair: { v: 0 }, potential: score, dps: null, side: null, tablet: { combo: j.combo, base: j.score, sides, counted: freeV ? top.g : null, freeV, few, uses: S.it.uses } };
   }
@@ -931,7 +931,7 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       // attack weapons: the DPS a hit leads to, from the lowest to the highest
       const hd = TYPES[S.cls].attack ? hitOuts.map((o) => { const d = dpsValue(S, o.list); return Math.round(d.p + d.e); }) : [];
       found.push({ dist: d.outs.map((o) => [o.p / tot, o.sc]), dpsLow: Math.min(...hd), dpsHigh: Math.max(...hd), typical, pTop, hitLow: Math.min(...won), hitHigh: Math.max(...won), miss: pLost ? lost.reduce((a, o) => a + o.p * o.sc, 0) / pLost : null, family, label, name, how, cost: costOf(name.split(" + ")), pc, avg, shown: r1(avg), pGoal, ifGoal: pGoal ? r1(d.outs.filter((o) => o.goal).reduce((a, o) => a + o.p * o.sc, 0) / tot / pGoal) : null,
-        sure: d.sure && (!S.noWeights || family === "ess"), approx: d.approx || (S.kinWeights && family !== "ess"), goalKnown: d.goalKnown && (!S.noWeights || family === "ess"), omen: 0, gone: [...new Set(d.outs.map((o) => o.gone).filter(Boolean))], pHit, ifHit: pHit ? r1(hits.reduce((a, o) => a + o.p * o.sc, 0) / tot / pHit) : null, ...extra });
+        sure: d.sure && (!S.noWeights || family === "ess" || family === "blood"), approx: d.approx || (S.kinWeights && family !== "ess"), goalKnown: d.goalKnown && (!S.noWeights || family === "ess" || family === "blood"), omen: 0, gone: [...new Set(d.outs.map((o) => o.gone).filter(Boolean))], pHit, ifHit: pHit ? r1(hits.reduce((a, o) => a + o.p * o.sc, 0) / tot / pHit) : null, ...extra });
       const last = found[found.length - 1];
       // the free slots it fills: [surely, at most] per side; a mod that takes the place of a removed one of the same side fills none
       const fill = (g) => { const l = d.outs.filter((o) => o.list).map((o) => Math.max(0, o.list.filter((x) => x.gen === g).length - S.mods.filter((x) => x.gen === g).length)); return l.length ? [Math.min(...l), Math.max(...l)] : [0, 0]; };
@@ -1221,5 +1221,5 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     }
     return { gen, rows: rows.slice(0, 5), left: S.veiled.p + S.veiled.s - 1 };
   }
-  return { liquids, kindsOf, costOf, withMod, scoreOf, baseShare, needLevel, load, lockedBy, evaluate, reveal, goals, others, instead, steps, direction, themeOf, choicesOf };
+  return { tabletPool: (base) => poolFor(base).types, liquids, kindsOf, costOf, withMod, scoreOf, baseShare, needLevel, load, lockedBy, evaluate, reveal, goals, others, instead, steps, direction, themeOf, choicesOf };
 }

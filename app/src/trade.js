@@ -1,3 +1,4 @@
+import TABLET_IDS from "./tablet_ids.js";
 import { TRADE_STAT, isGood } from "./tablet.js";
 import { L, tx } from "./i18n.js";
 import { TYPES } from "./types.js";
@@ -269,13 +270,19 @@ function jewelUrl(S, now, ids, league) {
 export function tabletSearch(now) {
   const c = now.tablet?.combo;
   if (c) return c.mods.map((h) => ({ x: h.x, min: h.min }));
-  return now.rows.filter((r) => r.level >= 2 && TRADE_STAT[r.x.type]).map((r) => ({ x: r.x, min: isGood(r.x) ? (r.x.type === "MapMonsterRarityIncrease" ? 15 : 10) : undefined }));
+  // no combination: the tablet's own mods, no least values, to check what such a tablet really sells for (Hubi 2026-12-30)
+  return now.rows.filter((r) => TABLET_IDS[r.x.type]).map((r) => ({ x: r.x }));
 }
 function tabletUrl(S, now, league) {
-  const filters = tabletSearch(now).filter((o) => TRADE_STAT[o.x.type]).map((o) => ({ id: "explicit.stat_" + TRADE_STAT[o.x.type], ...(o.min ? { value: { min: o.min } } : {}) }));
-  if (!filters.length) return null;
-  const query = { status: { option: "securable" }, type: S.it.base, filters: { type_filters: { filters: { rarity: { option: "rare" } } }, trade_filters: { filters: { indexed: { option: "3days" } } }, misc_filters: { filters: { corrupted: { option: S.it.corrupted ? "true" : "false" }, mirrored: { option: S.it.mirrored ? "true" : "false" } } } },
-    stats: [{ type: "and", filters: [{ id: "pseudo.pseudo_number_of_uses_remaining", value: { min: Math.min(10, S.it.uses ?? 10) } }] }, { type: "and", filters }] };
+  const one = [], either = [];
+  for (const o of tabletSearch(now)) {
+    const ids = [].concat(TRADE_STAT[o.x.type] ? "stat_" + TRADE_STAT[o.x.type] : TABLET_IDS[o.x.type] || []).map((h) => ({ id: "explicit." + h, ...(o.min ? { value: { min: o.min } } : {}) }));
+    // "1 additional ..." and "(1-2) additional ..." are two lines on the site: either of them
+    if (ids.length > 1) either.push({ type: "count", value: { min: 1 }, filters: ids }); else one.push(...ids);
+  }
+  if (!one.length && !either.length) return null;
+  const query = { status: { option: "securable" }, type: S.it.base, filters: { type_filters: { filters: { rarity: { option: S.it.rarity.toLowerCase() } } }, trade_filters: { filters: { indexed: { option: "3days" } } }, misc_filters: { filters: { corrupted: { option: S.it.corrupted ? "true" : "false" }, mirrored: { option: S.it.mirrored ? "true" : "false" } } } },
+    stats: [{ type: "and", filters: [{ id: "pseudo.pseudo_number_of_uses_remaining", value: { min: Math.min(10, S.it.uses ?? 10) } }] }, ...(one.length ? [{ type: "and", filters: one }] : []), ...either] };
   return `${SITE}${encodeURIComponent(league)}/${packed(query)}`;
 }
 export function tradeUrl(S, now, ids, league, sameBase = false, needLevel = S.it.ilvl, may = null) {
