@@ -262,7 +262,7 @@ export function tradeUrl(S, now, ids, league, sameBase = false, needLevel = S.it
   const byMod = stats.some((g) => g.type !== "not" && g.filters.some((f) => !f.disabled && f.id.startsWith("fractured.")));
   const yes = (v) => ({ option: v ? "true" : "false" });
   const query = {
-    status: { option: "available" }, ...(sameBase ? { type: S.it.base } : {}), stats,
+    status: { option: "securable" }, ...(sameBase ? { type: S.it.base } : {}), stats,
     filters: {
       type_filters: { filters: { category: { option: TYPES[S.cls].category }, rarity: { option: "rare" }, ...(S.it.quality && !TYPES[S.cls].armour && !TYPES[S.cls].weapon ? { quality: { min: S.it.quality } } : {}), ...(S.it.ilvl ? { ilvl: { min: needLevel } } : {}) } },
       ...(defs.length ? { equipment_filters: { filters: { ...Object.fromEntries(defs), ...(S.extra ? { rune_sockets: { min: S.it.sockets } } : {}) } } } : {}),
