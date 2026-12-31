@@ -4,6 +4,15 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.11.3
+
+- ⚠ TEST PHASE: the scoring of jewels, tablets and Waystones is still experimental; feedback is welcome, so that the data can be made more accurate.
+  HU: ⚠ TESZTÜZEM: a jewelek, tabletek és Waystone-ok pontozása még kísérleti, az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.
+- Waystones (test): refined with more real prices, with several new rules, also for cheaper maps. Your own rules and changes are kept.
+  HU: Waystone (teszt): további valós árak alapján finomítva, több új szabállyal, az olcsóbb mapokra is. A saját szabályaid és módosításaid megmaradnak.
+- Waystones (test): a map that no rule fits now gets 2 points at most (before 3.5).
+  HU: Waystone (teszt): az a map, amelyre egy szabály sem illik, mostantól legfeljebb 2 pontot kap (eddig 3,5-öt).
+
 ## v0.11.2
 
 - ⚠ TEST PHASE: the scoring of jewels, tablets and Waystones is still experimental; feedback is welcome, so that the data can be made more accurate.

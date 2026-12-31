@@ -20,6 +20,11 @@ export const MAPS = [
   combo(15, 7.5, { mr: 65, ef: 30 }), combo(15, 8.5, { mr: 65, ef: 30, dc: 120 }), combo(16, 8, { dc: 120 }), combo(16, 9, { mr: 80 }), combo(16, 6.5, { ps: 40 }),
   // 2nd price page 2026-12-31 13:38 (maps/build_parok2.mjs)
   combo(16, 8, { mr: 50, ef: 26 }), combo(15, 8, { mr: 50, ef: 26, dc: 120 }), combo(15, 6, { ps: 30, mr: 50 }), combo(15, 5, { mr: 60, ef: 26 }), combo(15, 5, { ef: 39, dc: 120 }), combo(15, 5, { ps: 30, ef: 39 }),
+  // 2026-12-31 14:15: Effectiveness with a little Item Rarity, and priced combinations under 10 chaos (5-7c = 4, 8-9c = 4.5)
+  combo(15, 7, { ef: 39, mr: 35, ir: 10 }), combo(15, 5, { ef: 44, ir: 10 }), combo(15, 4.5, { ef: 39, ir: 10 }), combo(15, 4, { ef: 39 }),
+  combo(16, 4, { ps: 30 }), combo(16, 4, { mr: 60 }), combo(16, 4, { ef: 26, mr: 36 }), combo(15, 4, { mr: 50, ef: 26 }), combo(15, 4, { ps: 40 }), combo(15, 4.5, { mr: 50, ir: 30, dc: 120 }),
+  combo(15, 5, { mr: 65 }),
+  combo(15, 5, { ps: 30, mr: 40 }), combo(15, 4, { ps: 25, ef: 25, mr: 20 }),
 ];
 export const comboName = (c) => [...Object.entries(c.need).map(([k, v]) => `${STATS[k][0]} ${v}+`), ...(c.mods ? [`${c.mods} mod`] : [])].join(" + ");
 
@@ -42,10 +47,10 @@ export function judgeMap(m) {
   const list = RULES.active().filter((c) => c.tier === m.tier && (Object.keys(c.need).length || c.mods));
   const hit = list.filter((c) => Object.entries(c.need).every(([k, v]) => m[k] >= v) && (!c.mods || (m.mods ?? 0) >= c.mods))
     .sort((a, b) => b.score - a.score)[0] || null;
-  // without one: how close the nearest rule is, at most 3.5
+  // without one: how close the nearest rule is, at most 2 (Hubi 2026-12-31: up to 3.5 looked like a price)
   const near = list.map((c) => { const parts = [...Object.entries(c.need).map(([k, v]) => Math.min(1, m[k] / v)), ...(c.mods ? [Math.min(1, (m.mods ?? 0) / c.mods)] : [])]; return { c, f: parts.reduce((a, v) => a + v, 0) / parts.length }; })
     .sort((a, b) => b.f - a.f || b.c.score - a.c.score)[0];
-  const score = hit ? hit.score : near ? Math.round(3.5 * near.f ** 2 * 10) / 10 : 0;
+  const score = hit ? hit.score : near ? Math.round(2 * near.f ** 2 * 10) / 10 : 0;
   return { score, combo: hit, near: hit || !near ? null : near.c };
 }
 
