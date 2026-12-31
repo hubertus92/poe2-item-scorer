@@ -91,12 +91,25 @@ fn ready_version(app: &AppHandle) -> Option<String> {
 }
 
 /// Looks for a newer GitHub Release (a few KB request), downloads it quietly, and remembers it; it is installed when the app closes.
+/// A download that already waits is replaced when an even newer release is out, so one restart reaches the latest one.
 /// Returns the version that waits for the app to close, or None when this is the latest one.
 async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
-    use tauri_plugin_updater::UpdaterExt;
-    if let Some(v) = ready_version(&app) {
-        return Ok(Some(v));
+    let ready = ready_version(&app);
+    match fetch_update(&app, ready.as_deref()).await {
+        Ok(Some(v)) => Ok(Some(v)),
+        Ok(None) => Ok(ready),
+        // the newer one could not be fetched: the download that waits is still good
+        Err(e) if ready.is_some() => {
+            log(&e);
+            Ok(ready)
+        }
+        Err(e) => Err(e),
     }
+}
+
+/// Downloads the latest release unless it is `ready` (already downloaded). None: nothing new was downloaded.
+async fn fetch_update(app: &AppHandle, ready: Option<&str>) -> Result<Option<String>, String> {
+    use tauri_plugin_updater::UpdaterExt;
     if !app.state::<AppState>().updater_ok.load(Ordering::Relaxed) {
         return Err("updater not started".into());
     }
@@ -104,6 +117,9 @@ async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
     let Some(update) = upd.check().await.map_err(|e| format!("update check failed: {e}"))? else {
         return Ok(None);
     };
+    if ready == Some(update.version.as_str()) {
+        return Ok(None);
+    }
     let bytes = update.download(|_, _| {}, || {}).await.map_err(|e| format!("update download failed: {e}"))?;
     let v = update.version.clone();
     log(&format!("update {v} downloaded"));
