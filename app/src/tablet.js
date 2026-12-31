@@ -5,7 +5,7 @@ const MR = "MapMonsterRarityIncrease", EFF = "MapMonsterEffectiveness", ROI = "M
   VER = "ExpeditionChanceForVerisiumRemnant", REROLL = "RitualAdditionalReroll", SHARDS = "DeliriumAdditionalShardsChance", MIRRORS = "DeliriumDoodadsIncrease",
   ABMOD = "AbyssExtraModifiers", DEPTHS = "AbyssDepthsChance", RARES = "BreachAdditionalRares", POTENCY = "BreachRareMonsterPotency",
   HIVE = "BreachHivebloodQuantity", WOMB = "BreachWombgiftQuantity", CRYSTAL = "IncursionTokenChance",
-  RAREPACK = "MapRarePackIncrease", WAY = "MapDroppedMapsIncrease", OMEN = "RitualOmenChance";
+  RAREPACK = "MapRarePackIncrease", WAY = "MapDroppedMapsIncrease", OMEN = "RitualOmenChance", ABRARES = "AbyssRareMonsterIncrease";
 export const GOOD = [MR, EFF, ROI];
 const GOOD_MIN = { [MR]: 15, [EFF]: 10, [ROI]: 10 };
 // without a combination: 3.5 from the mods, 4.9 with the free slot (below 10 chaos stays under 4 / 10 chaos = 5 points)
@@ -16,7 +16,7 @@ export const MEDIUM = [...GOOD, ADD, VER, REROLL, SHARDS, MIRRORS, ABMOD, DEPTHS
 // trade stat numbers (proto/tablets/tablet-pontozas.md)
 export const TRADE_STAT = { [MR]: 4142653832, [EFF]: 2065500219, [ROI]: 2306002879, [VER]: 3653794255, [REROLL]: 120737942, [ADD]: 588512487, [ABMOD]: 2789248444,
   [DEPTHS]: 2722831300, [SHARDS]: 900933517, [MIRRORS]: 551040294, [CRYSTAL]: 1940774881, [RARES]: 3762913035, [POTENCY]: 2895378479, [HIVE]: 2778285247, [WOMB]: 472809816,
-  [RAREPACK]: 3793155082, [WAY]: 2777224821, [OMEN]: 4219853180 };
+  [RAREPACK]: 3793155082, [WAY]: 2777224821, [OMEN]: 4219853180, [ABRARES]: 243380454 };
 
 // need: [type, least value] or "good" = one good prefix (not one already used). The least value is also what the trade search asks for.
 // "Any Tablet": the combination counts on every base
@@ -39,9 +39,19 @@ export const COMBOS = [
   combo("del4", "Delirium", "Mirror Shards + Effectiveness + Rare Monsters", 7.5, [SHARDS], [EFF, 10], [RAREPACK]),
   combo("del5", "Delirium", "Mirror Shards 25%+ + Effectiveness", 7, [SHARDS, 25], [EFF, 10]),
   combo("irrx", "Irradiated", "Random Modifier + Effectiveness + Rare Monsters", 10, [ADD], [EFF, 10], [RAREPACK]),
-  combo("effrare", "Any", "Effectiveness + Rare Monsters", 5, [EFF, 10], [RAREPACK]),
+  // Hubi's Instant Buyout checks 2026-12-31: Effectiveness + Rare Monsters is 1 chaos on Breach / Ritual / Temple
+  combo("effrare", "Irradiated", "Effectiveness + Rare Monsters", 5, [EFF, 10], [RAREPACK]),
+  combo("abeff", "Abyss", "Effectiveness + Rare Monsters", 6, [EFF, 10], [RAREPACK]),
+  combo("irra", "Irradiated", "Random Modifier + Rare Monsters", 8.5, [ADD], [RAREPACK]),
   combo("del1", "Delirium", "Mirror Shards 20%+ + good prefix", 6, [SHARDS, 20], "good"),
   combo("abyss", "Abyss", "Abyssal Modifiers + Depths + good prefix", 7.5, [ABMOD], [DEPTHS], "good"),
+  combo("abrare", "Abyss", "Depths + 2+ Rare Monsters + good prefix", 7.5, [DEPTHS], [ABRARES, 2], "good"),
+  combo("abr3", "Abyss", "Depths + 3 Rare Monsters", 5, [DEPTHS], [ABRARES, 3]),
+  combo("abmr", "Abyss", "Depths + Monster Rarity", 5, [DEPTHS], [MR, 15]),
+  combo("omroi", "Ritual", "Omen chance + Rarity of Items", 4, [OMEN], [ROI, 10]),
+  combo("tem9", "Temple", "Crystal 9%+ + good prefix", 7.5, [CRYSTAL, 9], "good"),
+  combo("temr", "Temple", "Crystal 7%+ + Rare Monsters", 6.5, [CRYSTAL, 7], [RAREPACK]),
+  combo("delr", "Delirium", "Mirror Shards + Rare Monsters", 5, [SHARDS], [RAREPACK]),
   combo("brr", "Breach", "2 Rare Monsters + Rare Breach Effectiveness", 6.5, [RARES, 2], [POTENCY, 10]),
   combo("brh", "Breach", "Hiveblood + Wombgifts", 6, [HIVE], [WOMB]),
   combo("temple", "Temple", "Crystal 7%+ + good prefix", 6, [CRYSTAL, 7], "good"),
