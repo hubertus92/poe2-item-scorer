@@ -4,6 +4,13 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.11.4
+
+- ⚠ TEST PHASE: the scoring of jewels, tablets and Waystones is still experimental; feedback is welcome, so that the data can be made more accurate.
+  HU: ⚠ TESZTÜZEM: a jewelek, tabletek és Waystone-ok pontozása még kísérleti, az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.
+- Faster: the score appears at once after the hotkey, the craft ideas follow a moment later. Before, some items showed a black window first.
+  HU: Gyorsabb: a hotkey után azonnal megjelenik a pontszám, a craft ötletek egy pillanattal később jönnek. Eddig néhány itemnél előbb fekete ablak látszott.
+
 ## v0.11.3
 
 - ⚠ TEST PHASE: the scoring of jewels, tablets and Waystones is still experimental; feedback is welcome, so that the data can be made more accurate.
