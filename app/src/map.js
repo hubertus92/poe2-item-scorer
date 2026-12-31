@@ -10,7 +10,9 @@ export const MAPS = [
   combo(15, 7.5, { mr: 60, ir: 40 }, 8), combo(15, 7, { ef: 39, ir: 40 }, 8),
   combo(15, 6, { ef: 39 }, 8), combo(15, 6, { mr: 50, ir: 21 }, 8),
   combo(16, 9.5, { ir: 80 }), combo(16, 9, { ef: 39, mr: 50 }), combo(16, 8.5, { ef: 52 }), combo(16, 7, { ef: 39 }), combo(16, 6, { ir: 60 }), combo(16, 6, { mr: 70 }),
-  combo(16, 5, { ef: 26, mr: 36, ir: 21 }),
+  combo(16, 5, { ef: 26, mr: 36, ir: 21 }), combo(16, 5, { mr: 40, ir: 55 }),
+  // Hubi's price checks 2026-12-31 11:30 (maps/build_parok.mjs)
+  combo(16, 8.5, { mr: 70, ir: 21 }), combo(16, 7.5, { ef: 39, ir: 40 }), combo(16, 7, { ir: 70 }), combo(16, 6, { mr: 50, ir: 40 }), combo(16, 5, { ef: 26, ir: 50 }), combo(15, 5, { mr: 60, ir: 40 }),
 ];
 export const comboName = (c) => [...Object.entries(c.need).map(([k, v]) => `${STATS[k][0]} ${v}+`), ...(c.mods ? [`${c.mods} mod`] : [])].join(" + ");
 

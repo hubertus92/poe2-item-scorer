@@ -576,11 +576,13 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
     const open = { p: Math.max(0, S.slots[0] - used.p), s: Math.max(0, S.slots[1] - used.s) };
     // two mods of a set: what it would be with the third one, where it can still be added
     let reach = null;
-    if (j.two && !lockedBy(S)) {
-      const fits = j.two.missing.flatMap((t) => S.full.types.get(t) || []).filter((m) => open[m.g] - veiled[m.g] >= 0 && open[m.g] > 0);
+    const missing = j.two?.missing || j.set?.set.third;
+    if (missing && !lockedBy(S)) {
+      const fits = missing.flatMap((t) => S.full.types.get(t) || []).filter((m) => open[m.g] - veiled[m.g] >= 0 && open[m.g] > 0);
       if (fits.length) {
         const m = fits[0], t = { key: m.k, gen: m.g, text: m.text, type: m.k, gr: m.gr, q: 0.9, roll: 0.5 };
-        reach = { type: m.k, gen: m.g, score: judge(S.cls, [...list, t], (x) => levelOf(S, x.key)).score };
+        const score = judge(S.cls, [...list, t], (x) => levelOf(S, x.key)).score;
+        if (score > j.score) reach = { type: m.k, gen: m.g, score };
       }
     }
     return { score: j.score, raw: j.score, knots: [], dpsInfo: null, rows: j.rows, implicit: [], open, used, openV: 0, socketV: 0, veiledV: 0, veiled, ideal: 10, sum: j.sum, good: 0, dir: null, missing: { v: 0, list: [] }, pair: { v: 0 }, potential: j.score, dps: null, side: null, jewel: { set: j.set, two: j.two, reach } };
@@ -628,7 +630,8 @@ export function createAdvisor({ slim, weights, targeted, special, ratings, price
       const add = { key: m.k, gen: g, text: m.text, type: m.k, gr: m.gr, m, q: 0.9, roll: 0.5, fractured: false, crafted: true };
       const cases = from.map((x) => ({ x, score: evaluate(S, [...S.mods.filter((y) => y !== x), add]).score }));
       const best = Math.max(...cases.map((c) => c.score));
-      if (best < now.score + 1 || best < 4) continue;
+      // a liquid is cheap and a jewel has little to gain: half a point is enough there
+      if (best < now.score + (TYPES[S.cls].jewel ? 0.45 : 1) || best < 4) continue;
       const hits = cases.filter((c) => c.score >= best - 0.25), rest = cases.filter((c) => c.score < best - 0.25);
       out.push({ name: e.name, gen: g, text: m.text, add, cost: costOf([e.name]), best, chance: hits.length / cases.length, hits: hits.map((c) => c.x), from, rest: rest.length ? [Math.min(...rest.map((c) => c.score)), Math.max(...rest.map((c) => c.score))] : null, full });
     }
