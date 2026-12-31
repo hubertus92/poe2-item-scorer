@@ -1,18 +1,25 @@
 // Rare T15 / T16 waystones (proto/maps/map-pontozas.md, approved by Hubi 2026-12-30): only the header percentages and the mod count matter,
-// the combination gives the score. Pack Size and Drop Chance do not count. No craft advice.
+// the combination gives the score. Pack Size and Drop Chance count too (Hubi 2026-12-31). No craft advice.
 import { gzipSync, strToU8 } from "./fflate.js";
 import { createStore } from "./rules.js";
 
-export const STATS = { ef: ["Monster Effectiveness", "map_magic_monsters"], mr: ["Monster Rarity", "map_rare_monsters"], ir: ["Item Rarity", "map_iir"] };
+export const STATS = { ef: ["Monster Effectiveness", "map_magic_monsters"], mr: ["Monster Rarity", "map_rare_monsters"], ir: ["Item Rarity", "map_iir"],
+  ps: ["Pack Size", "map_packsize"], dc: ["Waystone Drop Chance", "map_bonus"] };
 const combo = (tier, score, need, mods = 0) => ({ id: `t${tier}-${Object.entries(need).map(([k, v]) => k + v).join("")}${mods ? "-m" + mods : ""}`, tier, score, need, mods });
 export const MAPS = [
-  combo(15, 8.5, { mr: 80 }), combo(15, 8.5, { ef: 26, mr: 50, ir: 30 }), combo(15, 8.5, { ef: 39, mr: 50 }), combo(15, 7, { mr: 70 }), combo(15, 7, { ef: 52 }), combo(15, 6.5, { ir: 80 }),
-  combo(15, 7.5, { mr: 60, ir: 40 }, 8), combo(15, 7, { ef: 39, ir: 40 }, 8),
-  combo(15, 6, { ef: 39 }, 8), combo(15, 6, { mr: 50, ir: 21 }, 8),
-  combo(16, 9.5, { ir: 80 }), combo(16, 9, { ef: 39, mr: 50 }), combo(16, 8.5, { ef: 52 }), combo(16, 7, { ef: 39 }), combo(16, 6, { ir: 60 }), combo(16, 6, { mr: 70 }),
+  combo(15, 7.5, { mr: 80 }), combo(15, 8.5, { mr: 80, ir: 20 }, 8), combo(15, 8.5, { ef: 26, mr: 50, ir: 30 }), combo(15, 8.5, { ef: 39, mr: 50 }), combo(15, 7, { mr: 70 }), combo(15, 7, { ef: 52 }), combo(15, 6.5, { ir: 80 }),
+  combo(15, 7.5, { mr: 60, ir: 40 }, 8), combo(15, 5, { ef: 39, ir: 40 }, 8),
+  combo(15, 5, { ef: 39 }, 8), combo(15, 6, { mr: 50, ir: 21 }, 8),
+  combo(16, 9.5, { ir: 80 }), combo(16, 9, { ef: 39, mr: 50 }), combo(16, 8.5, { ef: 52 }), combo(16, 7, { ef: 39 }), combo(16, 6, { ir: 60 }), combo(16, 8.5, { mr: 70 }),
   combo(16, 5, { ef: 26, mr: 36, ir: 21 }), combo(16, 5, { mr: 40, ir: 55 }),
   // Hubi's price checks 2026-12-31 11:30 (maps/build_parok.mjs)
-  combo(16, 8.5, { mr: 70, ir: 21 }), combo(16, 7.5, { ef: 39, ir: 40 }), combo(16, 7, { ir: 70 }), combo(16, 6, { mr: 50, ir: 40 }), combo(16, 5, { ef: 26, ir: 50 }), combo(15, 5, { mr: 60, ir: 40 }),
+  combo(16, 8.5, { mr: 70, ir: 21 }), combo(16, 7.5, { ef: 39, ir: 40 }), combo(16, 8.5, { ir: 70 }), combo(16, 6, { mr: 50, ir: 40 }), combo(16, 5, { ef: 26, ir: 50 }), combo(15, 5, { mr: 60, ir: 40 }),
+  // Hubi's maps 2026-12-31 13:00: on T15 Effectiveness pays with all three numbers, without the 8 mod
+  combo(15, 7.5, { ef: 39, mr: 40, ir: 10 }), combo(15, 5, { ef: 39, mr: 20, ir: 25 }), combo(15, 7, { ef: 44, ir: 44 }, 8),
+  // Hubi's prices 2026-12-31 13:26: Drop Chance and Pack Size count too. On T15 Drop Chance only lifts an already good pair
+  combo(15, 7.5, { mr: 65, ef: 30 }), combo(15, 8.5, { mr: 65, ef: 30, dc: 120 }), combo(16, 8, { dc: 120 }), combo(16, 9, { mr: 80 }), combo(16, 6.5, { ps: 40 }),
+  // 2nd price page 2026-12-31 13:38 (maps/build_parok2.mjs)
+  combo(16, 8, { mr: 50, ef: 26 }), combo(15, 8, { mr: 50, ef: 26, dc: 120 }), combo(15, 6, { ps: 30, mr: 50 }), combo(15, 5, { mr: 60, ef: 26 }), combo(15, 5, { ef: 39, dc: 120 }), combo(15, 5, { ps: 30, ef: 39 }),
 ];
 export const comboName = (c) => [...Object.entries(c.need).map(([k, v]) => `${STATS[k][0]} ${v}+`), ...(c.mods ? [`${c.mods} mod`] : [])].join(" + ");
 
@@ -27,7 +34,7 @@ export const RULES = createStore("map-rules-v1", "map-combos-v1", MAPS, ["need",
 export function parseMap(text) {
   const value = (name) => +(text.match(new RegExp(`^\\s*${name}: \\+?(\\d+)%`, "m"))?.[1] ?? 0);
   const mods = (text.match(/^\s*\{[^}]*(Prefix|Suffix) Modifier/gm) || []).length;
-  return { tier: +(text.match(/Waystone \(Tier (\d+)\)/)?.[1] ?? 0), ef: value("Monster Effectiveness"), mr: value("Monster Rarity"), ir: value("Item Rarity"), mods: mods || null };
+  return { tier: +(text.match(/Waystone \(Tier (\d+)\)/)?.[1] ?? 0), ef: value("Monster Effectiveness"), mr: value("Monster Rarity"), ir: value("Item Rarity"), ps: value("Pack Size"), dc: value("Waystone Drop Chance"), mods: mods || null };
 }
 
 export function judgeMap(m) {
