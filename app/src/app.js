@@ -681,6 +681,7 @@ function render() {
   else if (TYPES[S.cls].jewel) h += box("Liquid craft", jewelBox(n));
   else if (S.specials.length && (S.unsure || (n.potential < CRAFT_FROM && !S.anyway && !n.promise))) h += box((L.en ? "Special mods" : "Különleges modok"), specialHtml(n) + (S.unsure ? "" : anyway));
   else if (n.potential < CRAFT_FROM && !S.anyway && !n.promise) h += box("Craft", (L.en ? `<div>Below ${CRAFT_FROM} points crafting is usually not worth it.</div>${anyway}` : `<div>${CRAFT_FROM} pont alatt általában nem éri meg craftolni.</div>${anyway}`));
+  else if (G.pending) h += box((L.en ? "What to add?" : "Mit tegyek rá?"), `<div class="dim calc">${T("Craft ötletek számolása…", "Working out craft ideas…")}</div>`);
   else {
     h += box((L.en ? "What to add?" : "Mit tegyek rá?"), `${promiseNote(n)}${unknownIds(n).some((id) => id[0] !== "i") ? `<div class="sub">${T("Előbb állítsd be a nem ismert modot. Amíg nem teszed, az ötletek 0 pontosnak veszik, és le is cserélhetik.", "Rate the unknown mod first. Until then the ideas count it as 0 points and may replace it.")}</div>` : ""}${S.specials.length ? specialHtml(n) : ""}${goalBox(n)}`);
     const goal = goalNow(), st = goal && A.steps(S, goal);
@@ -748,9 +749,21 @@ function setHere(keys, level) {
 // only ideas that some step can reach are shown: a goal nothing can aim at is no help
 function plan() {
   if (TYPES[S.cls].jewel || TYPES[S.cls].tablet) return { ...A.goals(S), others: [], unreachable: false, order: null };
-  const g = A.goals(S), list = g.list.filter((c) => { const st = A.steps(S, c); return st.list.length || st.hidden; });
+  // the costly part: each goal's steps are worked out once, orderOf uses them again
+  const done = new Map(), stepsOf = (c) => done.get(c) || done.set(c, A.steps(S, c)).get(c);
+  const g = A.goals(S), list = g.list.filter((c) => { const st = stepsOf(c); return st.list.length || st.hidden; });
   const others = A.others(S, list.map((c) => c.type));
-  return { ...g, list, others, unreachable: g.list.length > 0 && !list.length, order: orderOf(g.now, list, others) };
+  return { ...g, list, others, unreachable: g.list.length > 0 && !list.length, order: orderOf(g.now, list, others, stepsOf) };
+}
+// The score is shown first: the craft ideas of a new item take much longer, so they are worked out once the score is on the screen
+// (the window stayed black until then).
+const planLater = () => ({ ...A.goals(S), list: [], others: [], unreachable: false, order: null, pending: true });
+function afterPaint(fn) {
+  let done = false;
+  const run = () => { if (!done) { done = true; fn(); } };
+  // after the window has its new size and the browser has drawn it; the timer is for a window that draws no frames
+  const frame = () => requestAnimationFrame(() => setTimeout(run, 0));
+  Promise.resolve(sized).then(frame, frame); setTimeout(run, 300);
 }
 // The next step for an item with free slots. Only this one step is shown (Hubi 2026-12-26 13:11): what comes after it depends on luck,
 // and the program works it out again on the real item when the hotkey is pressed next.
@@ -765,13 +778,13 @@ function plan() {
 const EARLY_UNDER = 7, EARLY_ODDS = 25, EARLY_NEED = 6;
 const NEAR = 1.5, CHEAP = 0.1, SIDE_OMEN = / \+ Omen of (Sinistral|Dextral) (Exaltation|Necromancy)/;
 const isBone = (s) => s.name.includes("Desecrate"), bareName = (s) => s.name.replace(SIDE_OMEN, "");
-function orderOf(now, list, others) {
+function orderOf(now, list, others, stepsOf) {
   const room = { ...now.open };
   if (room.p + room.s < 1 || !(list.length || S.anyway)) return null;
   const adds = (l, o, gen) => [...l.filter((c) => c.gen === gen && !c.drop && !c.drops?.length && !c.swap && !c.vial).map((c) => ({ c, v: Math.max(...c.rows.map((r) => r.score)) })),
     ...o.filter((c) => c.gen === gen && !c.drops.length && !c.vial && !c.other && !c.aug && !c.swap).map((c) => ({ c, v: c.score }))].sort((a, b) => b.v - a.v).map((x) => x.c).filter((c, i, l) => !l.some((o) => o.types?.includes(c.type)));
   // the tools that put one random mod on a side of this item and take nothing off
-  const toolsOf = (item, goal) => A.steps(item, goal).found.filter((s) => s.sure && !s.two && !s.takes && /^(ex|des)/.test(s.family) && !/Abyssal Echoes/.test(s.name));
+  const toolsOf = (goal) => stepsOf(goal).found.filter((s) => s.sure && !s.two && !s.takes && /^(ex|des)/.test(s.family) && !/Abyssal Echoes/.test(s.name));
   // A missing must-have mod goes first, with Exalted (Hubi 2026-12-24 22:32): cheap, and the desecrate is kept for after a hit.
   // It may hurt more often than it helps. When Exalted cannot give the mod, the general planning below stays.
   for (const must of now.missing.list) {
@@ -795,7 +808,7 @@ function orderOf(now, list, others) {
   const top = (c) => c.score ?? Math.max(...c.rows.map((r) => r.score)), named = (l, from) => { const up = l.filter((c) => top(c) > now.score && Math.round(top(c) * 10) / 10 >= from); return (up.length ? up : l.slice(0, 1)).slice(0, 3).map(plainName); };
   if (room.p + room.s === 1) {
     const gen = room.p ? "p" : "s", good = adds(list, others, gen);
-    const all = good.length ? toolsOf(S, good[0]).filter((s) => !SIDE_OMEN.test(s.name) && !/Perfect|Catalys|Ancient/.test(s.name) && s.cost !== null && s.cost <= WARN) : [];
+    const all = good.length ? toolsOf(good[0]).filter((s) => !SIDE_OMEN.test(s.name) && !/Perfect|Catalys|Ancient/.test(s.name) && s.cost !== null && s.cost <= WARN) : [];
     // the price of the Exalted that would be advised, not of the cheapest one
     const ex = all.filter((s) => !isBone(s)).sort((a, b) => b.pc[0] - a.pc[0] || a.cost - b.cost)[0]?.cost ?? Infinity;
     const step = all.filter((s) => !isBone(s) || (!S.desecrated && (now.score >= EARLY_NEED || ex > s.cost * EARLY_PRICE))).sort((a, b) => Math.round((b.pc[0] - b.pc[2] - a.pc[0] + a.pc[2]) / 3) || a.cost - b.cost)[0];
@@ -805,7 +818,7 @@ function orderOf(now, list, others) {
   for (const g of ["p", "s"]) {
     tools[g] = [];
     if (!room[g]) continue;
-    const goal = adds(list, others, g)[0], all = goal ? toolsOf(S, goal) : [];
+    const goal = adds(list, others, g)[0], all = goal ? toolsOf(goal) : [];
     if (!all.length) return null;
     for (const s of all) {
       const bare = A.costOf(bareName(s).split(" + "));
@@ -841,7 +854,7 @@ function orderOf(now, list, others) {
     }
   }
   const { g, t } = way[0], good = adds(list, others, g), both = room.p > 0 && room.s > 0;
-  const step = good.length && toolsOf(S, good[0]).find((s) => bareName(s) === bareName(t.s) && SIDE_OMEN.test(s.name) === both);
+  const step = good.length && toolsOf(good[0]).find((s) => bareName(s) === bareName(t.s) && SIDE_OMEN.test(s.name) === both);
   if (!step || step.cost === null) return null;
   const need = Math.max(CRAFT_FROM, now.score);
   return { gen: g, step, slot: g + 0, aims: named(good, firstEx ? EARLY_NEED : 0), need, reach: step.dist.reduce((a, [p, sc]) => a + (Math.round(sc * 10) / 10 >= need ? p : 0), 0) };
@@ -1069,7 +1082,7 @@ let area = BOOT.area, updateReady = BOOT.update, pricemsg = "";
 const T = (hu_, en) => (L.en ? en : hu_);
 let text = "", page = "general", openNav = "", undo = null, tourAt = -1;
 
-function go(t = text) {
+function go(t = text, later = false) {
   text = t.replace(/\r\n?/g, "\n");
   if (hashOf(text) !== hash) { prof = null; target = "profile"; } // every new item starts on General
   apply(profileById(prof));
@@ -1078,17 +1091,20 @@ function go(t = text) {
     S = A.load(text);
     if (!S.error && !S.all.length) S = { error: T("Ebből a szövegből hiányoznak a modok adatai. A játékban Ctrl+Alt+C-vel másold ki az itemet, ne Ctrl+C-vel.", "The mod details are missing from this text. In the game copy the item with Ctrl+Alt+C, not Ctrl+C.") };
     if (!S.error && S.map) { hash = hashOf(text); G = null; }
-    else if (!S.error) { hash = hashOf(text); S.local = { ...items[hash] }; S.mode = mode; if (prof) S.choice = "own"; compare(); G = plan(); }
+    else if (!S.error) { hash = hashOf(text); S.local = { ...items[hash] }; S.mode = mode; if (prof) S.choice = "own"; compare(); G = !later || TYPES[S.cls].jewel || TYPES[S.cls].tablet ? plan() : planLater(); }
   } catch (e) { console.error(e); S = { error: T("Ezt a szöveget nem sikerült feldolgozni. Másold ki újra az itemet a játékból Ctrl+Alt+C-vel.", "This text could not be processed. Copy the item from the game again with Ctrl+Alt+C.") }; }
   // a mod nobody rated stands open, so that the user sees it waits for them (Hubi 2026-12-25 14:59)
   if (!S.error && !S.map) sel = unknownIds(G.now)[0] ?? null;
   $("panel").hidden = false; render();
+  const first = G;
+  if (first?.pending) afterPaint(() => { if (G === first && !S.error && !S.map) { G = plan(); render(); } });
 }
 
 // ---- the window is as big as what is shown: the panel, or the settings / help window. Rust puts it in its place.
 // During the tour it covers the whole game, so everything but the explained part dims, and the panel stands in it as usual.
 let winKey = "";
 const panelLeft = (w) => Math.max(0, Math.min(area.right - w, area.w - w));
+let sized = null; // the latest window resize
 function place() {
   const p = $("panel"), open = !$("win").hidden || !$("helpwin").hidden, touring = tourAt >= 0;
   document.body.classList.toggle("win", open); document.body.classList.toggle("touring", touring);
@@ -1099,7 +1115,7 @@ function place() {
   if (key === winKey) return;
   winKey = key;
   if (!want) return void invoke("hide_panel");
-  invoke("fit", { mode: want[0], width: want[1], height: Math.ceil(want[2]) }).then((a) => { if (JSON.stringify(a) !== JSON.stringify(area)) { area = a; winKey = ""; place(); if (tourAt >= 0) tourShow(); } });
+  sized = invoke("fit", { mode: want[0], width: want[1], height: Math.ceil(want[2]) }).then((a) => { if (JSON.stringify(a) !== JSON.stringify(area)) { area = a; winKey = ""; place(); if (tourAt >= 0) tourShow(); } });
 }
 new ResizeObserver(() => place()).observe($("panel"));
 $("head").addEventListener("pointerdown", (e) => {
@@ -1493,7 +1509,7 @@ async function refreshPrices(asked) {
 function newItem(t) {
   if (!t) return;
   if (tourAt >= 0) { tourAt = -1; $("tour").hidden = true; write(TOUR, { seen: true }); }
-  hideWins(); winKey = ""; go(t);
+  hideWins(); winKey = ""; go(t, true);
 }
 listen("item-text", (e) => { invoke("take_pending"); area = e.payload.area; newItem(e.payload.text); });
 listen("open-settings", (e) => { if (tourAt < 0) { winKey = ""; openSettings("general"); if (e.payload) checkUpdate(); } });
