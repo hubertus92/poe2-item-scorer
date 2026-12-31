@@ -4,6 +4,17 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.11.2
+
+- ⚠ TEST PHASE: the scoring of jewels, tablets and Waystones is still experimental; feedback is welcome, so that the data can be made more accurate.
+  HU: ⚠ TESZTÜZEM: a jewelek, tabletek és Waystone-ok pontozása még kísérleti, az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.
+- Waystones (test): many new and changed Tier 15 and 16 rules, based on price checks. Your own rules and changes are kept.
+  HU: Waystone (teszt): sok új és módosított T15 és T16 szabály, árellenőrzések alapján. A saját szabályaid és módosításaid megmaradnak.
+- Waystones (test): Pack Size and Waystone Drop Chance count too; they are shown on the panel, can be used in the rules and are part of the trade search.
+  HU: Waystone (teszt): a Pack Size és a Waystone Drop Chance is számít; a panel mutatja őket, a szabályokban használhatók, és a trade keresés is figyeli őket.
+- Fixed: a value of 100% or more (for example "+103%") ran past the edge of the panel.
+  HU: Javítva: a 100% vagy nagyobb érték (például „+103%”) kilógott a panel szélén.
+
 ## v0.11.1
 
 - ⚠ TEST PHASE: the scoring of jewels, tablets and Waystones is still experimental; feedback is welcome, so that the data can be made more accurate.
@@ -12,8 +23,8 @@ Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő 
   HU: Jewel (teszt): a magukban is értékes modpárok mostantól pontot kapnak, a gyenge rolltól a közel maximális rollig. Az illő harmadik mod pontot ad hozzá. Az Energy Shield egy kicsit emeli a Sapphire-t. A „Melee + Armour” set megszűnt.
 - Tablets and Waystones (test): the rules were refined from price checks, with several new combinations.
   HU: Tablet és Waystone (teszt): a szabályokat árellenőrzések alapján finomítottuk, több új kombinációval.
-- Fixed: "Check for updates" now gets the newest version even when an older one was already downloaded (reported by @Rockka). Coming from 0.11.0, this one update still runs the old way.
-  HU: Javítva: a „Frissítés keresése” egyből a legfrissebb verziót tölti le, akkor is, ha egy régebbi már letöltve várt (reported by @Rockka). A 0.11.0-ról ez az egy frissítés még a régi módon fut.
+- Fixed: "Check for updates" now gets the newest version even when an older one was already downloaded (reported by Rockka). Coming from 0.11.0, this one update still runs the old way.
+  HU: Javítva: a „Frissítés keresése” egyből a legfrissebb verziót tölti le, akkor is, ha egy régebbi már letöltve várt (reported by Rockka). A 0.11.0-ról ez az egy frissítés még a régi módon fut.
 
 ## v0.11.0
 
