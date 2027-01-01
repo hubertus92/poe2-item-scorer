@@ -4,6 +4,13 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.11.5
+
+- ⚠ TEST PHASE: the scoring of jewels, tablets and Waystones is still experimental; feedback is welcome, so that the data can be made more accurate.
+  HU: ⚠ TESZTÜZEM: a jewelek, tabletek és Waystone-ok pontozása még kísérleti, az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.
+- Tablets (test): many new rules from real prices (Abyss, Delirium, Irradiated, Temple, Ritual), so valuable combinations no longer score low. "Effectiveness + Rare Monsters" now counts only on Irradiated and Abyss tablets. Your own rules and changes are kept.
+  HU: Tabletek (teszt): sok új szabály valós árak alapján (Abyss, Delirium, Irradiated, Temple, Ritual), így az értékes kombinációk nem kapnak alacsony pontot. Az „Effectiveness + Rare Monsters” mostantól csak Irradiated és Abyss tableten számít. A saját szabályaid és módosításaid megmaradnak.
+
 ## v0.11.4
 
 - ⚠ TEST PHASE: the scoring of jewels, tablets and Waystones is still experimental; feedback is welcome, so that the data can be made more accurate.
