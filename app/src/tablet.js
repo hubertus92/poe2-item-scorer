@@ -6,14 +6,18 @@ const MR = "MapMonsterRarityIncrease", EFF = "MapMonsterEffectiveness", ROI = "M
   ABMOD = "AbyssExtraModifiers", DEPTHS = "AbyssDepthsChance", RARES = "BreachAdditionalRares", POTENCY = "BreachRareMonsterPotency",
   HIVE = "BreachHivebloodQuantity", WOMB = "BreachWombgiftQuantity", CRYSTAL = "IncursionTokenChance",
   RAREPACK = "MapRarePackIncrease", WAY = "MapDroppedMapsIncrease", OMEN = "RitualOmenChance", ABRARES = "AbyssRareMonsterIncrease",
-  DELI = "DeliriumDifficultyIncrease", SHRINES = "MapAdditionalShrineChance", PACK = "MapPackSizeIncrease";
+  DELI = "DeliriumDifficultyIncrease", SHRINES = "MapAdditionalShrineChance", PACK = "MapPackSizeIncrease",
+  RUNIC = "Expedition2RunicModPassoverChance", DPACK = "DeliriumPackSizeIncrease", RITRARE = "RitualMagicMonsters" /* "chance to be Rare" */,
+  STRONG = "MapAdditionalStrongbox", SPIRITS = "MapAdditionalSpiritChance", BRAR = "MapBossRarity", BQTY = "MapBossQuantity", SUMMON = "IncursionSecondaryEncounters",
+  ABMON = "AbyssMonsterIncrease", PIT = "AbyssEffectivenessPerChasm", ABPLUS = "AbyssAdditionalChance", REWARDS = "AbyssIncreasedRewards";
 export const GOOD = [MR, EFF, ROI];
 const GOOD_MIN = { [MR]: 15, [EFF]: 10, [ROI]: 10 };
 // without a combination: 3.5 from the mods, 4.9 with the free slot (below 10 chaos stays under 4 / 10 chaos = 5 points)
 export const NO_COMBO = 3.5, NO_COMBO_FREE = 4.9, NO_COMBO_MAGIC = 4;
 export const isGood = (x) => x.type in GOOD_MIN && x.val >= 10;
 // every mod the table names is Medium by default, everything else Weak
-export const MEDIUM = [...GOOD, ADD, VER, REROLL, SHARDS, MIRRORS, ABMOD, DEPTHS, RARES, POTENCY, HIVE, WOMB, CRYSTAL, RAREPACK, WAY, OMEN];
+export const MEDIUM = [...GOOD, ADD, VER, REROLL, SHARDS, MIRRORS, ABMOD, DEPTHS, RARES, POTENCY, HIVE, WOMB, CRYSTAL, RAREPACK, WAY, OMEN,
+  RUNIC, DPACK, RITRARE, STRONG, SPIRITS, BRAR, BQTY, SUMMON, ABMON, PIT, ABPLUS, REWARDS];
 // trade stat numbers (proto/tablets/tablet-pontozas.md)
 export const TRADE_STAT = { [MR]: 4142653832, [EFF]: 2065500219, [ROI]: 2306002879, [VER]: 3653794255, [REROLL]: 120737942, [ADD]: 588512487, [ABMOD]: 2789248444,
   [DEPTHS]: 2722831300, [SHARDS]: 900933517, [MIRRORS]: 551040294, [CRYSTAL]: 1940774881, [RARES]: 3762913035, [POTENCY]: 2895378479, [HIVE]: 2778285247, [WOMB]: 472809816,
@@ -36,8 +40,8 @@ export const COMBOS = [
   combo("irre", "Irradiated", "Random Modifier + Effectiveness", 8, [ADD], [EFF, 10]),
   combo("irri", "Irradiated", "Random Modifier + Rarity of Items", 7, [ADD], [ROI, 10]),
   combo("del2", "Delirium", "Mirror Shards + Fracturing Mirrors", 7.5, [SHARDS], [MIRRORS]),
-  combo("del3", "Delirium", "Mirror Shards 25%+ + Effectiveness + Rare Monsters", 8.5, [SHARDS, 25], [EFF, 10], [RAREPACK]),
-  combo("del4", "Delirium", "Mirror Shards + Effectiveness + Rare Monsters", 7.5, [SHARDS], [EFF, 10], [RAREPACK]),
+  combo("del3", "Delirium", "Mirror Shards 25%+ + Effectiveness + Rare Monsters", 9, [SHARDS, 25], [EFF, 10], [RAREPACK]),
+  combo("del4", "Delirium", "Mirror Shards + Effectiveness + Rare Monsters", 8, [SHARDS], [EFF, 10], [RAREPACK]),
   combo("del5", "Delirium", "Mirror Shards 25%+ + Effectiveness", 7, [SHARDS, 25], [EFF, 10]),
   combo("irrx", "Irradiated", "Random Modifier + Effectiveness + Rare Monsters", 10, [ADD], [EFF, 10], [RAREPACK]),
   // Hubi's Instant Buyout checks 2026-12-31: Effectiveness + Rare Monsters is 1 chaos on Breach / Ritual / Temple
@@ -64,6 +68,41 @@ export const COMBOS = [
   combo("brr", "Breach", "2 Rare Monsters + Rare Breach Effectiveness", 6.5, [RARES, 2], [POTENCY, 10]),
   combo("brh", "Breach", "Hiveblood + Wombgifts", 6, [HIVE], [WOMB]),
   combo("temple", "Temple", "Crystal 7%+ + good prefix", 6, [CRYSTAL, 7], "good"),
+  // Hubi's Instant Buyout checks 2027-01-01 (round 3, starred rows; 1 divine = about 19 chaos (Hubi))
+  combo("brr15", "Breach", "2 Rare Monsters + Rare Breach Effectiveness 15%+", 8.5, [RARES, 2], [POTENCY, 15]),
+  combo("brh50", "Breach", "Hiveblood 50%+ + Wombgifts 50%+", 8.5, [HIVE, 50], [WOMB, 50]),
+  combo("brhm", "Breach", "Hiveblood + Wombgifts + Monster Rarity", 7.5, [HIVE], [WOMB], [MR, 15]),
+  combo("brhe", "Breach", "Hiveblood + Wombgifts + Effectiveness", 7.5, [HIVE], [WOMB], [EFF, 10]),
+  combo("exrun", "Expedition", "Verisium Remnant + Remnant Runic Modifier", 10, [VER], [RUNIC]),
+  combo("exeff", "Expedition", "Verisium Remnant + Effectiveness", 9, [VER], [EFF, 10]),
+  combo("exrare", "Expedition", "Verisium Remnant + Rare Monsters", 9, [VER], [RAREPACK]),
+  combo("exmr", "Expedition", "Verisium Remnant + Monster Rarity", 8, [VER], [MR, 15]),
+  combo("del22", "Delirium", "Mirror Shards 22%+ + Deliriousness", 6, [SHARDS, 22], [DELI]),
+  combo("delme3", "Delirium", "Mirror Shards + Monster Rarity + Effectiveness", 6, [SHARDS], [MR, 15], [EFF, 10]),
+  combo("deld25", "Delirium", "Mirror Shards + Deliriousness 25%+", 5, [SHARDS], [DELI, 25]),
+  combo("delsp", "Delirium", "Mirror Shards + Delirium Pack Size", 4, [SHARDS], [DPACK]),
+  combo("delsm", "Delirium", "Mirror Shards + Monster Rarity", 4, [SHARDS], [MR, 15]),
+  combo("delse", "Delirium", "Mirror Shards + Effectiveness", 4, [SHARDS], [EFF, 10]),
+  combo("rito", "Ritual", "Ritual reroll + Omen chance", 10, [REROLL, 1], [OMEN]),
+  combo("ritr", "Ritual", "Ritual reroll + revived Monsters Rare", 9.5, [REROLL, 1], [RITRARE]),
+  combo("omrr", "Ritual", "Omen chance + revived Monsters Rare", 4.5, [OMEN], [RITRARE]),
+  combo("boss", "Overseer", "Boss Item Rarity + Boss Item Quantity", 6.5, [BRAR], [BQTY]),
+  combo("abpite", "Abyss", "Depths + Effectiveness per closed Pit + Effectiveness", 8.5, [DEPTHS], [PIT], [EFF, 10]),
+  combo("abpit", "Abyss", "Depths + Effectiveness per closed Pit", 7.5, [DEPTHS], [PIT]),
+  combo("abmonm", "Abyss", "Depths + Abyss Monsters + Monster Rarity", 7, [DEPTHS], [ABMON], [MR, 15]),
+  combo("abplum", "Abyss", "Depths + 1 additional Abyss + Monster Rarity", 7, [DEPTHS], [ABPLUS], [MR, 15]),
+  combo("brpe", "Breach", "2 Rare Monsters + Rare Breach Effectiveness + Effectiveness", 9.5, [RARES, 2], [POTENCY], [EFF, 10]),
+  combo("brpm", "Breach", "2 Rare Monsters + Rare Breach Effectiveness + Monster Rarity", 8, [RARES, 2], [POTENCY], [MR, 15]),
+  combo("brhr", "Breach", "Hiveblood + Wombgifts + Rare Monsters", 7.5, [HIVE], [WOMB], [RAREPACK]),
+  combo("bossr", "Overseer", "Boss Item Rarity + Boss Item Quantity + Rarity of Items", 8.5, [BRAR], [BQTY], [ROI, 10]),
+  combo("abplus", "Abyss", "Depths + 1 additional Abyss", 6, [DEPTHS], [ABPLUS]),
+  combo("abrew", "Abyss", "Depths + Pit Rewards twice as likely", 7, [DEPTHS], [REWARDS]),
+  combo("abdm", "Abyss", "Depths + Abyssal Modifiers", 6, [DEPTHS], [ABMOD]),
+  combo("abmon", "Abyss", "Depths + Abyss Monsters", 5.5, [DEPTHS], [ABMON]),
+  combo("tem9r", "Temple", "Crystal 9%+ + Rare Monsters", 7.5, [CRYSTAL, 9], [RAREPACK]),
+  combo("temsum", "Temple", "Crystal + Beacon summons Monsters", 5.5, [CRYSTAL], [SUMMON]),
+  combo("irrst", "Irradiated", "Random Modifier + 1 additional Strongbox", 7.5, [ADD], [STRONG]),
+  combo("irrsp", "Irradiated", "Random Modifier + Azmeri Spirits chance", 7.5, [ADD], [SPIRITS]),
   // MAGIC tablets (1 prefix + 1 suffix): their own prices, approved by Hubi 2026-12-30 (tablets/tablet-pontozas-magic.md)
   magic("m-rit", "Ritual", "Ritual reroll", 9, [REROLL]),
   magic("m-expm", "Expedition", "Verisium Remnant + Monster Rarity", 9, [VER], [MR, 15]),
