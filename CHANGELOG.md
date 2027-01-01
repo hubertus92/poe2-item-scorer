@@ -4,6 +4,15 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.11.6
+
+- ⚠ TEST PHASE: the scoring of jewels, tablets and Waystones is still experimental; feedback is welcome, so that the data can be made more accurate.
+  HU: ⚠ TESZTÜZEM: a jewelek, tabletek és Waystone-ok pontozása még kísérleti, az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.
+- Tablets (test): about 35 new rules from real prices (Breach, Expedition, Delirium, Ritual, Overseer, Abyss, Temple, Irradiated). A few Delirium combinations score higher. Your own rules and changes are kept.
+  HU: Tabletek (teszt): kb. 35 új szabály valós árak alapján (Breach, Expedition, Delirium, Ritual, Overseer, Abyss, Temple, Irradiated). Néhány Delirium kombináció magasabb pontot kap. A saját szabályaid és módosításaid megmaradnak.
+- T15 Waystones (test): two rules are stricter, so cheap Waystones no longer score 5. "Monster Rarity 65+" now also needs Waystone Drop Chance 110+, and "Pack Size 30+ with Monster Rarity 40+" needs Waystone Drop Chance 120+.
+  HU: T15 Waystone-ok (teszt): két szabály szigorodott, így az olcsó Waystone-ok nem kapnak 5 pontot. A „Monster Rarity 65+” mellé már Waystone Drop Chance 110+ is kell, a „Pack Size 30+ és Monster Rarity 40+” mellé pedig Waystone Drop Chance 120+.
+
 ## v0.11.5
 
 - ⚠ TEST PHASE: the scoring of jewels, tablets and Waystones is still experimental; feedback is welcome, so that the data can be made more accurate.

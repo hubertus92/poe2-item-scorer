@@ -23,8 +23,8 @@ export const MAPS = [
   // 2026-12-31 14:15: Effectiveness with a little Item Rarity, and priced combinations under 10 chaos (5-7c = 4, 8-9c = 4.5)
   combo(15, 7, { ef: 39, mr: 35, ir: 10 }), combo(15, 5, { ef: 44, ir: 10 }), combo(15, 4.5, { ef: 39, ir: 10 }), combo(15, 4, { ef: 39 }),
   combo(16, 4, { ps: 30 }), combo(16, 4, { mr: 60 }), combo(16, 4, { ef: 26, mr: 36 }), combo(15, 4, { mr: 50, ef: 26 }), combo(15, 4, { ps: 40 }), combo(15, 4.5, { mr: 50, ir: 30, dc: 120 }),
-  combo(15, 5, { mr: 65 }),
-  combo(15, 5, { ps: 30, mr: 40 }), combo(15, 4, { ps: 25, ef: 25, mr: 20 }),
+  combo(15, 5, { mr: 65, dc: 110 }),
+  combo(15, 5, { ps: 30, mr: 40, dc: 120 }), combo(15, 4, { ps: 25, ef: 25, mr: 20 }),
 ];
 export const comboName = (c) => [...Object.entries(c.need).map(([k, v]) => `${STATS[k][0]} ${v}+`), ...(c.mods ? [`${c.mods} mod`] : [])].join(" + ");
 
