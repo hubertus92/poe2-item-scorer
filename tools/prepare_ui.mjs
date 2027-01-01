@@ -49,7 +49,7 @@ for (const [c, l] of Object.entries(JW)) names[c] = l.mods.map((id) => { const m
 const tabletName = (t) => jewelName(t).replace(/ in Map\b/g, "").replace(/^Map (has|contains) /, "").replace(/^an /, "").replace(/^increased /, "").replace(/^% /, "").replace(/\s+/g, " ").replace(/^./, (c) => c.toUpperCase());
 const TN = { MapMonsterRarityIncrease: "Monster Rarity", MapMonsterEffectiveness: "Monster Effectiveness", MapDroppedItemRarityIncrease: "Rarity of Items", MapAdditionalModifier: "1 additional random Modifier",
   ExpeditionChanceForVerisiumRemnant: "additional Verisium Remnant (Surpassing)", RitualAdditionalReroll: "Ritual reroll", DeliriumAdditionalShardsChance: "Mirror Shards", DeliriumDoodadsIncrease: "Fracturing Mirrors",
-  AbyssExtraModifiers: "Abyssal Modifiers", AbyssDepthsChance: "Abyssal Depths", BreachAdditionalRares: "Rare Monsters when Stabilised", BreachRareMonsterPotency: "Effectiveness of Rare Breach Monsters",
+  AbyssExtraModifiers: "Abyssal Modifiers", AbyssRareMonsterIncrease: "Additional Rare Monsters from Abysses", DeliriumDifficultyIncrease: "Deliriousness", MapAdditionalShrineChance: "increased Shrine chance", AbyssDepthsChance: "Abyssal Depths", BreachAdditionalRares: "Rare Monsters when Stabilised", BreachRareMonsterPotency: "Effectiveness of Rare Breach Monsters",
   BreachHivebloodQuantity: "Hiveblood", BreachWombgiftQuantity: "Wombgifts", IncursionTokenChance: "additional Crystal" };
 const tabletNames = Object.fromEntries(tabletMods.map((m) => [m.t, TN[m.t] || tabletName(m.tx)]));
 names.Tablet = tabletMods.map((m) => [m.t, ""]);

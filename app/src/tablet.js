@@ -5,7 +5,8 @@ const MR = "MapMonsterRarityIncrease", EFF = "MapMonsterEffectiveness", ROI = "M
   VER = "ExpeditionChanceForVerisiumRemnant", REROLL = "RitualAdditionalReroll", SHARDS = "DeliriumAdditionalShardsChance", MIRRORS = "DeliriumDoodadsIncrease",
   ABMOD = "AbyssExtraModifiers", DEPTHS = "AbyssDepthsChance", RARES = "BreachAdditionalRares", POTENCY = "BreachRareMonsterPotency",
   HIVE = "BreachHivebloodQuantity", WOMB = "BreachWombgiftQuantity", CRYSTAL = "IncursionTokenChance",
-  RAREPACK = "MapRarePackIncrease", WAY = "MapDroppedMapsIncrease", OMEN = "RitualOmenChance", ABRARES = "AbyssRareMonsterIncrease";
+  RAREPACK = "MapRarePackIncrease", WAY = "MapDroppedMapsIncrease", OMEN = "RitualOmenChance", ABRARES = "AbyssRareMonsterIncrease",
+  DELI = "DeliriumDifficultyIncrease", SHRINES = "MapAdditionalShrineChance", PACK = "MapPackSizeIncrease";
 export const GOOD = [MR, EFF, ROI];
 const GOOD_MIN = { [MR]: 15, [EFF]: 10, [ROI]: 10 };
 // without a combination: 3.5 from the mods, 4.9 with the free slot (below 10 chaos stays under 4 / 10 chaos = 5 points)
@@ -43,6 +44,14 @@ export const COMBOS = [
   combo("effrare", "Irradiated", "Effectiveness + Rare Monsters", 5, [EFF, 10], [RAREPACK]),
   combo("abeff", "Abyss", "Effectiveness + Rare Monsters", 6, [EFF, 10], [RAREPACK]),
   combo("irra", "Irradiated", "Random Modifier + Rare Monsters", 8.5, [ADD], [RAREPACK]),
+  // Hubi's Instant Buyout checks 2027-01-01 (round 2)
+  combo("delme", "Delirium", "Monster Rarity + Effectiveness", 5, [MR, 15], [EFF, 10]),
+  combo("deld", "Delirium", "Monster Rarity + Effectiveness + Deliriousness", 6, [MR, 15], [EFF, 10], [DELI]),
+  combo("dels", "Delirium", "Monster Rarity + Effectiveness + Shrine chance", 6, [MR, 15], [EFF, 10], [SHRINES]),
+  combo("delsd", "Delirium", "Mirror Shards + Deliriousness", 4, [SHARDS], [DELI]),
+  combo("abde", "Abyss", "Depths + Effectiveness", 7, [DEPTHS], [EFF, 10]),
+  combo("abdr", "Abyss", "Depths + Rarity of Items", 5.5, [DEPTHS], [ROI, 10]),
+  combo("irrp", "Irradiated", "Random Modifier + Pack Size", 7.5, [ADD], [PACK]),
   combo("del1", "Delirium", "Mirror Shards 20%+ + good prefix", 6, [SHARDS, 20], "good"),
   combo("abyss", "Abyss", "Abyssal Modifiers + Depths + good prefix", 7.5, [ABMOD], [DEPTHS], "good"),
   combo("abrare", "Abyss", "Depths + 2+ Rare Monsters + good prefix", 7.5, [DEPTHS], [ABRARES, 2], "good"),
