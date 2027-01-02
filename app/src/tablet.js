@@ -45,7 +45,7 @@ export const COMBOS = [
   combo("del5", "Delirium", "Mirror Shards 25%+ + Effectiveness", 7, [SHARDS, 25], [EFF, 10]),
   combo("irrx", "Irradiated", "Random Modifier + Effectiveness + Rare Monsters", 10, [ADD], [EFF, 10], [RAREPACK]),
   // Hubi's Instant Buyout checks 2026-12-31: Effectiveness + Rare Monsters is 1 chaos on Breach / Ritual / Temple
-  combo("effrare", "Irradiated", "Effectiveness + Rare Monsters", 5, [EFF, 10], [RAREPACK]),
+  combo("effrare", "Irradiated", "Effectiveness + Rare Monsters", 5.5, [EFF, 10], [RAREPACK]),
   combo("abeff", "Abyss", "Effectiveness + Rare Monsters", 6, [EFF, 10], [RAREPACK]),
   combo("irra", "Irradiated", "Random Modifier + Rare Monsters", 8.5, [ADD], [RAREPACK]),
   // Hubi's Instant Buyout checks 2027-01-01 (round 2)
@@ -66,7 +66,7 @@ export const COMBOS = [
   combo("temr", "Temple", "Crystal 7%+ + Rare Monsters", 6.5, [CRYSTAL, 7], [RAREPACK]),
   combo("delr", "Delirium", "Mirror Shards + Rare Monsters", 5, [SHARDS], [RAREPACK]),
   combo("brr", "Breach", "2 Rare Monsters + Rare Breach Effectiveness", 6.5, [RARES, 2], [POTENCY, 10]),
-  combo("brh", "Breach", "Hiveblood + Wombgifts", 6, [HIVE], [WOMB]),
+  combo("brh", "Breach", "Hiveblood + Wombgifts", 7, [HIVE], [WOMB]),
   combo("temple", "Temple", "Crystal 7%+ + good prefix", 6, [CRYSTAL, 7], "good"),
   // Hubi's Instant Buyout checks 2027-01-01 (round 3, starred rows; 1 divine = about 19 chaos (Hubi))
   combo("brr15", "Breach", "2 Rare Monsters + Rare Breach Effectiveness 15%+", 8.5, [RARES, 2], [POTENCY, 15]),
@@ -85,7 +85,7 @@ export const COMBOS = [
   combo("delse", "Delirium", "Mirror Shards + Effectiveness", 4, [SHARDS], [EFF, 10]),
   combo("rito", "Ritual", "Ritual reroll + Omen chance", 10, [REROLL, 1], [OMEN]),
   combo("ritr", "Ritual", "Ritual reroll + revived Monsters Rare", 9.5, [REROLL, 1], [RITRARE]),
-  combo("omrr", "Ritual", "Omen chance + revived Monsters Rare", 4.5, [OMEN], [RITRARE]),
+  combo("omrr", "Ritual", "Omen chance + revived Monsters Rare", 5, [OMEN], [RITRARE]),
   combo("boss", "Overseer", "Boss Item Rarity + Boss Item Quantity", 6.5, [BRAR], [BQTY]),
   combo("abpite", "Abyss", "Depths + Effectiveness per closed Pit + Effectiveness", 8.5, [DEPTHS], [PIT], [EFF, 10]),
   combo("abpit", "Abyss", "Depths + Effectiveness per closed Pit", 7.5, [DEPTHS], [PIT]),
@@ -130,7 +130,29 @@ export const RULES = createStore("tablet-rules-v1", "tablet-combos-v1", COMBOS, 
 export const loadRules = (types) => { KNOWN = new Set(types); RULES.load(); };
 
 const r1 = (x) => Math.round(x * 10 + 1e-7) / 10;
+// The mod's roll range from its text, null for a fixed mod ("1 additional ...").
+export const rangeOf = (x) => { const m = String(x.text || "").match(/\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)/); return m && +m[2] > +m[1] ? [+m[1], +m[2]] : null; };
+// How much dearer good rolls make a rule, from Hubi's 20 Instant Buyout searches of 2027-01-02 (../tablets/build_rollok.mjs). It differs a lot by pair:
+// per mod the natural log of the price rise from the bottom to the top of its range. Irradiated 12 / 20 / 33 / 24 / 37 chaos, Ritual 10 / 14 / 20,
+// Breach 21 / 36 / 70, Delirium 10 / 10 / 13, Abyss 23 / 24 / 27, random Modifier 37 / 37 / 38.
+const ROLLS = { effrare: { [EFF]: 1.1, [RAREPACK]: 0.28 }, omrr: { [OMEN]: 0.43, [RITRARE]: 0.43 }, brh: { [HIVE]: 0.78, [WOMB]: 0.78 }, brh50: { [HIVE]: 0.78, [WOMB]: 0.78 },
+  delme: { [MR]: 0.15, [EFF]: 0.15 }, abde: { [DEPTHS]: 0.09, [EFF]: 0.09 }, irrm: { [MR]: 0.03 } };
+// not measured: a careful guess for all its mods together, nothing next to the random Modifier (it makes the price alone)
+const ROLL_GUESS = 0.4;
+// the scale: chaos -> score (Hubi's prices), straight between the points on a log scale
+const SCALE = [[1, 0], [6, 4], [8.5, 4.5], [10, 5], [20, 7], [30, 7.5], [45, 8], [66, 8.5], [100, 9], [190, 9.5], [250, 10]].map(([c, v]) => [Math.log(c), v]);
+const along = (x, a, b) => { const k = Math.max(1, SCALE.findIndex((p, n) => n && p[a] >= x)), [p, q] = [SCALE[k - 1], SCALE[k]]; return x >= SCALE.at(-1)[a] ? SCALE.at(-1)[b] : p[b] + ((x - p[a]) / (q[a] - p[a])) * (q[b] - p[b]); };
+export const rollMeasured = (c) => !!ROLLS[c.id];
+// points the rolls add, counted from the least value the rule asks for; fixed mods say nothing
+function rollGain(c, hit) {
+  const of = ROLLS[c.id], list = hit.map((h) => { const r = rangeOf(h.x), low = r && Math.max(r[0], h.min || 0); return { t: h.x.type, r, up: r ? Math.min(1, Math.max(0, (h.x.val - low) / (r[1] - r[0]))) : 0 }; }).filter((o) => o.r);
+  if (!list.length || (!of && hit.some((h) => h.x.type === ADD))) return 0;
+  const rise = of ? list.reduce((a, o) => a + o.up * (of[o.t] || 0), 0) : ROLL_GUESS * list.reduce((a, o) => a + o.up, 0) / list.length;
+  return Math.max(0, along(along(c.score, 1, 0) + rise, 0, 1) - c.score);
+}
 const POINTS = { 4: 10, 3: 7, 2: 4, 1: 1 };
+// the mod types of a rule: two rules with the same ones differ only in the least values
+const kinds = (c) => c.need.map((n) => (Array.isArray(n) ? n[0] : n)).sort().join();
 // the item's mods that make the combination, with the least value of each; null if one is missing
 function fill(need, list) {
   const used = [];
@@ -152,14 +174,13 @@ export function judge(base, list, level, rarity = "Rare") {
   for (const c of table.filter((c) => onBase(c, base))) {
     const hit = fill(c.need, list);
     if (!hit) continue;
-    // a little more for high rolls and a second good prefix, never up to the next dearer combination of the base
+    // more for high rolls and a little for a second good prefix, never up to the same rule with higher least values
     const uses = hit.filter((h) => GOOD.includes(h.x.type)).length;
-    const roll = hit.reduce((a, h) => a + (h.x.roll ?? 0.5), 0) / hit.length;
-    const plus = isMagic ? 0 : Math.min(0.5, 0.5 * Math.max(0, roll - 0.5) + (goods >= 2 && uses < 2 ? 0.25 : 0));
+    const rolls = rollGain(c, hit), side = !isMagic && goods >= 2 && uses < 2 ? 0.25 : 0;
     // only our rules count as the next dearer one: an own rule never lowers another
-    const own = c.score, next = Math.min(...table.filter((o) => o.ours && onBase(o, base) && o.score > own).map((o) => o.score), 10.1);
-    const v = Math.min(own + plus, next - 0.1, 10);
-    if (!best || v > best.v) best = { combo: c, v, plus: Math.max(0, v - own), mods: hit };
+    const own = c.score, next = Math.min(...table.filter((o) => o.ours && onBase(o, base) && o.score > own && kinds(o) === kinds(c)).map((o) => o.score), 10.1);
+    const v = Math.min(own + rolls + side, next - 0.1, 10), up = Math.max(0, v - own);
+    if (!best || v > best.v) best = { combo: c, v, plus: up, rolls: Math.min(up, rolls), side: Math.max(0, up - rolls), mods: hit };
   }
   let score = Math.min(NO_COMBO, sum * 0.4);
   // a matching rule decides, also when the user scored it low

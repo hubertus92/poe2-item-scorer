@@ -1,4 +1,4 @@
-import { RULES as TABLET, TABLET_BASES, loadRules } from "./tablet.js";
+import { RULES as TABLET, TABLET_BASES, loadRules, rangeOf, rollMeasured } from "./tablet.js";
 import { RULES as MAP, STATS, comboName, judgeMap, mapUrl, mapSearch } from "./map.js";
 import { setupRules, rulesPage, showRule, newRule, closeEdit, tabletName } from "./rules_ui.js";
 import { SETS, scoreOfSet, setSetScore, resetSets, changedSets, setData, putSets } from "./jewel.js";
@@ -396,7 +396,7 @@ const onlyIf = (o) => {
 };
 const RANGE = { get cheap() { return L.en ? "up to 0.5 div" : "0,5 div-ig"; }, get mid() { return L.en ? "0.5–2.5 div" : "0,5–2,5 div"; }, get dear() { return L.en ? "above 2.5 div" : "2,5 div fölött"; }, none: "" };
 const LEGEND = () => T(`Minden mod annyi pontot ér, amennyire erős, és amilyen jó a tierje.\nT1-en: Nagyon erős 10, Erős 7, Közepes 4, Gyenge 1.\nA szabad hely is ér egy keveset, mert oda még jöhet jó mod.\n\nA sávok a mod erősségét mutatják. A tier zöld, sárga vagy piros attól függően, hol áll a mod saját tierjei között. A pont zöld 7-től, sárga 4-től, alatta piros (a base-nél ezek fele).`, `Each mod is worth as many points as it is strong and as good as its tier.\nAt T1: Very strong 10, Strong 7, Medium 4, Weak 1.\nA free slot is worth a little too, a good mod can still come there.\n\nThe bars show how strong the mod is. The tier is green, yellow or red by its place among the tiers of that mod. The points are green from 7, yellow from 4, red below (half of these for the base).`);
-const TABLET_HINT = () => T("Tabletnél nem a modok erőssége számít, hanem hogy melyik modok vannak együtt. A ✓ jelöli, melyikek adják a pontot adó szabályt.", "On a tablet it is not the strength of the mods that counts but which mods are together. ✓ marks the ones of the rule that gives the score.");
+const TABLET_HINT = () => T("Tabletnél az számít, melyik modok vannak együtt, és milyen jó a rolljuk. A ✓ jelöli, melyikek adják a pontot adó szabályt.", "On a tablet it counts which mods are together and how good their rolls are. ✓ marks the ones of the rule that gives the score.");
 const warning = (text) => `<div class="warn">${BANG}${text}</div>`;
 // the hidden (desecrated) mod: examples of what revealing it can give; a row opens to the other tiers
 function revealBox(n, rv) {
@@ -430,7 +430,7 @@ function tabletLines(n) {
   let h = "";
   if (t.few) h += `<div class="sub" style="color:var(--cd9675a)">${BANG}<b>${T("Csak a 10/10 use-os tabletnek van valódi értéke", "Only a tablet with all 10 uses has real value")}</b> (${t.uses} uses)${T(", ezért legfeljebb 2 pont.", ", so 2 points at most.")}</div>`;
   if (t.uses === null) h += `<div class="sub">${BANG}${T("A use-ok számát nem tudtam kiolvasni, ezért 10-nek veszem.", "The number of uses could not be read, so it counts as 10.")}</div>`;
-  if (t.combo) h += `<h4>${T("Szabály", "Rule")}</h4>` + row(ruleLink(tabletName(t.combo.combo)), hu(t.combo.combo.score)) + (t.combo.plus >= 0.05 ? row(T("magas roll / második Monster Rarity, Effectiveness vagy Item Rarity", "high roll / second Monster Rarity, Effectiveness or Item Rarity"), "+" + hu(t.combo.plus), true) : "");
+  if (t.combo) h += `<h4>${T("Szabály", "Rule")}</h4>` + row(ruleLink(tabletName(t.combo.combo)), hu(t.combo.combo.score)) + (t.combo.rolls >= 0.05 ? row(`<span class="tipped"${tip(T("A szabály modjainak rolljai. Alacsony rollnál a szabály pontja marad, jó rollnál hozzáadódik. ", "The rolls of the rule's mods. Low rolls keep the score of the rule, good rolls add to it. ") + (rollMeasured(t.combo.combo) ? T("Ennél a párnál mért árak alapján.", "For this pair it comes from checked prices.") : T("Ennél a szabálynál ez még óvatos becslés.", "For this rule it is still a careful guess.")))}>${T("jó rollok", "good rolls")} (${t.combo.mods.filter((o) => rangeOf(o.x)).map((o) => o.x.val).join(" / ")})</span>`, "+" + hu(t.combo.rolls), true) : "") + (t.combo.side >= 0.05 ? row(T("második Monster Rarity, Effectiveness vagy Item Rarity", "second Monster Rarity, Effectiveness or Item Rarity"), "+" + hu(t.combo.side), true) : "");
   else h += `<div class="sub">${S.it.rarity === "Magic" ? T("Egyik magic szabály sem illik rá, ezért legfeljebb 4 pontot ér.", "No magic rule fits it, so 4 points at most.") : T("Egyik szabály sem illik rá, ezért a modokból legfeljebb 3,5, szabad hellyel legfeljebb 4,9 pontot ér.", "No rule fits it: 3.5 points at most from the mods, 4.9 with a free slot.")}</div>`;
   for (const s of t.sides) {
     const side = s.g === "p" ? "prefix" : "suffix", counts = t.counted === s.g;
