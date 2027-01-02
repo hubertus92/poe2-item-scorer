@@ -25,6 +25,8 @@ export const MAPS = [
   combo(16, 4, { ps: 30 }), combo(16, 4, { mr: 60 }), combo(16, 4, { ef: 26, mr: 36 }), combo(15, 4, { mr: 50, ef: 26 }), combo(15, 4, { ps: 40 }), combo(15, 4.5, { mr: 50, ir: 30, dc: 120 }),
   combo(15, 5, { mr: 65, dc: 110 }),
   combo(15, 5, { ps: 30, mr: 40, dc: 120 }), combo(15, 4, { ps: 25, ef: 25, mr: 20 }),
+  // Hubi 2027-01-02 (Agony Resolve): the same pair is 8-10 chaos with Drop Chance 140, 15-18 with 150
+  combo(15, 6.5, { ps: 30, mr: 40, dc: 150 }),
 ];
 export const comboName = (c) => [...Object.entries(c.need).map(([k, v]) => `${STATS[k][0]} ${v}+`), ...(c.mods ? [`${c.mods} mod`] : [])].join(" + ");
 
@@ -54,13 +56,13 @@ export function judgeMap(m) {
   return { score, combo: hit, near: hit || !near ? null : near.c };
 }
 
-// the trade search: Instant Buyout, last 3 days, corrupted or not as the map is. With a combination its least values,
-// without one the numbers on the map (Hubi 2026-12-30)
+// the trade search: Instant Buyout, last 3 days, corrupted or not as the map is. With a combination the map's own numbers of the rule (Hubi 2027-01-02),
+// without one all numbers on the map (Hubi 2026-12-30)
 // the number of mods is always the map's own, exactly (Hubi 2026-12-30)
-export const mapSearch = (m, c) => ({ need: c ? c.need : Object.fromEntries(Object.keys(STATS).filter((k) => m[k]).map((k) => [k, m[k]])), mods: m.mods ?? c?.mods ?? 0, exact: m.mods !== null });
+export const mapSearch = (m, c) => ({ need: Object.fromEntries(Object.keys(STATS).filter((k) => m[k] && (!c || c.need[k])).map((k) => [k, m[k]])), mods: m.mods ?? c?.mods ?? 0, exact: m.mods !== null });
 export function mapUrl(site, league, m, c, corrupted) {
   const s = mapSearch(m, c), map = Object.fromEntries(Object.entries(s.need).map(([k, v]) => [STATS[k][1], { min: v }]));
   const query = { status: { option: "securable" }, type: `Waystone (Tier ${m.tier})`, ...(s.mods ? { stats: [{ type: "and", filters: [{ id: "pseudo.pseudo_number_of_affix_mods", value: { min: s.mods, ...(s.exact ? { max: s.mods } : {}) } }] }] } : {}),
-    filters: { type_filters: { filters: { rarity: { option: "rare" } } }, trade_filters: { filters: { indexed: { option: "3days" } } }, map_filters: { filters: map }, misc_filters: { filters: { corrupted: { option: corrupted ? "true" : "false" } } } } };
+    filters: { type_filters: { filters: { rarity: { option: "rare" } } }, trade_filters: { filters: { indexed: { option: "3days" }, price: { option: "exalted_chaos_divine" } } }, map_filters: { filters: map }, misc_filters: { filters: { corrupted: { option: corrupted ? "true" : "false" } } } } };
   return `${site}${encodeURIComponent(league)}/${btoa(String.fromCharCode(...gzipSync(strToU8(JSON.stringify(query)), { mtime: 0, level: 9 }))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
 }

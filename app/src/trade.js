@@ -1,5 +1,5 @@
 import TABLET_IDS from "./tablet_ids.js";
-import { TRADE_STAT, isGood } from "./tablet.js";
+import { TRADE_STAT, rangeOf } from "./tablet.js";
 import { L, tx } from "./i18n.js";
 import { TYPES } from "./types.js";
 import { normLine } from "./parser.js";
@@ -263,13 +263,13 @@ function jewelUrl(S, now, ids, league) {
   const filters = jewelSearch(now).flatMap((x) => (x.m?.s || []).map(([id]) => ({ h: JEWEL_IDS[id] || ids[id]?.h })).filter((o) => o.h).map((o) => ({ id: "explicit." + o.h })));
   if (!filters.length) return null;
   const yes = (v) => ({ option: v ? "true" : "false" });
-  const query = { status: { option: "securable" }, type: S.it.base, stats: [{ type: "and", filters }], filters: { type_filters: { filters: { rarity: { option: "rare" } } }, misc_filters: { filters: { corrupted: yes(S.it.corrupted), mirrored: yes(S.it.mirrored) } } } };
+  const query = { status: { option: "securable" }, type: S.it.base, stats: [{ type: "and", filters }], filters: { type_filters: { filters: { rarity: { option: "rare" } } }, trade_filters: { filters: { price: { option: "exalted_chaos_divine" } } }, misc_filters: { filters: { corrupted: yes(S.it.corrupted), mirrored: yes(S.it.mirrored) } } } };
   return `${SITE}${encodeURIComponent(league)}/${packed(query)}`;
 }
-// Tablets: the combination's mods with their least values, else the good ones. The form of Hubi's working searches.
+// Tablets: the combination's mods from the tablet's own rolls (Hubi 2027-01-02: the lowest rolls of the same pair sell for a third).
 export function tabletSearch(now) {
   const c = now.tablet?.combo;
-  if (c) return c.mods.map((h) => ({ x: h.x, min: h.min }));
+  if (c) return c.mods.map((h) => ({ x: h.x, min: rangeOf(h.x) ? h.x.val : h.min }));
   // no combination: the tablet's own mods, no least values, to check what such a tablet really sells for (Hubi 2026-12-30)
   return now.rows.filter((r) => TABLET_IDS[r.x.type]).map((r) => ({ x: r.x }));
 }
@@ -281,7 +281,7 @@ function tabletUrl(S, now, league) {
     if (ids.length > 1) either.push({ type: "count", value: { min: 1 }, filters: ids }); else one.push(...ids);
   }
   if (!one.length && !either.length) return null;
-  const query = { status: { option: "securable" }, type: S.it.base, filters: { type_filters: { filters: { rarity: { option: S.it.rarity.toLowerCase() } } }, trade_filters: { filters: { indexed: { option: "3days" } } }, misc_filters: { filters: { corrupted: { option: S.it.corrupted ? "true" : "false" }, mirrored: { option: S.it.mirrored ? "true" : "false" } } } },
+  const query = { status: { option: "securable" }, type: S.it.base, filters: { type_filters: { filters: { rarity: { option: S.it.rarity.toLowerCase() } } }, trade_filters: { filters: { indexed: { option: "3days" }, price: { option: "exalted_chaos_divine" } } }, misc_filters: { filters: { corrupted: { option: S.it.corrupted ? "true" : "false" }, mirrored: { option: S.it.mirrored ? "true" : "false" } } } },
     stats: [{ type: "and", filters: [{ id: "pseudo.pseudo_number_of_uses_remaining", value: { min: Math.min(10, S.it.uses ?? 10) } }] }, ...(one.length ? [{ type: "and", filters: one }] : []), ...either] };
   return `${SITE}${encodeURIComponent(league)}/${packed(query)}`;
 }
@@ -302,7 +302,7 @@ export function tradeUrl(S, now, ids, league, sameBase = false, needLevel = S.it
   const query = {
     status: { option: "securable" }, ...(sameBase ? { type: S.it.base } : {}), stats,
     filters: {
-      type_filters: { filters: { category: { option: TYPES[S.cls].category }, rarity: { option: "rare" }, ...(S.it.quality && !TYPES[S.cls].armour && !TYPES[S.cls].weapon ? { quality: { min: S.it.quality } } : {}), ...(S.it.ilvl ? { ilvl: { min: needLevel } } : {}) } },
+      trade_filters: { filters: { price: { option: "exalted_chaos_divine" } } }, type_filters: { filters: { category: { option: TYPES[S.cls].category }, rarity: { option: "rare" }, ...(S.it.quality && !TYPES[S.cls].armour && !TYPES[S.cls].weapon ? { quality: { min: S.it.quality } } : {}), ...(S.it.ilvl ? { ilvl: { min: needLevel } } : {}) } },
       ...(defs.length ? { equipment_filters: { filters: { ...Object.fromEntries(defs), ...(S.extra ? { rune_sockets: { min: S.it.sockets } } : {}) } } } : {}),
       ...(dps ? { equipment_filters: { filters: { [dps.key]: { min: dps.min }, ...(dps.also ? { edps: { min: dps.also } } : {}), ...(S.extra ? { rune_sockets: { min: S.it.sockets } } : {}) } } } : {}),
       misc_filters: { filters: { corrupted: yes(S.it.corrupted), ...(byMod ? {} : { fractured_item: yes(S.it.fractured || S.it.mods.some((m) => m.fractured)) }), ...(S.desecrated === null || S.desecrated || !empty.length ? {} : { desecrated: yes(false) }), sanctified: yes(S.it.sanctified), mirrored: yes(S.it.mirrored) } },

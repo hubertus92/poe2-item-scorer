@@ -4,6 +4,19 @@ Only the changes of the current program, from 0.10.0 on. The old, build-based pr
 
 Csak a mostani program változásai, a 0.10.0-tól. A régi, buildekre épülő program külön program, [külön changeloggal](docs/classic/CHANGELOG.md).
 
+## v0.11.7
+
+- ⚠ TEST PHASE: the scoring of jewels, tablets and Waystones is still experimental; feedback is welcome, so that the data can be made more accurate.
+  HU: ⚠ TESZTÜZEM: a jewelek, tabletek és Waystone-ok pontozása még kísérleti, az adatok pontosítása érdekében szívesen fogadunk visszajelzéseket.
+- Tablets (test): the rolls count too. Good rolls add points to the rule, as much as real prices show for that pair: a lot on Breach "Hiveblood + Wombgifts" or Irradiated "Effectiveness + Rare Monsters", hardly anything on others. For pairs without checked prices it is a careful estimate.
+  HU: Tabletek (teszt): a rollok is számítanak. A jó rollok pontot adnak a szabályhoz, annyit, amennyit a valós árak az adott párnál mutatnak: a Breach „Hiveblood + Wombgifts” vagy az Irradiated „Effectiveness + Rare Monsters” párnál sokat, másoknál alig valamit. Ahol még nincs ellenőrzött ár, ott ez óvatos becslés.
+- Tablets and Waystones (test): when a rule fits, the trade search asks for the item's own numbers, so the prices you see are those of equally good ones.
+  HU: Tablet és Waystone (teszt): ha illik rá szabály, a trade keresés az item saját számait kéri, így az ugyanolyan jók árát látod.
+- Trade search: only Exalted, Chaos and Divine prices are listed, for every item type.
+  HU: Trade keresés: minden itemtípusnál csak az Exalted, Chaos és Divine árak jelennek meg.
+- Tablet and T15 Waystone rules (test): "Hiveblood + Wombgifts", "Effectiveness + Rare Monsters" (Irradiated) and "Omen chance + revived Monsters Rare" score higher; new rule for "Pack Size 30+, Monster Rarity 40+, Waystone Drop Chance 150+". Your own rules and changes are kept.
+  HU: Tablet és T15 Waystone szabályok (teszt): a „Hiveblood + Wombgifts”, az „Effectiveness + Rare Monsters” (Irradiated) és az „Omen chance + revived Monsters Rare” több pontot kap; új szabály a „Pack Size 30+, Monster Rarity 40+, Waystone Drop Chance 150+” kombinációra. A saját szabályaid és módosításaid megmaradnak.
+
 ## v0.11.6
 
 - ⚠ TEST PHASE: the scoring of jewels, tablets and Waystones is still experimental; feedback is welcome, so that the data can be made more accurate.
